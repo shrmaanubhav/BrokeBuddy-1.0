@@ -28,7 +28,10 @@ htmlcov/
 .ruff_cache/
 
 # Test Files
-tests/
+# Scripts directly in tests/ call live Gmail with real credentials and stay
+# local. Unit tests in tests/unit/ need no credentials and are committed.
+tests/*
+!tests/unit/
 experiments/
 
 

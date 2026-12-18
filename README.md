@@ -128,6 +128,24 @@ Use separate terminals (or a process manager) for each service:
 
 Visit `http://127.0.0.1:3000/BrokeBuddy` once all services are up. The frontend talks to the Express API at `http://localhost:4000`, and the Express API calls FastAPI at `http://localhost:5000`.
 
+## Running tests
+Unit tests need no database, Gmail account or Groq key: environment values are fixed by the test setup and every LLM call is stubbed.
+
+**Express**
+```bash
+cd server
+npm test
+```
+
+**Python**
+```bash
+cd python
+pip install -r requirements-dev.txt
+pytest
+```
+
+Python unit tests live in `python/tests/unit/`. Other scripts directly in `python/tests/` call the live Gmail API with real credentials, stay out of git, and are not collected by `pytest`. Test files are excluded from both Docker images.
+
 ## Gmail Parser Smoke Test
 `test.py` fetches Gmail API messages using the same sender filter as the production parser.
 
