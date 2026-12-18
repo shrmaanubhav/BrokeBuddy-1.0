@@ -7,6 +7,7 @@ from assistant.expense import handle_add_expense
 from .state import ChatState, format_history
 
 from assistant.classifier import extract_action
+from utils.merchant import match_merchant_name
 
 
 DEFAULT_RESPONSE = "Sorry, can't help you with that."
@@ -33,6 +34,14 @@ def resolve_date_range(
     state["end_date"] = end_date
 
     return start_date, end_date
+
+
+def _payee_names(expense_df) -> list:
+    """This user's payee names, from the request's own expense table."""
+    if expense_df is None or "Name" not in expense_df.columns:
+        return []
+
+    return expense_df["Name"].dropna().unique().tolist()
 
 
 def classify_action_node(chatbot, state: ChatState) -> ChatState:
@@ -74,6 +83,7 @@ def extract_data_node(
 
     if action in ("expenses", "budget"):
         merchant, start_date, end_date = extract_merchant_date(query)
+        merchant = match_merchant_name(merchant, _payee_names(expense_df))
 
     start_date, end_date = resolve_date_range(
         state,

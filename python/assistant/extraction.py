@@ -6,7 +6,6 @@ from langchain_core.prompts import PromptTemplate
 from pydantic import BaseModel
 
 from assistant.llm import llm
-from utils.merchant import match_merchant_name
 
 
 class ExtractionResult(BaseModel):
@@ -59,14 +58,10 @@ def extract_merchant_date(query: str):
         }
     )
 
-    merchant = (
-        match_merchant_name(response.merchant)
-        if response.merchant
-        else None
-    )
-
+    # Returned as written in the question; it is matched against the user's
+    # own payee names in extract_data_node.
     return (
-        merchant,
+        response.merchant,
         response.start_date,
         response.end_date,
     )

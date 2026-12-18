@@ -1,66 +1,54 @@
-import os
-
-import pandas as pd
 from rapidfuzz import fuzz, process
 
-os.environ["TOKENIZERS_PARALLELISM"] = "false"
-
-merchant_list=['Google Manda',
- 'PRATIBHA JAIS',
- 'Manoj Canteen BH',
- 'Suraj Singh',
- 'ASHOK KUMAR G',
- 'SHIVKARANSEN Pay',
- 'Zepto Market',
- 'Swiggy',
- 'LAL SAHAB SHUKLA']
-
-category_list=['Misc', 'Grocery', 'Coffee', 'Food']
-def make_merchant_list():
-    df = pd.read_json("assets/data_array.json")
-    merchant_list = df["Name"].unique().tolist() or []
-    return merchant_list
-
-#Budgetting functions-Let the LLM do it just give the data for it to reason
-
-def extract_category(query):
-    query = query.lower()
-    best_match,score,idx=process.extractOne(query,[m for m in merchant_list],fuzz.partial_ratio)
-    if score > 50: 
-        return merchant_list[idx] 
-    return None
+# Minimum full-string similarity (0-100) for a typo to count as a known payee,
+# e.g. "swigy" -> "Swiggy" (91). Partial scorers are not used: they matched
+# unrelated names, such as "amazon" -> "Manoj Canteen BH".
+FUZZY_MATCH_CUTOFF = 85
 
 
-def extract_merchant(query):
-    query = query.lower()
-    
-    merchant_list=make_merchant_list()
-    best_match,score,idx=process.extractOne(query,[m for m in merchant_list],fuzz.partial_ratio)
-    if score > 40: 
-        return merchant_list[idx] 
-    return None
+def match_merchant_name(extracted_name, candidates):
+    """
+    Map a payee name taken from the user's question onto this user's own payee
+    names (`candidates`, e.g. the expense table's Name column).
 
-# print(extract_merchant("money sent to google"))
-        
-def match_merchant_name(extracted_name: str):
-   
-    if not extracted_name:
+    - Same name, ignoring case: the user's spelling of it is returned.
+    - Part of one or more known names ("zepto" in "Zepto Market"): returned
+      as typed, so every name containing it is counted.
+    - Close typo of one known name: that name is returned.
+    - Anything else is returned as typed. The answer is then "no payments to
+      <name>" rather than another payee's or the overall total.
+
+    Returns None when no name was extracted.
+    """
+    if not extracted_name or not str(extracted_name).strip():
         return None
 
-    # Normalize input
-    
-    merchant_list=make_merchant_list()
-    extracted_name = extracted_name.strip().lower()
-    candidates = [m.lower() for m in merchant_list]
+    name = str(extracted_name).strip()
+    lowered = name.lower()
 
-    # Find closest match
-    best_match, score, idx = process.extractOne(
-        extracted_name,
-        candidates,
-        scorer=fuzz.partial_ratio
+    known = []
+    for candidate in candidates:
+        if candidate is None:
+            continue
+        candidate = str(candidate).strip()
+        if candidate and candidate not in known:
+            known.append(candidate)
+
+    for candidate in known:
+        if candidate.lower() == lowered:
+            return candidate
+
+    if any(lowered in candidate.lower() for candidate in known):
+        return name
+
+    best = process.extractOne(
+        lowered,
+        [candidate.lower() for candidate in known],
+        scorer=fuzz.ratio,
+        score_cutoff=FUZZY_MATCH_CUTOFF,
     )
 
-    if score >= 60:
-        return merchant_list[idx]  
-    return None
+    if best is not None:
+        return known[best[2]]
 
+    return name
