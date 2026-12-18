@@ -34,7 +34,7 @@ export class AssistantError extends Error {
   }
 }
 
-const classifyFailure = (err) => {
+export const classifyFailure = (err) => {
   if (err.code === "ECONNABORTED" || err.code === "ETIMEDOUT") {
     return "ASSISTANT_TIMEOUT";
   }
