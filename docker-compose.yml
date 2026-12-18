@@ -32,8 +32,10 @@ services:
 
     container_name: brokebuddy-python
 
-    ports:
-      - "5000:5000"
+    # Internal only: Express reaches it at http://python:5000 on the compose
+    # network. Do not publish this port on the host.
+    expose:
+      - "5000"
 
     env_file:
       - ./python/.env

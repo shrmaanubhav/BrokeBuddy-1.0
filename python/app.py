@@ -1,19 +1,21 @@
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
+import logging
+
+from fastapi import Depends, FastAPI
 from datetime import datetime, timezone
 
+from api.security import require_internal_token
 from api.chat import router as chat_router
 from api.expense import router as expense_router
 
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(name)s %(message)s",
+)
+
 app = FastAPI()
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+# No CORS middleware: this service is only called server-to-server by Express,
+# never from a browser.
 
 @app.get("/health", tags=["Health"])
 def health():
@@ -23,5 +25,5 @@ def health():
         "timestamp": datetime.now(timezone.utc).isoformat()
     }
 
-app.include_router(chat_router)
-app.include_router(expense_router)
+app.include_router(chat_router, dependencies=[Depends(require_internal_token)])
+app.include_router(expense_router, dependencies=[Depends(require_internal_token)])
