@@ -56,11 +56,12 @@ def compute_merchant_expenses(debited, credited, merchant):
             "merchant_received": 0,
         }
 
+    # regex=False: the name can be text the user typed, e.g. "C++ Cafe".
     mer_debited = debited[
-        debited["Name"].str.contains(merchant, case=False, na=False)
+        debited["Name"].str.contains(merchant, case=False, na=False, regex=False)
     ]
     mer_credited = credited[
-        credited["Name"].str.contains(merchant, case=False, na=False)
+        credited["Name"].str.contains(merchant, case=False, na=False, regex=False)
     ]
 
     return {
