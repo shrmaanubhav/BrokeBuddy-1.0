@@ -47,6 +47,23 @@ class QueryReq(BaseModel):
     history: list[HistoryTurn] = []
 
 
+def _payee_names(df: pd.DataFrame) -> pd.Series:
+    """
+    Express sends `displayName` (nickname -> merchant -> UPI ID). Fall back to
+    `merchant` for payloads without it.
+    """
+    names = (
+        df["merchant"]
+        if "merchant" in df.columns
+        else pd.Series(None, index=df.index, dtype="object")
+    )
+
+    if "displayName" in df.columns:
+        names = df["displayName"].fillna(names)
+
+    return names.fillna("")
+
+
 def build_expense_df(transactions: list) -> pd.DataFrame:
     df = pd.DataFrame(transactions)
 
@@ -61,7 +78,7 @@ def build_expense_df(transactions: list) -> pd.DataFrame:
             ),
             "Id": df["id"],
             "UPI_id": df["upiId"].fillna(""),
-            "Name": df["merchant"].fillna(""),
+            "Name": _payee_names(df),
             "Balance": 0,  # Prisma doesn't store balance
             "Transaction_Amount": df["amount"],
             "Date": (
