@@ -1,5 +1,10 @@
 import prisma from "../lib/prisma.js";
-import { TransactionSource, ExpenseCategory } from "@prisma/client";
+import { TransactionSource } from "@prisma/client";
+import {
+  validateSearchFilters,
+  validateTransactionInput,
+} from "./transaction.validation.js";
+
 /**
  * Returns  transactions.
  */
@@ -16,6 +21,7 @@ export const getTransactions = async (userId) => {
 
 /**
  * Search transactions using optional filters.
+ * Throws ValidationError for malformed filters.
  */
 export const searchTransactions = async (
   userId,
@@ -28,7 +34,7 @@ export const searchTransactions = async (
     source,
     debited,
     query,
-  } = filters;
+  } = validateSearchFilters(filters);
 
   const where = {
     userId,
@@ -38,11 +44,11 @@ export const searchTransactions = async (
     where.transactionDate = {};
 
     if (startDate) {
-      where.transactionDate.gte = new Date(startDate);
+      where.transactionDate.gte = startDate;
     }
 
     if (endDate) {
-      where.transactionDate.lte = new Date(endDate);
+      where.transactionDate.lte = endDate;
     }
   }
 
@@ -119,32 +125,19 @@ export const searchTransactions = async (
 
 /**
  * Create a manual transaction.
+ * Throws ValidationError for invalid input; nothing is written.
  */
 export const createTransaction = async (
   userId,
   data
 ) => {
+  const fields = validateTransactionInput(data);
+
   return prisma.transaction.create({
     data: {
+      ...fields,
       userId,
-
       source: TransactionSource.MANUAL,
-
-      amount: Number(data.amount),
-
-      debited: data.debited,
-
-      transactionDate: new Date(
-        data.transactionDate
-      ),
-
-      merchant: data.merchant?.trim() || null,
-
-      upiId: data.upiId?.trim().toLowerCase() || null,
-
-      notes: data.notes?.trim() || null,
-
-      category: data.category ?? ExpenseCategory.OTHER,
     },
   });
 };
@@ -172,6 +165,9 @@ export const updateTransaction = async (
   transactionId,
   data
 ) => {
+  // Validate first: bad input is rejected without touching the database.
+  const fields = validateTransactionInput(data, { partial: true });
+
   const transaction =
     await getTransactionById(
       userId,
@@ -190,42 +186,7 @@ export const updateTransaction = async (
     where: {
       id: transactionId,
     },
-    data: {
-      amount:
-        data.amount !== undefined
-          ? Number(data.amount)
-          : undefined,
-
-      debited:
-        data.debited !== undefined
-          ? data.debited
-          : undefined,  
-
-        merchant:
-        data.merchant !== undefined
-            ? data.merchant.trim()
-            : undefined,
-
-      upiId:
-        data.upiId !== undefined
-          ? data.upiId.trim().toLowerCase()
-          : undefined,
-
-        notes:
-        data.notes !== undefined
-            ? data.notes.trim()
-            : undefined,
-
-      category:
-        data.category !== undefined
-          ? data.category
-          : undefined,
-
-      transactionDate:
-        data.transactionDate
-          ? new Date(data.transactionDate)
-          : undefined,
-    },
+    data: fields,
   });
 };
 
