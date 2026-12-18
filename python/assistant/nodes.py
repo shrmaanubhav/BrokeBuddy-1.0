@@ -4,7 +4,7 @@ from dateutil.relativedelta import relativedelta
 
 from .extraction import extract_merchant_date
 from assistant.expense import handle_add_expense
-from .state import ChatState
+from .state import ChatState, format_history
 
 from assistant.classifier import extract_action
 
@@ -44,8 +44,8 @@ def classify_action_node(chatbot, state: ChatState) -> ChatState:
     if action == "general":
         score = 0.25
 
-    if score < 0.3 and chatbot.history:
-        last_action = chatbot.history[-1]["agent_data"].get("action")
+    if score < 0.3 and state["history"]:
+        last_action = state["history"][-1].get("action")
         if last_action:
             action = last_action
 
@@ -130,7 +130,7 @@ def generate_node(chatbot, state: ChatState) -> ChatState:
     start_date = state["start_date"]
     end_date = state["end_date"]
 
-    history = chatbot.get_history_text()
+    history = format_history(state["history"])
 
     if action == "expenses":
         result = handle_add_expense(query)
@@ -147,17 +147,6 @@ def generate_node(chatbot, state: ChatState) -> ChatState:
 
             state["response"] = response
 
-            chatbot.add_to_history(
-                query,
-                response,
-                {
-                    "action": "add_expense",
-                    "amount": amount,
-                    "merchant": merchant,
-                    "date": date,
-                },
-            )
-
             return state
 
         response = chatbot.response_chains[action].invoke(
@@ -172,7 +161,6 @@ def generate_node(chatbot, state: ChatState) -> ChatState:
         )
 
         state["response"] = response
-        chatbot.add_to_history(query, response, data)
 
         return state
 
@@ -201,7 +189,6 @@ def generate_node(chatbot, state: ChatState) -> ChatState:
         )
 
         state["response"] = response
-        chatbot.add_to_history(query, response, data)
 
         return state
 
