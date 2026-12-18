@@ -1,133 +1,165 @@
 import * as transactionService from "../services/transaction.service.js";
+import { ValidationError } from "../services/transaction.validation.js";
 
-export const getTransactions = async (req, res) => {
-  try {
-    const transactions = await transactionService.getTransactions(
-      req.user.id
-    );
+/** 400 with one message per invalid field, e.g. { amount: "Amount is required." }. */
+const sendValidationError = (res, error) =>
+  res.status(400).json({
+    message: "Invalid transaction details",
+    code: "VALIDATION_ERROR",
+    fields: error.fields,
+  });
 
-    return res.status(200).json(transactions);
-  } catch (error) {
-    console.error("Error fetching transactions:", error);
+/** Handlers built around a service, so tests can pass a stub. */
+export const createTransactionHandlers = (service = transactionService) => {
+  const getTransactions = async (req, res) => {
+    try {
+      const transactions = await service.getTransactions(
+        req.user.id
+      );
 
-    return res.status(500).json({
-      message: "Failed to fetch transactions",
-      error: error.message,
-    });
-  }
-};
+      return res.status(200).json(transactions);
+    } catch (error) {
+      console.error("Error fetching transactions:", error);
 
-export const searchTransactions = async (req, res) => {
-  try {
-    const transactions = await transactionService.searchTransactions(
-      req.user.id,
-      req.query
-    );
-
-    return res.status(200).json(transactions);
-  } catch (error) {
-    console.error("Error searching transactions:", error);
-
-    return res.status(500).json({
-      message: "Failed to search transactions",
-      error: error.message,
-    });
-  }
-};
-
-export const createTransaction = async (req, res) => {
-  try {
-    const transaction = await transactionService.createTransaction(
-      req.user.id,
-      req.body
-    );
-
-    return res.status(201).json({
-      message: "Transaction created successfully",
-      transaction,
-    });
-  } catch (error) {
-    console.error("Error creating transaction:", error);
-
-    switch (error.message) {
-      case "INVALID_DATE":
-        return res.status(400).json({
-          message: "Invalid transaction date",
-        });
-
-      default:
-        return res.status(500).json({
-          message: "Failed to create transaction",
-          error: error.message,
-        });
+      return res.status(500).json({
+        message: "Failed to fetch transactions",
+        error: error.message,
+      });
     }
-  }
-};
+  };
 
-export const updateTransaction = async (req, res) => {
-  try {
-    const transaction = await transactionService.updateTransaction(
-      req.user.id,
-      req.params.id,
-      req.body
-    );
+  const searchTransactions = async (req, res) => {
+    try {
+      const transactions = await service.searchTransactions(
+        req.user.id,
+        req.query
+      );
 
-    return res.status(200).json({
-      message: "Transaction updated successfully",
-      transaction,
-    });
-  } catch (error) {
-    console.error("Error updating transaction:", error);
+      return res.status(200).json(transactions);
+    } catch (error) {
+      if (error instanceof ValidationError) {
+        return sendValidationError(res, error);
+      }
 
-    switch (error.message) {
-      case "TRANSACTION_NOT_FOUND":
-        return res.status(404).json({
-          message: "Transaction not found",
-        });
+      console.error("Error searching transactions:", error);
 
-      case "EMAIL_TRANSACTION_READ_ONLY":
-        return res.status(403).json({
-          message: "Email imported transactions cannot be modified",
-        });
-
-      default:
-        return res.status(500).json({
-          message: "Failed to update transaction",
-          error: error.message,
-        });
+      return res.status(500).json({
+        message: "Failed to search transactions",
+        error: error.message,
+      });
     }
-  }
-};
+  };
 
-export const deleteTransaction = async (req, res) => {
-  try {
-    await transactionService.deleteTransaction(
-      req.user.id,
-      req.params.id
-    );
+  const createTransaction = async (req, res) => {
+    try {
+      const transaction = await service.createTransaction(
+        req.user.id,
+        req.body
+      );
 
-    return res.status(200).json({
-      message: "Transaction deleted successfully",
-    });
-  } catch (error) {
-    console.error("Error deleting transaction:", error);
+      return res.status(201).json({
+        message: "Transaction created successfully",
+        transaction,
+      });
+    } catch (error) {
+      if (error instanceof ValidationError) {
+        return sendValidationError(res, error);
+      }
 
-    switch (error.message) {
-      case "TRANSACTION_NOT_FOUND":
-        return res.status(404).json({
-          message: "Transaction not found",
-        });
+      console.error("Error creating transaction:", error);
 
-      case "EMAIL_TRANSACTION_READ_ONLY":
-        return res.status(403).json({
-          message: "Email imported transactions cannot be deleted",
-        });
-
-      default:
-        return res.status(500).json({
-          message: "Failed to delete transaction",
-          error: error.message,
-        });
+      return res.status(500).json({
+        message: "Failed to create transaction",
+        error: error.message,
+      });
     }
-  }
+  };
+
+  const updateTransaction = async (req, res) => {
+    try {
+      const transaction = await service.updateTransaction(
+        req.user.id,
+        req.params.id,
+        req.body
+      );
+
+      return res.status(200).json({
+        message: "Transaction updated successfully",
+        transaction,
+      });
+    } catch (error) {
+      if (error instanceof ValidationError) {
+        return sendValidationError(res, error);
+      }
+
+      console.error("Error updating transaction:", error);
+
+      switch (error.message) {
+        case "TRANSACTION_NOT_FOUND":
+          return res.status(404).json({
+            message: "Transaction not found",
+          });
+
+        case "EMAIL_TRANSACTION_READ_ONLY":
+          return res.status(403).json({
+            message: "Email imported transactions cannot be modified",
+          });
+
+        default:
+          return res.status(500).json({
+            message: "Failed to update transaction",
+            error: error.message,
+          });
+      }
+    }
+  };
+
+  const deleteTransaction = async (req, res) => {
+    try {
+      await service.deleteTransaction(
+        req.user.id,
+        req.params.id
+      );
+
+      return res.status(200).json({
+        message: "Transaction deleted successfully",
+      });
+    } catch (error) {
+      console.error("Error deleting transaction:", error);
+
+      switch (error.message) {
+        case "TRANSACTION_NOT_FOUND":
+          return res.status(404).json({
+            message: "Transaction not found",
+          });
+
+        case "EMAIL_TRANSACTION_READ_ONLY":
+          return res.status(403).json({
+            message: "Email imported transactions cannot be deleted",
+          });
+
+        default:
+          return res.status(500).json({
+            message: "Failed to delete transaction",
+            error: error.message,
+          });
+      }
+    }
+  };
+
+  return {
+    getTransactions,
+    searchTransactions,
+    createTransaction,
+    updateTransaction,
+    deleteTransaction,
+  };
 };
+
+export const {
+  getTransactions,
+  searchTransactions,
+  createTransaction,
+  updateTransaction,
+  deleteTransaction,
+} = createTransactionHandlers();
