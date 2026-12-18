@@ -62,6 +62,7 @@ Create `server/.env`:
 | `FRONTEND_URL` | Frontend URL, for example `http://127.0.0.1:3000/BrokeBuddy` |
 | `TOKEN_ENCRYPTION_KEY` | 64-character hex key for encrypting Gmail refresh tokens |
 | `PYTHON_API_URL` | URL of the Python FastAPI service, for example `http://localhost:5000` |
+| `INTERNAL_API_TOKEN` | Shared secret sent to the Python service; must match `python/.env`. Generate with `openssl rand -hex 32` |
 
 Create `python/.env`:
 
@@ -75,6 +76,7 @@ Create `python/.env`:
 | `GMAIL_EMAIL` | Gmail account email address used to fetch transaction emails |
 | `GMAIL_APP_PASSWORD` | Gmail app password used by the parser |
 | `TRANSACTION_SENDER_EMAIL` | Gmail sender filter for transaction alerts. Defaults to `kblalerts@kbl.bank.in` |
+| `INTERNAL_API_TOKEN` | Shared secret required on every request except `/health`; must match `server/.env` |
 
 Never commit these files to version control.
 

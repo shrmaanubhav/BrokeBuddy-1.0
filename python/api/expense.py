@@ -13,8 +13,10 @@ class ExpenseRequest(BaseModel):
     bankSenderEmail: str
 
 
+# A plain `def`: the Gmail calls are blocking, so FastAPI runs this in a worker
+# thread instead of on the event loop.
 @router.post("/expense")
-async def parse_email(req: ExpenseRequest):
+def parse_email(req: ExpenseRequest):
     return get_transactions(
         user_id=req.userId,
         recipient=req.email,

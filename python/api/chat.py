@@ -1,10 +1,40 @@
+import logging
+
+import groq
 import pandas as pd
-from fastapi import APIRouter
+from fastapi import APIRouter, Header
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from services.chatbot_service import chatbot
 
+logger = logging.getLogger("brokebuddy.chat")
+
 router = APIRouter()
+
+EXPENSE_COLUMNS = [
+    "Status",
+    "Id",
+    "UPI_id",
+    "Name",
+    "Balance",
+    "Transaction_Amount",
+    "Date",
+    "Category",
+]
+
+# LLM provider problems that are worth retrying later.
+LLM_UNAVAILABLE_ERRORS = (
+    groq.RateLimitError,
+    groq.APIConnectionError,  # includes APITimeoutError
+    groq.InternalServerError,
+)
+
+
+class HistoryTurn(BaseModel):
+    query: str
+    response: str
+    action: str | None = None
 
 
 class QueryReq(BaseModel):
@@ -12,49 +42,85 @@ class QueryReq(BaseModel):
     transactions: list = []
     budgets: list = []
     context: dict | None = None
+    # Previous turns of this user's conversation, oldest first.
+    # Supplied by the caller; the assistant keeps no memory between requests.
+    history: list[HistoryTurn] = []
 
 
+def build_expense_df(transactions: list) -> pd.DataFrame:
+    df = pd.DataFrame(transactions)
+
+    if df.empty:
+        # Keep the columns so the agents work for users with no transactions.
+        return pd.DataFrame(columns=EXPENSE_COLUMNS)
+
+    return pd.DataFrame(
+        {
+            "Status": df["debited"].map(
+                lambda x: "DEBITED" if x else "CREDITED"
+            ),
+            "Id": df["id"],
+            "UPI_id": df["upiId"].fillna(""),
+            "Name": df["merchant"].fillna(""),
+            "Balance": 0,  # Prisma doesn't store balance
+            "Transaction_Amount": df["amount"],
+            "Date": (
+                pd.to_datetime(df["transactionDate"], utc=True)
+                .dt.tz_localize(None)
+                .dt.strftime("%d-%b-%Y")
+            ),
+            "Category": (
+                df["category"]
+                .fillna("OTHER")
+                .str.title()
+                .replace(
+                    {
+                        "Dining": "Food",
+                        "Other": "Uncategorized",
+                    }
+                )
+            ),
+        }
+    )
+
+
+# A plain `def` (not `async def`): FastAPI runs it in a worker thread, so a slow
+# LLM call no longer blocks other requests or the /health check.
 @router.post("/chat")
-async def bot(req: QueryReq):
-    df = pd.DataFrame(req.transactions)
+def bot(
+    req: QueryReq,
+    x_request_id: str | None = Header(default=None),
+):
+    request_id = x_request_id or "-"
 
-    if not df.empty:
-        df = pd.DataFrame(
-            {
-                "Status": df["debited"].map(
-                    lambda x: "DEBITED" if x else "CREDITED"
-                ),
-                "Id": df["id"],
-                "UPI_id": df["upiId"].fillna(""),
-                "Name": df["merchant"].fillna(""),
-                "Balance": 0,  # Prisma doesn't store balance
-                "Transaction_Amount": df["amount"],
-                "Date": (
-                    pd.to_datetime(df["transactionDate"], utc=True)
-                    .dt.tz_localize(None)
-                    .dt.strftime("%d-%b-%Y")
-                ),
-                "Category": (
-                    df["category"]
-                    .fillna("OTHER")
-                    .str.title()
-                    .replace(
-                        {
-                            "Dining": "Food",
-                            "Other": "Uncategorized",
-                        }
-                    )
-                ),
-            }
+    try:
+        df = build_expense_df(req.transactions)
+        budgets_df = pd.DataFrame(req.budgets)
+
+        resp = chatbot.respond_using_graph(
+            df,
+            req.query,
+            budgets_df,
+            context=req.context,
+            history=[turn.model_dump() for turn in req.history],
         )
 
-    budgets_df = pd.DataFrame(req.budgets)
+    except LLM_UNAVAILABLE_ERRORS as exc:
+        logger.warning(
+            "chat LLM unavailable request_id=%s error=%s",
+            request_id,
+            type(exc).__name__,
+        )
+        return JSONResponse(
+            status_code=503,
+            content={"error": "LLM_UNAVAILABLE"},
+        )
 
-    resp = chatbot.respond_using_graph(
-        df,
-        req.query,
-        budgets_df,
-        context=req.context,
-    )
+    except Exception:
+        logger.exception("chat failed request_id=%s", request_id)
+        return JSONResponse(
+            status_code=500,
+            content={"error": "ASSISTANT_ERROR"},
+        )
 
     return {"response": resp}
