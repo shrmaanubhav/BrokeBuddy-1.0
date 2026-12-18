@@ -68,7 +68,7 @@ Create `python/.env`:
 
 | Variable | Description |
 |----------|-------------|
-| `API_KEY` | Groq API key used by ChatGroq |
+| `GROQ_API_KEY` | Groq API key used by ChatGroq. The older name `API_KEY` still works but logs a deprecation warning |
 | `DATABASE_URL` | Database URL used by the Python Gmail token lookup |
 | `GOOGLE_CLIENT_ID` | Google OAuth client id |
 | `GOOGLE_CLIENT_SECRET` | Google OAuth client secret |

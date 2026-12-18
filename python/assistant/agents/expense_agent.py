@@ -1,4 +1,6 @@
 
+import logging
+
 import pandas as pd
 from utils.analytics import (
     filter_date,
@@ -10,7 +12,7 @@ from utils.analytics import (
 
 from .base_agent import BaseAgent
 
-
+logger = logging.getLogger("brokebuddy.chat")
 
 
 class ExpenseAgent(BaseAgent):
@@ -18,7 +20,7 @@ class ExpenseAgent(BaseAgent):
         super().__init__("expenses")
     
     def extract_data(self, query, df, start, end, merchant=None, category=None):
-        print("Extracting DATA")
+        logger.debug("expense data: %d transactions", len(df))
 
         filtered = df.copy()
 
@@ -69,10 +71,3 @@ class ExpenseAgent(BaseAgent):
             "max_spent_day": max_spent_day,
             "min_spent_day": min_spent_day
         }
-
-
-
-# df = pd.read_json("data_array.json")
-# filtered=df.copy()
-# filtered = filtered[filtered['Name'].str.contains("Gupta1", case=False, na=False)]
-# print(filtered)

@@ -72,16 +72,37 @@ describe("transaction handlers: other outcomes unchanged", () => {
     assert.equal(res.statusCode, 403);
   });
 
-  test("unexpected errors are still 500", async (t) => {
-    t.mock.method(console, "error", () => {});
+  test("unexpected errors are still 500, logged but not sent to the client", async (t) => {
+    const errorLog = t.mock.method(console, "error", () => {});
     const res = fakeResponse();
 
     await createTransactionHandlers({
       createTransaction: async () => {
-        throw new Error("db down");
+        throw new Error("connect ECONNREFUSED db.internal:5432");
       },
     }).createTransaction(request(), res);
 
     assert.equal(res.statusCode, 500);
+    assert.deepEqual(res.body, { message: "Failed to create transaction" });
+    assert.equal(errorLog.mock.callCount(), 1);
+  });
+});
+
+describe("controllers never send raw error messages to the client", () => {
+  test("no controller puts error.message in a response", async () => {
+    const { readdir, readFile } = await import("node:fs/promises");
+    const dir = new URL("../src/controllers/", import.meta.url);
+    const leaks = [];
+
+    for (const file of await readdir(dir)) {
+      const source = await readFile(new URL(file, dir), "utf8");
+      source.split("\n").forEach((line, index) => {
+        if (/\berror:\s*(err|error|e)\.(message|stack)\b/.test(line)) {
+          leaks.push(`${file}:${index + 1}: ${line.trim()}`);
+        }
+      });
+    }
+
+    assert.deepEqual(leaks, []);
   });
 });
