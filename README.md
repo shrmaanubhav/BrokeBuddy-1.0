@@ -194,6 +194,14 @@ TRANSACTION_SENDER_EMAIL="alerts@example.com"
 | DELETE | `/api/profile/account`     | Delete account and related data      |
 | POST   | `/api/profile/sync-transactions` | Trigger 60-day sync from FastAPI |
 
+### Chat (`/api/chat`)
+| Method | Path        | Description                                                  |
+|--------|-------------|--------------------------------------------------------------|
+| POST   | `/api/chat` | Ask BUD. Body: `{ query, context?: { page } }`; login required |
+
+- `query`: 1 to 1000 characters after trimming, otherwise 400 `INVALID_CHAT_REQUEST`. Only `context.page` is passed on.
+- Per user: 20 messages a minute and 300 a day, otherwise 429 `RATE_LIMITED` with a `Retry-After` header. Counts are in memory: they reset when the server restarts and assume a single server instance.
+
 ### FastAPI service (`http://localhost:5000`)
 | Method | Path                    | Description                                       |
 |--------|-------------------------|---------------------------------------------------|

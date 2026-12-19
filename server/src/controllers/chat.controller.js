@@ -24,21 +24,50 @@ const DEFAULT_FAILURE = {
   message: "Failed to process chat request",
 };
 
+export const MAX_QUERY_LENGTH = 1000;
+const MAX_PAGE_LENGTH = 50;
+
+/**
+ * Check the chat body. Returns { query, context } or { error }.
+ * Only `context.page` is passed on: anything else a client puts in context
+ * would otherwise reach the LLM prompt.
+ */
+export const parseChatRequest = (body) => {
+  const query = typeof body?.query === "string" ? body.query.trim() : "";
+
+  if (!query) {
+    return { error: "Query is required" };
+  }
+
+  if (query.length > MAX_QUERY_LENGTH) {
+    return { error: `Your message is too long. Please keep it under ${MAX_QUERY_LENGTH} characters.` };
+  }
+
+  const page = body?.context?.page;
+  const context =
+    typeof page === "string" && page.trim() && page.trim().length <= MAX_PAGE_LENGTH
+      ? { page: page.trim() }
+      : null;
+
+  return { query, context };
+};
+
 export const createChatHandler = (chatServiceApi = chatService) => async (req, res) => {
   const requestId = randomUUID();
 
   try {
-    const { query, context } = req.body;
+    const { query, context, error } = parseChatRequest(req.body);
 
-    if (!query?.trim()) {
+    if (error) {
       return res.status(400).json({
-        message: "Query is required",
+        message: error,
+        code: "INVALID_CHAT_REQUEST",
       });
     }
 
     const response = await chatServiceApi.chat(
       req.user.id,
-      query.trim(),
+      query,
       context,
       { requestId }
     );
