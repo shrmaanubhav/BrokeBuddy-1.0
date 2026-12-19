@@ -4,7 +4,7 @@ import base64
 import pytest
 
 from mail.aggregator import TransactionAggregator
-from mail.parser import MAX_PAYEE_LENGTH, parse_email, parse_payee_name
+from mail.parser import MAX_PAYEE_LENGTH, parse_email, parse_payee_name, parse_upi_token
 
 # Same layout, punctuation and spacing as a real alert; every value is fake.
 ALERT = """Dear Sir/Madam,
@@ -147,3 +147,33 @@ def test_summary_sent_to_express_includes_the_name():
 
     assert [row["MERCHANT"] for row in rows] == ["ASHA VERMA", None]
     assert set(rows[0]) == {"COST", "UPI_ID", "UPI_REFERENCE", "MERCHANT", "DEBITED", "date"}
+
+
+# --- UPI IDs ----------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "token, upi_id",
+    [
+        ("UPI:111:rahul-k@okaxis(ASHA", "RAHUL-K@OKAXIS"),       # hyphen inside the ID is kept
+        ("UPI:111:a.b_c-d@okhdfcbank-clear", "A.B_C-D@OKHDFCBANK"),
+        ("UPI:111:shop9@ptys(ASHA", "SHOP9@PTYS"),               # unchanged
+        ("UPI:111:shop9@ptys-clear", "SHOP9@PTYS"),              # the "-clear" marker is still dropped
+        ("UPI:111:9876543210@ybl(X", "9876543210@YBL"),
+    ],
+)
+def test_upi_id_ends_at_the_bank_handle(token, upi_id):
+    assert parse_upi_token(token) == ("111", upi_id)
+
+
+def test_hyphenated_upi_id_in_a_whole_alert():
+    body = ALERT.format(kind="DEBITED", amount="99.00", name="RAHUL K").replace("testshop9@ptys", "rahul-k@okaxis")
+
+    txn = parse_email(gmail_message(body))
+
+    assert txn.upi_id == "RAHUL-K@OKAXIS"
+    assert txn.merchant == "RAHUL K"
+
+
+def test_token_without_a_handle_keeps_the_old_rule():
+    assert parse_upi_token("UPI:111:noat-thing") == ("111", "NOAT")
