@@ -113,17 +113,29 @@ def parse_upi_token(token: str) -> tuple[str, str] | None:
         return None
 
     reference = parts[1]
-    upi_id = (
-        parts[2]
-        .split("(", 1)[0]
-        .split("-", 1)[0]
-        .strip()
-    )
+    upi_id = clean_upi_id(parts[2])
 
     if not reference or not upi_id:
         return None
 
     return reference, upi_id
+
+
+# A UPI ID ends with its bank handle (letters and digits, e.g. "@okaxis"), so
+# whatever the bank appends after it - "(NAME" or "-clear" - is dropped while
+# hyphens inside the ID itself ("rahul-k@okaxis") are kept.
+UPI_ID_PATTERN = re.compile(r"^([A-Z0-9._-]+@[A-Z0-9]+)", re.IGNORECASE)
+
+
+def clean_upi_id(value: str) -> str:
+    value = value.split("(", 1)[0].strip()
+    match = UPI_ID_PATTERN.match(value)
+
+    if match:
+        return match.group(1)
+
+    # Not shaped like a UPI ID (no "@"): keep the old rule.
+    return value.split("-", 1)[0].strip()
 
 
 def format_email_date(email_data: dict) -> str:
