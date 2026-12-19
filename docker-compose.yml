@@ -8,6 +8,11 @@ services:
     ports:
       - "4000:4000"
 
+    # Internal tool API for the Python service: reachable from other
+    # containers only. Never add it to "ports".
+    expose:
+      - "4001"
+
     env_file:
       - ./server/.env.docker
 
