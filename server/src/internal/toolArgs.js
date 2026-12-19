@@ -117,6 +117,14 @@ export const toJsonSchema = (params) => {
         property.type = spec.type;
     }
 
+    // gpt-oss sends null for optional arguments it isn't using, and Groq
+    // refuses a call that doesn't match the schema, so optional arguments
+    // accept null (parseToolArgs treats null as "not given").
+    if (!spec.required) {
+      property.type = [property.type, "null"];
+      if (property.enum) property.enum = [...property.enum, null];
+    }
+
     if (spec.min !== undefined) property.minimum = spec.min;
     if (spec.max !== undefined) property.maximum = spec.max;
     if (spec.maxLength !== undefined) property.maxLength = spec.maxLength;
