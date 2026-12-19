@@ -71,9 +71,9 @@ export const parseExpenses = async (payload) => {
   }
 };
 
-export const chat = async (payload, { requestId } = {}) => {
+const postChat = (path) => async (payload, { requestId } = {}) => {
   try {
-    const { data } = await parserApi.post("/chat", payload, {
+    const { data } = await parserApi.post(path, payload, {
       headers: requestId ? { "X-Request-ID": requestId } : {},
     });
     return data;
@@ -84,3 +84,9 @@ export const chat = async (payload, { requestId } = {}) => {
     });
   }
 };
+
+/** The current pipeline: Express sends the user's transactions. */
+export const chat = postChat("/chat");
+
+/** The tool-calling agent: Express sends a tool context instead of data. */
+export const agentChat = postChat("/agent/chat");

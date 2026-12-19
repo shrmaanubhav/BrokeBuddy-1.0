@@ -13,6 +13,7 @@ import profileRoutes from "./routes/profile.routes.js";
 import userRoutes from "./routes/user.routes.js";
 import chatRoutes from "./routes/chat.routes.js";
 import { startInternalServer } from "./internal/server.js";
+import { chatEngine } from "./services/chat.service.js";
 
 const app = express();
 
@@ -88,6 +89,7 @@ async function startServer() {
 
     app.listen(PORT, () => {
       console.log(`🚀 Server running on port ${PORT}`);
+      console.log(`🤖 BUD engine: ${chatEngine()}`);
     });
   } catch (err) {
     console.error("❌ Failed to connect to PostgreSQL");
