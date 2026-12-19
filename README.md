@@ -217,7 +217,7 @@ TRANSACTION_SENDER_EMAIL="alerts@example.com"
   2. Extracts a payee and dates with Groq, and matches the payee against the user's own payee names.
   3. Aggregates spending from the transactions in the request (expense agent).
   4. Runs budget checks (budget agent). Express currently sends an empty budget list, so budget answers have no data yet.
-  5. Detects requests to add an expense. **Nothing is saved yet**, even though the reply says "Noted an expense…".
+  5. Detects requests to add an expense. Nothing is saved from chat yet: BUD says so, points to the Expenses page, and repeats the amount, payee and date it understood.
 
 ## Needs to be done
 - Budgets: a database model and API, sent to the chatbot in place of the current empty list.

@@ -66,6 +66,10 @@ add_expense_chain = add_expense_prompt | llm2 | parser
 
 
 def handle_add_expense(query: str):
+    """
+    The details of an add-expense request, or None if the query isn't one.
+    Fields the user didn't give are None.
+    """
     decision = (
         add_expense_check_chain.invoke({"query": query})
         .decision.strip()
@@ -73,15 +77,32 @@ def handle_add_expense(query: str):
     )
 
     if decision != "yes":
-        return False
+        return None
 
-    result = add_expense_chain.invoke({"query": query})
+    return add_expense_chain.invoke({"query": query})
 
-    if (
-        result.amount is not None
-        and result.merchant is not None
-        and result.date is not None
-    ):
-        return result
 
-    return False
+def add_expense_reply(details) -> str:
+    """
+    Reply to an add-expense request. Nothing is saved from chat yet, so the
+    reply must never say it was: it points the user to the Expenses page and
+    repeats what was understood.
+    """
+    understood = []
+
+    if details is not None and details.amount is not None:
+        understood.append(f"\u20b9{details.amount:,.2f}")
+    if details is not None and details.merchant:
+        understood.append(f"to {details.merchant}")
+    if details is not None and details.date:
+        understood.append(f"on {details.date}")
+
+    reply = (
+        "I can't add expenses from chat yet, so nothing has been saved. "
+        "You can add it with \"Add transaction\" on the Expenses page."
+    )
+
+    if understood:
+        reply += f" I understood: {' '.join(understood)}."
+
+    return reply

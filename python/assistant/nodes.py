@@ -3,7 +3,7 @@ import datetime
 from dateutil.relativedelta import relativedelta
 
 from .extraction import extract_merchant_date
-from assistant.expense import handle_add_expense
+from assistant.expense import add_expense_reply, handle_add_expense
 from .state import ChatState, format_history
 
 from assistant.classifier import extract_action
@@ -143,20 +143,11 @@ def generate_node(chatbot, state: ChatState) -> ChatState:
     history = format_history(state["history"])
 
     if action == "expenses":
-        result = handle_add_expense(query)
+        add_request = handle_add_expense(query)
 
-        if result:
-            amount = result.amount
-            date = result.date
-            merchant = result.merchant
-
-
-            response = (
-                f"Noted an expense of {amount} on {merchant} at {date}."
-            )
-
-            state["response"] = response
-
+        if add_request is not None:
+            # Nothing is saved from chat yet: say so rather than "Noted".
+            state["response"] = add_expense_reply(add_request)
             return state
 
         response = chatbot.response_chains[action].invoke(

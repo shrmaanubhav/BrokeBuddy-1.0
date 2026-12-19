@@ -80,7 +80,7 @@ def llm_stub(monkeypatch):
 
     monkeypatch.setattr(nodes, "extract_action", stub.classify)
     monkeypatch.setattr(nodes, "extract_merchant_date", lambda query: (None, None, None))
-    monkeypatch.setattr(nodes, "handle_add_expense", lambda query: False)
+    monkeypatch.setattr(nodes, "handle_add_expense", lambda query: None)
     monkeypatch.setattr(
         chatbot,
         "response_chains",
