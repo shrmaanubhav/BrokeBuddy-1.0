@@ -33,9 +33,9 @@ BrokeBuddy-1.0/
 ## Features
 - **Expense dashboard** – recent transactions, nickname editor, cached search, modal-driven manual entry, and CSV-style layout.
 - **Profile management** – update display name, delete account, and trigger a two-month historical sync.
-- **FineTuned DistillBert for intent Classification** – Used a sample of 400 prompts for classification training.
-- **Chatbot assistant** – LLM answers spend questions, extracts merchants/date ranges, and can log new expenses conversationally.
-- **Budget agent** – Uses `llm/budgets.json`, compares against actual expenses, and surfaces top related transactions to keep answers grounded.
+- **Intent classification** – a Groq-hosted LLM decides whether a message is about spending, budgets or something else. (An earlier fine-tuned DistilBERT classifier is no longer used.)
+- **Chatbot assistant** – LLM answers spending questions about the user's own transactions and extracts payees and date ranges. It recognises requests to add an expense but doesn't save them yet.
+- **Budget agent** – compares budgets against actual expenses and surfaces the top related transactions. Budgets aren't stored yet, so it has no data until that's built.
 - **Nickname-to-UPI mapping** – database-backed nickname store updates both dashboard and LLM context automatically.
 - **Gmail alert parsing** – transaction sync reads Gmail API messages from `TRANSACTION_SENDER_EMAIL` only, defaulting to `kblalerts@kbl.bank.in`.
 
@@ -199,29 +199,22 @@ TRANSACTION_SENDER_EMAIL="alerts@example.com"
 |--------|-------------------------|---------------------------------------------------|
 | POST   | `/expense`              | Return parsed transactions for an email/date      |
 | POST   | `/chat`                 | LLM chatbot response for expense questions        |
-| POST   | `/updateData`           | Persist formatted transactions to `data_array.json`|
 
 ## Data & LLM Flow
-- `/api/profile/sync-transactions` fetches ~60 days of Gmail transaction alerts from `/expense`, upserts them as email transactions, then rebuilds the chatbot payload.
-- Manual additions from the frontend hit `/api/expense/add`, writing manual transactions.
-- Nickname updates rebuild the agent payload via `buildAgentJson` and POST to `/updateFormattedData`, keeping the LLM context in sync.
-- Chat queries route through the LangGraph pipeline (`llm/chat.py`) which:
-  1. Classifies intent with the Hugging Face model.
-  2. Extracts merchants and dates via Groq-hosted LLM prompts.
-  3. Aggregates spend metrics from `data_array.json` (expense agent).
-  4. Runs budget checks against `llm/budgets.json` and actual expenses, surfacing top related transactions (budget agent).
-  5. Optionally logs new expenses when intent detection confirms it.
-
-## Budget Data
-- Dummy budgets live in `llm/budgets.json` (sample merchant and category caps).
-- The FastAPI `/chat` route loads both `data_array.json` and `budgets.json`, so budget queries work out of the box.
-- Budget answers are grounded on filtered transactions (top by amount) to avoid hallucinated spend.
+- `/api/profile/sync-transactions` fetches about 60 days of Gmail transaction alerts from the Python `/expense` route and stores them as email transactions (duplicates are skipped).
+- Manual transactions are created, edited and deleted through `/api/transactions`, with input validated in Express before it reaches the database.
+- For each chat message, Express loads the user's transactions and nicknames, gives every transaction a `displayName` (nickname, then merchant, then UPI ID) and sends only the fields the assistant needs to the Python `/chat` route. Nothing is cached between requests.
+- The Python LangGraph pipeline (`python/assistant/`):
+  1. Classifies the intent with a Groq-hosted LLM.
+  2. Extracts a payee and dates with Groq, and matches the payee against the user's own payee names.
+  3. Aggregates spending from the transactions in the request (expense agent).
+  4. Runs budget checks (budget agent). Express currently sends an empty budget list, so budget answers have no data yet.
+  5. Detects requests to add an expense. **Nothing is saved yet**, even though the reply says "Noted an expense…".
 
 ## Needs to be done
-- Implement add-expense persistence: replace the `add_expense_in_database` placeholder in `llm/utils.py` with a real Express/FastAPI call.
-- Frontend: surface budget views and chat support (currently only backend/bot logic is wired).
-- Backend: add a CRUD endpoint for budgets (read/write `llm/budgets.json` or a DB model) and plumb it into the chatbot loader.
-- History: re-enable/chat history append in `ChatBot.add_to_history` if conversational context is desired.
+- Budgets: a database model and API, sent to the chatbot in place of the current empty list.
+- Adding expenses from chat: save through Express with the user's confirmation, and only report success once it is saved.
+- Conversation history: Python accepts a `history` list, but Express doesn't send one yet, so BUD has no memory between messages.
 
 ## Architecture Diagram of the Agent(Without the budget - needs to be updated)
 <img width="1024" height="1536" alt="ChatGPT Image Nov 6, 2025 at 02_04_20 PM" src="https://github.com/user-attachments/assets/178afeb3-05cb-49d8-ab53-c4de653044b6" />
