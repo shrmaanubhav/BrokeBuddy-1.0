@@ -69,6 +69,8 @@ Create `python/.env`:
 | Variable | Description |
 |----------|-------------|
 | `GROQ_API_KEY` | Groq API key used by ChatGroq. The older name `API_KEY` still works but logs a deprecation warning |
+| `GROQ_MODEL`, `GROQ_FAST_MODEL` | Optional Groq model IDs. Defaults: `openai/gpt-oss-120b` (answers and extraction) and `openai/gpt-oss-20b` (classification). Change these when Groq retires a model |
+| `GROQ_REASONING_EFFORT` | Optional: `low` (default), `medium` or `high`. Reasoning tokens count against Groq's per-minute token limit |
 | `DATABASE_URL` | Database URL used by the Python Gmail token lookup |
 | `GOOGLE_CLIENT_ID` | Google OAuth client id |
 | `GOOGLE_CLIENT_SECRET` | Google OAuth client secret |

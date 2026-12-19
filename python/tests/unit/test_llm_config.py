@@ -80,3 +80,33 @@ def test_service_refuses_to_start_without_a_key():
 
     assert result.returncode != 0
     assert "GROQ_API_KEY must be set" in result.stderr
+
+
+def _model_config_in_child(**env_overrides):
+    """Import assistant.llm in a fresh process with the given env; return its model settings."""
+    child_env = {**os.environ, "GROQ_API_KEY": "test-dummy-key", **env_overrides}
+    code = (
+        "import json; from assistant import llm; "
+        "print(json.dumps([llm.llm.model_name, llm.llm2.model_name, llm.llm.reasoning_effort, llm.llm2.reasoning_effort]))"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", code], cwd=PYTHON_ROOT, env=child_env, capture_output=True, text=True, timeout=60
+    )
+    assert result.returncode == 0, result.stderr
+    import json
+
+    return json.loads(result.stdout.strip().splitlines()[-1])
+
+
+def test_default_models_are_ones_groq_still_serves():
+    # Blank values (as in an unfilled .env line) mean "use the default".
+    config = _model_config_in_child(GROQ_MODEL="", GROQ_FAST_MODEL="", GROQ_REASONING_EFFORT="")
+
+    assert config == ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "low", "low"]
+    assert "llama-3.3-70b-versatile" not in config
+
+
+def test_models_can_be_changed_without_a_code_change():
+    config = _model_config_in_child(GROQ_MODEL="some/new-model", GROQ_FAST_MODEL="some/fast-model", GROQ_REASONING_EFFORT="medium")
+
+    assert config == ["some/new-model", "some/fast-model", "medium", "medium"]
