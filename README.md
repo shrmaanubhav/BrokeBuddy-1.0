@@ -37,7 +37,7 @@ BrokeBuddy-1.0/
 - **Chatbot assistant** – LLM answers spending questions about the user's own transactions and extracts payees and date ranges. It recognises requests to add an expense but doesn't save them yet.
 - **Budget agent** – compares budgets against actual expenses and surfaces the top related transactions. Budgets aren't stored yet, so it has no data until that's built.
 - **Nickname-to-UPI mapping** – database-backed nickname store updates both dashboard and LLM context automatically.
-- **Gmail alert parsing** – transaction sync reads Gmail API messages from `TRANSACTION_SENDER_EMAIL` only, defaulting to `kblalerts@kbl.bank.in`.
+- **Gmail alert parsing** – transaction sync reads Gmail API messages from `TRANSACTION_SENDER_EMAIL` only, defaulting to `kblalerts@kbl.bank.in`. It stores the amount, UPI reference, UPI ID and the payee name the bank includes (which the bank shortens if it's long). Each sync also fills in names on earlier email transactions that have none.
 
 ## Prerequisites
 - Node.js ≥ 18 and npm
