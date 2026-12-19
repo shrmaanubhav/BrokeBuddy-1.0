@@ -19,7 +19,6 @@ export const getMyProfile = async (req, res) => {
 
     res.status(500).json({
       msg: "Server error fetching profile.",
-      error: error.message,
     });
   }
 };
@@ -55,7 +54,6 @@ export const changeName = async (req, res) => {
 
     res.status(500).json({
       msg: "Server error updating name.",
-      error: error.message,
     });
   }
 };
@@ -80,7 +78,6 @@ export const deleteAccount = async (req, res) => {
 
     res.status(500).json({
       msg: "Server error deleting account.",
-      error: error.message,
     });
   }
 };
@@ -98,7 +95,6 @@ export const syncTransactions = async (req, res) => {
 
     return res.status(500).json({
       msg: "Failed to sync transactions.",
-      error: error.message,
     });
   }
 };

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { PanelLeftClose, PanelLeftOpen, Plus } from "lucide-react";
 import api from "../../lib/api";
 import budLogo from "../../assets/bud_logo.png";
+import { chatErrorMessage } from "./chatErrorMessage";
 import "./Chat.css";
 
 const quickPrompts = [
@@ -78,7 +79,7 @@ export default function ChatBot({
         ...prev,
         {
           id: Date.now() + 1,
-          text: "Sorry, something went wrong.",
+          text: chatErrorMessage(error),
           sender: "bot",
         },
       ]);

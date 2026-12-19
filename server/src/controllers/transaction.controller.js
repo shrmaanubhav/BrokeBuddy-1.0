@@ -23,7 +23,6 @@ export const createTransactionHandlers = (service = transactionService) => {
 
       return res.status(500).json({
         message: "Failed to fetch transactions",
-        error: error.message,
       });
     }
   };
@@ -45,7 +44,6 @@ export const createTransactionHandlers = (service = transactionService) => {
 
       return res.status(500).json({
         message: "Failed to search transactions",
-        error: error.message,
       });
     }
   };
@@ -70,7 +68,6 @@ export const createTransactionHandlers = (service = transactionService) => {
 
       return res.status(500).json({
         message: "Failed to create transaction",
-        error: error.message,
       });
     }
   };
@@ -108,7 +105,6 @@ export const createTransactionHandlers = (service = transactionService) => {
         default:
           return res.status(500).json({
             message: "Failed to update transaction",
-            error: error.message,
           });
       }
     }
@@ -141,7 +137,6 @@ export const createTransactionHandlers = (service = transactionService) => {
         default:
           return res.status(500).json({
             message: "Failed to delete transaction",
-            error: error.message,
           });
       }
     }

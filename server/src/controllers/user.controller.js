@@ -12,7 +12,7 @@ export const getBankSenderEmail = async (req, res) => {
       return res.status(404).json({ msg: "User not found." });
     }
 
-    return res.status(500).json({ msg: "Server error.", error: error.message });
+    return res.status(500).json({ msg: "Server error." });
   }
 };
 
@@ -37,7 +37,7 @@ export const updateBankSenderEmail = async (req, res) => {
       return res.status(404).json({ msg: "User not found." });
     }
 
-    return res.status(500).json({ msg: "Server error.", error: error.message });
+    return res.status(500).json({ msg: "Server error." });
   }
 };
 
@@ -55,6 +55,6 @@ export const verifyBankSenderEmail = async (req, res) => {
       return res.status(404).json({ msg: "User not found." });
     }
 
-    return res.status(500).json({ msg: "Server error.", error: error.message });
+    return res.status(500).json({ msg: "Server error." });
   }
 };
