@@ -15,6 +15,7 @@ import userRoutes from "./routes/user.routes.js";
 import chatRoutes from "./routes/chat.routes.js";
 import { startInternalServer } from "./internal/server.js";
 import { chatEngine } from "./services/chat.service.js";
+import devChatRoutes, { isDevChatEnabled } from "./routes/devChat.routes.js";
 
 const app = express();
 
@@ -81,6 +82,13 @@ app.use("/api/chat", chatRoutes);
 app.use("/api/nicknames", nicknameRoutes);
 app.use("/api/profile", profileRoutes);
 app.use("/api/user", userRoutes);
+
+// Lets the web app's dev mode talk to the real BUD with mock data. Off by
+// default; see devChat.routes.js.
+if (isDevChatEnabled()) {
+  console.warn("⚠️  DEV_CHAT_ENABLED: /api/dev/chat is on (local requests only, no login)");
+  app.use("/api/dev/chat", devChatRoutes);
+}
 
 const PORT = process.env.PORT || 4000;
 
