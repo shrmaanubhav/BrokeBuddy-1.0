@@ -12,6 +12,7 @@ import nicknameRoutes from "./routes/nickname.routes.js";
 import profileRoutes from "./routes/profile.routes.js";
 import userRoutes from "./routes/user.routes.js";
 import chatRoutes from "./routes/chat.routes.js";
+import { startInternalServer } from "./internal/server.js";
 
 const app = express();
 
@@ -90,6 +91,15 @@ async function startServer() {
     });
   } catch (err) {
     console.error("❌ Failed to connect to PostgreSQL");
+    console.error(err);
+    process.exit(1);
+  }
+
+  // BUD's tools, for the Python service only (separate port, not published).
+  try {
+    await startInternalServer();
+  } catch (err) {
+    console.error("❌ Failed to start the internal tool API");
     console.error(err);
     process.exit(1);
   }
