@@ -198,6 +198,19 @@ TRANSACTION_SENDER_EMAIL="alerts@example.com"
 | DELETE | `/api/profile/account`     | Delete account and related data      |
 | POST   | `/api/profile/sync-transactions` | Trigger 60-day sync from FastAPI |
 
+### BUD engines (`BUD_ENGINE`)
+
+`BUD_ENGINE` in `server/.env` chooses how BUD answers:
+
+- **`legacy`** (default): the current pipeline. Express sends the user's transactions to Python's `/chat`.
+- **`agent`**: the tool-calling agent. Express sends Python's `/agent/chat` only the question and a 60-second tool context for the logged-in user. The agent (`python/assistant/agent/`) reads data by calling the tools below.
+  - Limits: at most 6 tool calls, run one at a time, and 25 seconds per answer.
+  - The prompt gives ready-made date ranges in India time ("last week" = Monday to Sunday), because the model gets date arithmetic wrong.
+  - Every figure must come from a tool result. If several payees match, BUD asks which one.
+  - It can't add, change or delete anything yet, and says so.
+  - Python finds the tool API at `EXPRESS_INTERNAL_URL` (default `http://server:4001`; use `http://localhost:4001` without Docker).
+  - Groq's free plan allows about 8,000 tokens a minute, and an agent answer takes about 2,500 tokens per model call (5,000–7,500 per answer). So on the free plan expect about one agent answer a minute across all users; past that, Groq makes BUD wait. The tokens each answer uses are logged.
+
 ### BUD tool API (internal)
 
 BUD's Python agent reads data through tools that Express runs, so it uses the same services, validation and ownership checks as the web app. Python never queries the database itself.

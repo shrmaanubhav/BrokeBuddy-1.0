@@ -77,6 +77,7 @@ httplib2==0.32.0
     #   google-auth-httplib2
 httpx==0.28.1
     # via
+    #   -r requirements.in
     #   groq
     #   langgraph-sdk
     #   langsmith

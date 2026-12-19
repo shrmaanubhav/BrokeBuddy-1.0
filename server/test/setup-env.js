@@ -6,3 +6,4 @@ process.env.PYTHON_API_URL = "http://127.0.0.1:9"; // nothing listens here
 process.env.JWT_SECRET = "test-jwt-secret";
 process.env.TOKEN_ENCRYPTION_KEY = "00".repeat(32);
 process.env.DATABASE_URL = "postgresql://test:test@127.0.0.1:1/test";
+delete process.env.BUD_ENGINE; // the current pipeline unless a test says otherwise
