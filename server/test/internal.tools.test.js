@@ -65,10 +65,20 @@ describe("toJsonSchema", () => {
 
     assert.equal(schema.additionalProperties, false);
     assert.deepEqual(schema.required, []);
-    assert.deepEqual(schema.properties.direction.enum, ["spent", "received"]);
+    assert.deepEqual(schema.properties.direction.enum, ["spent", "received", null]);
     assert.equal(schema.properties.limit.maximum, MAX_ROWS);
     assert.equal(schema.properties.start_date.format, "date");
     assert.deepEqual(toJsonSchema(getTransactionTool.params).required, ["id"]);
+  });
+
+  test("optional arguments accept null (gpt-oss sends it; Groq rejects calls that don't match)", () => {
+    const schema = toJsonSchema(searchTransactionsTool.params);
+
+    assert.deepEqual(schema.properties.text.type, ["string", "null"]);
+    assert.deepEqual(schema.properties.direction.type, ["string", "null"]);
+    assert.ok(schema.properties.direction.enum.includes(null));
+    assert.equal(toJsonSchema(getTransactionTool.params).properties.id.type, "string");
+    assert.deepEqual(parseToolArgs({ text: null, direction: null, limit: null }, searchTransactionsTool.params), { limit: 10 });
   });
 });
 

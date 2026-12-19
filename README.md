@@ -139,6 +139,8 @@ cd server
 npm test
 ```
 
+`npm run test:db` runs the database tests in `server/test/db/` (analytics sums, date ranges, users kept apart) against a throwaway PostgreSQL container with the real migrations. It needs Docker, removes the container afterwards, and never touches the database in `.env`.
+
 **Python**
 ```bash
 cd python
@@ -204,7 +206,13 @@ BUD's Python agent reads data through tools that Express runs, so it uses the sa
 - **Who:** every request needs `X-Internal-Token: $INTERNAL_API_TOKEN`. Running a tool also needs `X-Tool-Context`, a 60-second token Express signs for one chat request. It names the logged-in user, and Python can't create or change it, so the user never comes from the model.
 - **Endpoints:** `GET /internal/tools` lists tool definitions (JSON schema). `POST /internal/tools/<name>` with `{ "args": {...} }` returns `{ "result": ... }`.
 - **Errors:** `401` (bad token or context), `403` (tool not allowed), `404` (unknown tool), `422` with `fields` (invalid arguments; unknown arguments are refused) or `500` (no details).
-- **Tools so far (read-only):** `search_transactions` and `get_transaction`.
+- **Tools (all read-only):**
+  - `search_transactions` and `get_transaction` list or fetch transactions.
+  - `find_payees` finds a payee by name, including nicknames and close spellings, and returns the exact name for other tools.
+  - `get_spending_summary` gives totals for a period, a category or a payee; `get_category_breakdown` and `get_payee_breakdown` split them up.
+  - `get_top_transactions`, `compare_periods` and `get_spending_trend` (per day, week or month) cover the rest.
+  All sums come from the database (`server/src/services/analytics.service.js`); dates are inclusive calendar dates, `YYYY-MM-DD`.
+- **Optional arguments** accept `null`: gpt-oss sends it for arguments it isn't using, and Groq refuses a call that doesn't match the schema.
 - **Logs:** one line per call with the request id, tool, status and time. Arguments and results are never logged.
 
 ### Chat (`/api/chat`)
