@@ -5,6 +5,9 @@ import budLogo from "../../assets/bud_logo.png";
 import { chatErrorMessage } from "./chatErrorMessage";
 import "./Chat.css";
 
+// Matches the server limit (MAX_QUERY_LENGTH in chat.controller.js).
+const MAX_MESSAGE_LENGTH = 1000;
+
 const quickPrompts = [
   "Analyze my spending",
   "Summarize this month",
@@ -186,6 +189,7 @@ export default function ChatBot({
               placeholder="Ask BUD something..."
               className="message-input"
               autoComplete="off"
+              maxLength={MAX_MESSAGE_LENGTH}
             />
             <button
               type="submit"
@@ -348,6 +352,7 @@ export default function ChatBot({
                 placeholder="Ask BUD something..."
                 className="message-input"
                 autoComplete="off"
+                maxLength={MAX_MESSAGE_LENGTH}
               />
               <button
                 type="submit"

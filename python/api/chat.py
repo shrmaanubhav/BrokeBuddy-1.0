@@ -4,7 +4,7 @@ import groq
 import pandas as pd
 from fastapi import APIRouter, Header
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from services.chatbot_service import chatbot
 
@@ -31,20 +31,26 @@ LLM_UNAVAILABLE_ERRORS = (
 )
 
 
+# A second line of defence behind Express (which caps queries at 1000).
+MAX_QUERY_LENGTH = 2000
+MAX_HISTORY_ITEMS = 20
+MAX_RESPONSE_LENGTH = 10000
+
+
 class HistoryTurn(BaseModel):
-    query: str
-    response: str
-    action: str | None = None
+    query: str = Field(max_length=MAX_QUERY_LENGTH)
+    response: str = Field(max_length=MAX_RESPONSE_LENGTH)
+    action: str | None = Field(default=None, max_length=50)
 
 
 class QueryReq(BaseModel):
-    query: str
+    query: str = Field(min_length=1, max_length=MAX_QUERY_LENGTH)
     transactions: list = []
     budgets: list = []
     context: dict | None = None
     # Previous turns of this user's conversation, oldest first.
     # Supplied by the caller; the assistant keeps no memory between requests.
-    history: list[HistoryTurn] = []
+    history: list[HistoryTurn] = Field(default_factory=list, max_length=MAX_HISTORY_ITEMS)
 
 
 def _payee_names(df: pd.DataFrame) -> pd.Series:
