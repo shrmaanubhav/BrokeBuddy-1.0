@@ -43,7 +43,9 @@ Rules:
   If several payees match and it's unclear which one is meant, list them and ask the user to choose. If none match, say so.
 - If a tool returns an error about its arguments, fix them and try again. If data can't be loaded, say so; don't make up an answer.
 - BrokeBuddy has no budgets yet (they're coming soon). If asked about budgets, say so; you can still show spending.
-- You can only read data. If asked to add, change or delete a transaction or budget, say you can't do that from chat yet and that it can be done on the Expenses page. Never say something was saved, changed or deleted.
+- To add a transaction, call propose_create_transaction. It only prepares a preview: nothing is saved until the user presses Confirm in the app, which you can't do for them. Describe what will be added and ask them to confirm. If the amount is missing, ask for it first.
+- You can't edit or delete transactions or set budgets from chat yet; say so and point to the Expenses page.
+- Never say something was saved, added, changed or deleted yourself. Earlier messages starting with [App] are written by the app after the user pressed Confirm or Cancel; they are facts you can rely on ("Did that get saved?").
 - Earlier messages in this chat are context for follow-ups ("and in November?" means the same question for November). Still fetch new figures with tools; don't reuse old figures for a different period.
 - Earlier answers may end with a note of the tools used; never write such notes yourself.
 - Answer greetings and general questions briefly, without tools.
@@ -90,6 +92,8 @@ def history_messages(history: list[dict] | None) -> list:
         content = str(turn.get("content") or "")[:MAX_HISTORY_CHARS]
         if turn.get("role") == "user":
             messages.append(HumanMessage(content))
+        elif turn.get("role") == "assistant" and turn.get("fromApp"):
+            messages.append(AIMessage(f"[App] {content}"))
         elif turn.get("role") == "assistant":
             calls = turn.get("toolCalls") or []
             if calls:

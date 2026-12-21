@@ -127,7 +127,7 @@ describe("chat service", () => {
 
     const result = await service.chat("user-1", "how much", { page: "dashboard" }, { requestId: "rid-9" });
 
-    assert.deepEqual(result, { response: "ok", conversationId: "conv-new" });
+    assert.deepEqual(result, { response: "ok", conversationId: "conv-new", pendingAction: null });
     assert.equal(seen.payload.query, "how much");
     assert.deepEqual(seen.payload.history, []);
     assert.deepEqual(seen.payload.context, { page: "dashboard" });

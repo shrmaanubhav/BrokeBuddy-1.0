@@ -242,6 +242,19 @@ BUD remembers the current chat, so follow-ups work ("How much on dining this mon
 - **When it's saved:** a conversation is created only once BUD has answered. If saving fails, the answer is still returned.
 - **Deployment:** this adds a database migration (`20261221081829_add_conversations`). Run `npx prisma migrate deploy` before starting the new server.
 
+### Changes from chat (propose, then confirm)
+
+BUD can prepare changes, but only the user can carry them out. So far that's adding a transaction; edits, deletes and budgets follow.
+
+1. **Propose:** the agent calls a `propose_*` tool, such as `propose_create_transaction`. Express validates it with the web app's rules and stores a `PendingAction` with a preview, and nothing is saved. Agent requests may read and propose, but no tool can carry a change out, and the model never sees the action's id.
+2. **Show the card:** the chat answer includes `pendingAction: { id, kind, summary, expiresAt }`, and the web app shows **Confirm / Cancel**.
+3. **Confirm or cancel:** `POST /api/chat/actions/:id/confirm` or `/cancel`, as the logged-in user.
+   - Confirm works only on the user's own action, only once (two clicks at once make one change) and only within 10 minutes. A newer proposal in the same chat replaces the old one.
+   - Express then makes the change through the same transaction service as the web app.
+4. **Record the result:** Express writes the result into the chat ("Added ₹250.00 spent at Dominos on 21 Dec 2026 (Dining)." or "Cancelled. Nothing was changed.") from the database result, marked as an app message. BUD can rely on these notes, and never claims a change itself.
+   - Errors: `404 ACTION_NOT_FOUND` (including another user's action), `410 ACTION_EXPIRED`, `409 ACTION_ALREADY_CONFIRMED` or `ACTION_CANCELLED`, `422 ACTION_FAILED` (nothing was changed).
+5. **Migration:** `20261221085925_add_pending_actions` (a new table, plus a `fromApp` column on `Message` with a default).
+
 ### BUD tool API (internal)
 
 BUD's Python agent reads data through tools that Express runs, so it uses the same services, validation and ownership checks as the web app. Python never queries the database itself.

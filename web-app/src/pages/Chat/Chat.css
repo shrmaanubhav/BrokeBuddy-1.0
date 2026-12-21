@@ -1243,3 +1243,56 @@ input {
   width: 36px;
   height: 36px;
 }
+/* Confirmation card for changes BUD proposes */
+.action-card {
+  margin-top: 0.6rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--dashboard-border-strong);
+  border-radius: 12px;
+  background: rgba(2, 6, 23, 0.45);
+}
+
+.action-card-summary {
+  margin: 0 0 0.55rem;
+  color: var(--dashboard-text);
+  font-weight: 600;
+}
+
+.action-card-buttons {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.action-card-buttons button {
+  border: 0;
+  border-radius: 8px;
+  padding: 0.4rem 0.9rem;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.action-card-buttons button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.action-card-confirm {
+  background: var(--dashboard-accent-strong);
+  color: white;
+}
+
+.action-card-cancel {
+  background: transparent;
+  color: var(--dashboard-text-soft);
+  border: 1px solid var(--dashboard-border-strong) !important;
+}
+
+.action-card-status {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--dashboard-text-muted);
+}
+
+.action-card--done .action-card-status {
+  color: var(--dashboard-success);
+}

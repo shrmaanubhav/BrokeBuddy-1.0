@@ -33,6 +33,8 @@ class HistoryMessage(BaseModel):
     role: Literal["user", "assistant"]
     content: str = Field(max_length=MAX_HISTORY_CONTENT)
     toolCalls: list[dict] | None = Field(default=None, max_length=10)
+    # Written by the app (e.g. "Added ₹250.00 …" after the user confirmed), not the model.
+    fromApp: bool = False
 
 
 class AgentReq(BaseModel):
