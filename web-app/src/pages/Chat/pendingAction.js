@@ -43,5 +43,34 @@ export const actionOutcome = (method, { data, error } = {}) => {
   };
 };
 
+/** The card's heading and Confirm label for each kind of change. */
+const KIND_TEXT = {
+  CREATE_TRANSACTION: { title: "Add transaction", confirm: "Add", danger: false },
+  UPDATE_TRANSACTION: { title: "Change", confirm: "Save change", danger: false },
+  DELETE_TRANSACTION: { title: "Delete transaction", confirm: "Delete", danger: true },
+};
+export const kindText = (kind) => KIND_TEXT[kind] ?? { title: "Confirm change", confirm: "Confirm", danger: false };
+
+/** "9 min left", "45 s left", or null once expired. */
+export const timeLeft = (expiresAt, now = Date.now()) => {
+  const ms = new Date(expiresAt).getTime() - now;
+  if (!(ms > 0)) return null;
+  return ms >= 60_000 ? `${Math.ceil(ms / 60_000)} min left` : `${Math.ceil(ms / 1000)} s left`;
+};
+
 /** Lets other pages (e.g. Expenses) reload after BUD changed something. */
 export const TRANSACTIONS_CHANGED_EVENT = "brokebuddy:transactions-changed";
+
+// The Expenses page caches transactions for 30 minutes (see Expenses.jsx).
+const TRANSACTION_CACHE_KEYS = ["transactions_cache", "transactions_time"];
+
+/** After a confirmed change: drop cached transactions and tell open pages. */
+export const announceTransactionsChanged = (win = globalThis.window) => {
+  if (!win) return;
+  try {
+    TRANSACTION_CACHE_KEYS.forEach((key) => win.localStorage?.removeItem(key));
+  } catch {
+    // Storage may be unavailable (private mode); the event still refreshes.
+  }
+  win.dispatchEvent(new win.CustomEvent(TRANSACTIONS_CHANGED_EVENT));
+};

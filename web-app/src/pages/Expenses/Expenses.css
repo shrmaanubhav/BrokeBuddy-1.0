@@ -645,7 +645,8 @@ select {
 
 .transaction-actions {
   position: relative;
-  width: 30px;
+  min-width: 30px;
+  gap: 0.35rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1161,7 +1162,7 @@ select {
   }
 
   .transaction-actions {
-    width: 30px;
+    min-width: 30px;
   }
 
   .form-grid {

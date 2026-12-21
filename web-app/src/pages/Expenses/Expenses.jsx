@@ -4,6 +4,9 @@ import "./Expenses.css";
 import toast from "react-hot-toast";
 import api from "../../lib/api";
 import BankEmailModal from "../../components/BankEmailModal";
+import { TRANSACTIONS_CHANGED_EVENT } from "../Chat/pendingAction";
+
+const CATEGORY_OPTIONS = ["DINING", "TRAVEL", "SHOPPING", "BILLS", "SUBSCRIPTIONS", "OTHER"];
 
 const CACHE_KEY = "transactions_cache";
 const CACHE_TIME_KEY = "transactions_time";
@@ -446,6 +449,51 @@ const ExpensesPage = () => {
   const refreshTransactions = async () => {
     invalidateCache();
     await fetchRecentData();
+  };
+
+  // BUD changed transactions (after the user confirmed): show fresh data.
+  useEffect(() => {
+    const onChanged = () => {
+      setIsSearchActive(false);
+      refreshTransactions();
+    };
+    window.addEventListener(TRANSACTIONS_CHANGED_EVENT, onChanged);
+    return () => window.removeEventListener(TRANSACTIONS_CHANGED_EVENT, onChanged);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Category and notes can be changed on every transaction, including
+  // email-imported ones (their amount, date and payee stay as the bank sent them).
+  const [editingTransaction, setEditingTransaction] = useState(null);
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
+
+  const openEdit = (transaction) =>
+    setEditingTransaction({
+      id: transaction.id,
+      category: transaction.category || "OTHER",
+      notes: transaction.notes || "",
+    });
+
+  const handleSaveEdit = async () => {
+    if (!editingTransaction) return;
+    setIsSavingEdit(true);
+    try {
+      const { data } = await api.patch(`/api/transactions/${editingTransaction.id}`, {
+        category: editingTransaction.category,
+        notes: editingTransaction.notes.trim() || null,
+      });
+      const updated = data.transaction;
+      const replace = (list) => list.map((tx) => (tx.id === updated.id ? { ...tx, ...updated } : tx));
+      setExpenses(replace);
+      setCachedTransactions(replace);
+      invalidateCache();
+      setEditingTransaction(null);
+      toast.success("Transaction updated");
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Couldn't update the transaction.");
+    } finally {
+      setIsSavingEdit(false);
+    }
   };
 
   const handleSearch = async (e) => {
@@ -1136,6 +1184,15 @@ const ExpensesPage = () => {
                         </div>
 
                         <div className="transaction-actions">
+                          <button
+                            type="button"
+                            className="transaction-delete-button"
+                            aria-label="Edit category and note"
+                            title="Edit category and note"
+                            onClick={() => openEdit(transaction)}
+                          >
+                            🏷
+                          </button>
                           {transaction.source === "MANUAL" && (
                             <button
                               type="button"
@@ -1466,6 +1523,47 @@ const ExpensesPage = () => {
           </div>
         </div>
       )}
+        {editingTransaction && (
+          <div className="modal-overlay">
+            <div className="modal-card" role="dialog" aria-label="Edit transaction">
+              <div className="modal-header-row">
+                <h2>Edit transaction</h2>
+                <button type="button" className="modal-close" onClick={() => setEditingTransaction(null)}>
+                  ×
+                </button>
+              </div>
+              <div className="form-grid">
+                <label className="form-full">
+                  <span>Category</span>
+                  <select
+                    value={editingTransaction.category}
+                    onChange={(e) => setEditingTransaction((prev) => ({ ...prev, category: e.target.value }))}
+                  >
+                    {CATEGORY_OPTIONS.map((category) => (
+                      <option key={category} value={category}>{category}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="form-full">
+                  <span>Note (optional)</span>
+                  <input
+                    type="text"
+                    maxLength={1000}
+                    value={editingTransaction.notes}
+                    onChange={(e) => setEditingTransaction((prev) => ({ ...prev, notes: e.target.value }))}
+                  />
+                </label>
+              </div>
+              <div className="modal-actions">
+                <button className="transactions-secondary-btn" onClick={() => setEditingTransaction(null)}>Cancel</button>
+                <button className="transactions-primary-btn" disabled={isSavingEdit} onClick={handleSaveEdit}>
+                  {isSavingEdit ? "Saving…" : "Save"}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {isNicknameModalOpen && (
           <div className="modal-overlay">
             <div className="modal-card">

@@ -26,7 +26,8 @@ const resolveMockRequest = (config) => {
 
   const method = (config.method || "get").toLowerCase();
   const url = config.url || "";
-  const payload = config.data ? JSON.parse(config.data) : null;
+  // Interceptors run before axios serialises the body, so it may still be an object.
+  const payload = typeof config.data === "string" ? JSON.parse(config.data) : config.data ?? null;
   const params = config.params || {};
 
   if (url === "/api/auth/checkAuth") {
@@ -97,6 +98,11 @@ const resolveMockRequest = (config) => {
     if (method === "delete") {
       mockTransactions = mockTransactions.filter((tx) => tx.id !== transactionId);
       return makeResponse({ msg: "Transaction deleted successfully." });
+    }
+    if (method === "patch") {
+      mockTransactions = mockTransactions.map((tx) => (tx.id === transactionId ? { ...tx, ...payload } : tx));
+      const transaction = mockTransactions.find((tx) => tx.id === transactionId);
+      return makeResponse({ message: "Transaction updated successfully", transaction });
     }
   }
 

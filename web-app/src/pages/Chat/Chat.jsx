@@ -4,7 +4,7 @@ import api from "../../lib/api";
 import budLogo from "../../assets/bud_logo.png";
 import { chatErrorMessage } from "./chatErrorMessage";
 import { conversationFieldsFor, currentConversationId } from "./conversation";
-import { ACTION_STATES, TRANSACTIONS_CHANGED_EVENT, actionFromAnswer, actionOutcome } from "./pendingAction";
+import { ACTION_STATES, actionFromAnswer, actionOutcome, announceTransactionsChanged } from "./pendingAction";
 import ActionCard from "./ActionCard";
 import "./Chat.css";
 
@@ -121,7 +121,7 @@ export default function ChatBot({
     setActionState(msg.id, outcome.state);
     setMessages((prev) => [...prev, { id: Date.now() + 2, text: outcome.note, sender: "bot" }]);
     if (outcome.changed) {
-      window.dispatchEvent(new CustomEvent(TRANSACTIONS_CHANGED_EVENT));
+      announceTransactionsChanged();
     }
   };
 
@@ -131,6 +131,7 @@ export default function ChatBot({
         action={msg.pendingAction}
         onConfirm={() => resolveAction(msg, "confirm")}
         onCancel={() => resolveAction(msg, "cancel")}
+        onExpire={() => setActionState(msg.id, ACTION_STATES.CLOSED)}
       />
     ) : null;
 
