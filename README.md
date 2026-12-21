@@ -292,6 +292,7 @@ For an edit or delete, the preview records each row's `updatedAt`. If any row is
   - `GET /api/budgets`: each budget with `spent`, `remaining`, `percentUsed`, `over`, `startDate`, `endDate` and `daysLeft`.
   - `PUT /api/budgets {period, category|null, amount}`: create or replace.
   - `DELETE /api/budgets/:id`.
+- **Web app:** a Budgets page (`/budgets`, in the navbar) shows each budget with a progress bar: green, amber from 80%, red when over. It also shows what's left and the days left, with edit, delete and a form to set one. The Dashboard has a Budgets row. Both refresh after BUD makes a confirmed change, and dev mode has mock budgets.
 - **Migration:** `20261221094211_add_budgets` (a new table, plus two values for the pending-action kind enum).
 
 1. **Propose:** the agent calls a `propose_*` tool, such as `propose_create_transaction`. Express validates it with the web app's rules and stores a `PendingAction` with a preview, and nothing is saved. Agent requests may read and propose, but no tool can carry a change out, and the model never sees the action's id.

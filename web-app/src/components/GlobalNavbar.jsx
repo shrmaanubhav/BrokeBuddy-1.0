@@ -10,6 +10,7 @@
     const navItems = [
     { label: "Dashboard", to: "/dashboard", key: "dashboard" },
     { label: "Transactions", to: "/expenses", key: "transactions" },
+    { label: "Budgets", to: "/budgets", key: "budgets" },
     { label: "Insights", to: "/insights", key: "insights" },
     { label: "Assistant", to: "/chatbot", key: "chatbot" },
     ];
@@ -47,6 +48,10 @@
         return pathname.startsWith("/expenses") || pathname.startsWith("/transactions")
             ? "global-nav-link active"
             : "global-nav-link";
+        }
+
+        if (key === "budgets") {
+        return pathname.startsWith("/budgets") ? "global-nav-link active" : "global-nav-link";
         }
 
         if (key === "insights") {
