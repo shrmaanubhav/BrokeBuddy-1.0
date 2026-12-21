@@ -35,7 +35,7 @@ BrokeBuddy-1.0/
 - **Profile management** – update display name, delete account, and trigger a two-month historical sync.
 - **Intent classification** – a Groq-hosted LLM decides whether a message is about spending, budgets or something else. (An earlier fine-tuned DistilBERT classifier is no longer used.)
 - **Chatbot assistant** – LLM answers spending questions about the user's own transactions and extracts payees and date ranges. It recognises requests to add an expense but doesn't save them yet.
-- **Budget agent** – compares budgets against actual expenses and surfaces the top related transactions. Budgets aren't stored yet, so it has no data until that's built.
+- **Budget agent** – compares budgets against actual expenses and surfaces the top related transactions. Legacy pipeline only; Express sends it no budgets. The agent uses the stored budgets (see below).
 - **Nickname-to-UPI mapping** – database-backed nickname store updates both dashboard and LLM context automatically.
 - **Gmail alert parsing** – transaction sync reads Gmail API messages from `TRANSACTION_SENDER_EMAIL` only, defaulting to `kblalerts@kbl.bank.in`. It stores the amount, UPI reference, UPI ID and the payee name the bank includes (which the bank shortens if it's long). Each sync also fills in names on earlier email transactions that have none.
 
@@ -219,7 +219,7 @@ TRANSACTION_SENDER_EMAIL="alerts@example.com"
   - Limits: at most 6 tool calls, run one at a time, and 25 seconds per answer.
   - The prompt gives ready-made date ranges in India time ("last week" = Monday to Sunday), because the model gets date arithmetic wrong.
   - Every figure must come from a tool result. If several payees match, BUD asks which one.
-  - It can't add, change or delete anything yet, and there are no budgets yet; it says so.
+  - It can propose adding, changing and deleting transactions and budgets; nothing changes until the user confirms (see below).
   - Python finds the tool API at `EXPRESS_INTERNAL_URL` (default `http://server:4001`; use `http://localhost:4001` without Docker).
   - Groq's free plan allows about 8,000 tokens a minute, and an agent answer takes about 2,500 tokens per model call (5,000–7,500 per answer). So on the free plan expect about one agent answer a minute across all users; past that, Groq makes BUD wait. The tokens each answer uses are logged.
 - **`legacy`**: the previous pipeline. Express sends the user's transactions to Python's `/chat`. It's kept as a fallback (for example while on Groq's free plan) and will be removed once the agent has run on the paid plan and the full evaluation passes.
@@ -244,7 +244,7 @@ BUD remembers the current chat, so follow-ups work ("How much on dining this mon
 
 ### Changes from chat (propose, then confirm)
 
-BUD can prepare changes, but only the user can carry them out. It can propose:
+BUD can prepare changes, but only the user can carry them out. For transactions, it can propose:
 
 - `propose_create_transaction`: add one.
 - `propose_update_transaction`: change one.
@@ -253,7 +253,18 @@ BUD can prepare changes, but only the user can carry them out. It can propose:
 
 Email-imported transactions can't be deleted, and only their category and notes can change. The web app's `PATCH /api/transactions/:id` follows the same rule.
 
-For an edit or delete, the preview records each row's `updatedAt`. If any row is changed or deleted before Confirm, nothing is changed: `409 ACTION_STALE`. A bulk change is all or nothing. Budgets follow in a later task.
+For an edit or delete, the preview records each row's `updatedAt`. If any row is changed or deleted before Confirm, nothing is changed: `409 ACTION_STALE`. A bulk change is all or nothing.
+
+**Budgets:** BUD reads them with `get_budget_status` and proposes changes with `propose_set_budget` and `propose_delete_budget`.
+
+- **Shape:** weekly (Monday to Sunday) or monthly (calendar month) limits, on Indian dates.
+- **Scope:** all spending, or one category. There is at most one budget per period and scope.
+- **Spending:** computed by the database from spent transactions in the current week or month.
+- **REST, for the logged-in user:**
+  - `GET /api/budgets`: each budget with `spent`, `remaining`, `percentUsed`, `over`, `startDate`, `endDate` and `daysLeft`.
+  - `PUT /api/budgets {period, category|null, amount}`: create or replace.
+  - `DELETE /api/budgets/:id`.
+- **Migration:** `20261221094211_add_budgets` (a new table, plus two values for the pending-action kind enum).
 
 1. **Propose:** the agent calls a `propose_*` tool, such as `propose_create_transaction`. Express validates it with the web app's rules and stores a `PendingAction` with a preview, and nothing is saved. Agent requests may read and propose, but no tool can carry a change out, and the model never sees the action's id.
 2. **Show the card:** the chat answer includes `pendingAction: { id, kind, summary, expiresAt }`, and the web app shows **Confirm / Cancel**.
