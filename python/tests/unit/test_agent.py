@@ -69,6 +69,7 @@ def test_prompt_gives_worked_out_dates_and_the_read_only_rule():
     assert "no Markdown" in prompt  # the web chat shows plain text until Phase 4
     assert "get_budget_status" in prompt and "propose_set_budget" in prompt  # "How am I doing on my budget?"
     assert "no budgets yet" not in prompt
+    assert "Mention every budget" in prompt
     assert "propose_create_transaction" in prompt and "presses Confirm" in prompt
     assert "propose_delete_transaction" in prompt and "never guess" in prompt
     assert "When adding a new transaction, don't" in prompt  # a new payee needn't exist yet
