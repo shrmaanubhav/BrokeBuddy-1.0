@@ -44,20 +44,20 @@ const makeService = (engine) => {
 };
 
 describe("BUD_ENGINE", () => {
-  test("only an explicit 'agent' turns the agent on", () => {
-    assert.equal(chatEngine(undefined), ENGINES.LEGACY);
-    assert.equal(chatEngine(""), ENGINES.LEGACY);
-    assert.equal(chatEngine("legacy"), ENGINES.LEGACY);
-    assert.equal(chatEngine("agnet"), ENGINES.LEGACY);
+  test("the agent is the default; only an explicit 'legacy' uses the previous pipeline", () => {
+    assert.equal(chatEngine(undefined), ENGINES.AGENT);
+    assert.equal(chatEngine(""), ENGINES.AGENT);
     assert.equal(chatEngine("agent"), ENGINES.AGENT);
-    assert.equal(chatEngine(" Agent "), ENGINES.AGENT);
+    assert.equal(chatEngine("legacy"), ENGINES.LEGACY);
+    assert.equal(chatEngine(" Legacy "), ENGINES.LEGACY);
+    assert.equal(chatEngine("legasy"), ENGINES.AGENT);
   });
 
-  test("the default service uses the current pipeline", () => {
-    assert.equal(createChatService().engine, ENGINES.LEGACY);
+  test("the default service uses the agent", () => {
+    assert.equal(createChatService().engine, ENGINES.AGENT);
   });
 
-  test("legacy: transactions go to /chat, as before", async () => {
+  test("legacy: transactions go to /chat, as before the agent", async () => {
     const { service, seen } = makeService(ENGINES.LEGACY);
 
     const reply = await service.chat("user-1", "how much?", null, { requestId: "rid-1" });

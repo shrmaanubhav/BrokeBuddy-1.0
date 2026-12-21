@@ -215,14 +215,21 @@ TRANSACTION_SENDER_EMAIL="alerts@example.com"
 
 `BUD_ENGINE` in `server/.env` chooses how BUD answers:
 
-- **`legacy`** (default): the current pipeline. Express sends the user's transactions to Python's `/chat`.
-- **`agent`**: the tool-calling agent. Express sends Python's `/agent/chat` only the question and a 60-second tool context for the logged-in user. The agent (`python/assistant/agent/`) reads data by calling the tools below.
+- **`agent`** (default): the tool-calling agent. Express sends Python's `/agent/chat` only the question, the conversation so far and a 60-second tool context for the logged-in user. The agent (`python/assistant/agent/`) reads data by calling the tools below.
   - Limits: at most 6 tool calls, run one at a time, and 25 seconds per answer.
   - The prompt gives ready-made date ranges in India time ("last week" = Monday to Sunday), because the model gets date arithmetic wrong.
   - Every figure must come from a tool result. If several payees match, BUD asks which one.
-  - It can't add, change or delete anything yet, and says so.
+  - It can't add, change or delete anything yet, and there are no budgets yet; it says so.
   - Python finds the tool API at `EXPRESS_INTERNAL_URL` (default `http://server:4001`; use `http://localhost:4001` without Docker).
   - Groq's free plan allows about 8,000 tokens a minute, and an agent answer takes about 2,500 tokens per model call (5,000–7,500 per answer). So on the free plan expect about one agent answer a minute across all users; past that, Groq makes BUD wait. The tokens each answer uses are logged.
+- **`legacy`**: the previous pipeline. Express sends the user's transactions to Python's `/chat`. It's kept as a fallback (for example while on Groq's free plan) and will be removed once the agent has run on the paid plan and the full evaluation passes.
+
+**Releasing the agent to production** (checklist):
+1. Set the same `INTERNAL_API_TOKEN` (`openssl rand -hex 32`) in both `server/.env` and `python/.env` on the server.
+2. Use a `docker-compose.yml` that `expose`s port `4001` on the server service (as in this repo). Don't publish it under `ports`.
+3. Run `npx prisma migrate deploy` (this adds the conversation tables).
+4. Leave `BUD_ENGINE` unset for the agent, or set `BUD_ENGINE=legacy` to stay on the previous pipeline.
+5. Check that Groq's plan has the token capacity for your traffic (see above).
 
 ### Conversations
 

@@ -67,6 +67,7 @@ def test_prompt_gives_worked_out_dates_and_the_read_only_rule():
     assert "find_payees" in prompt
     assert "Never say something was saved" in prompt
     assert "no Markdown" in prompt  # the web chat shows plain text until Phase 4
+    assert "no budgets yet" in prompt  # the web app offers "How am I doing on my budget?"
 
 
 def test_token_usage_is_added_up():
