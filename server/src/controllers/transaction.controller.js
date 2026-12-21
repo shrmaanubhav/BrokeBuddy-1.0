@@ -97,9 +97,14 @@ export const createTransactionHandlers = (service = transactionService) => {
             message: "Transaction not found",
           });
 
+        case "TRANSACTION_CHANGED":
+          return res.status(409).json({
+            message: "This transaction changed. Reload and try again.",
+          });
+
         case "EMAIL_TRANSACTION_READ_ONLY":
           return res.status(403).json({
-            message: "Email imported transactions cannot be modified",
+            message: "Only the category and notes of an email-imported transaction can be changed",
           });
 
         default:

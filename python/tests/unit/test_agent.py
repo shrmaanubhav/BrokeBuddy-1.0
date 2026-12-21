@@ -69,6 +69,8 @@ def test_prompt_gives_worked_out_dates_and_the_read_only_rule():
     assert "no Markdown" in prompt  # the web chat shows plain text until Phase 4
     assert "no budgets yet" in prompt  # the web app offers "How am I doing on my budget?"
     assert "propose_create_transaction" in prompt and "presses Confirm" in prompt
+    assert "propose_delete_transaction" in prompt and "never guess" in prompt
+    assert "only their category and notes can change" in prompt
 
 
 def test_token_usage_is_added_up():

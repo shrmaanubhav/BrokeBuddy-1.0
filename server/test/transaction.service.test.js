@@ -116,12 +116,18 @@ describe("updateTransaction", () => {
     assert.ok(!calls.some((call) => call.name === "transaction.update"));
   });
 
-  test("email-imported transactions stay read-only", async () => {
-    await assert.rejects(
-      transactionService.updateTransaction("user-1", "t2", { amount: 10 }),
-      { message: "EMAIL_TRANSACTION_READ_ONLY" }
-    );
+  test("email-imported transactions: amount, date, direction and payee stay read-only", async () => {
+    for (const data of [{ amount: 10 }, { transactionDate: "2026-12-01" }, { debited: false }, { merchant: "X" }, { category: "DINING", amount: 10 }]) {
+      await assert.rejects(transactionService.updateTransaction("user-1", "t2", data), { message: "EMAIL_TRANSACTION_READ_ONLY" }, JSON.stringify(data));
+    }
     assert.ok(!calls.some((call) => call.name === "transaction.update"));
+  });
+
+  test("email-imported transactions: category and notes can change", async () => {
+    await transactionService.updateTransaction("user-1", "t2", { category: "DINING", notes: "team lunch" });
+
+    const update = calls.find((call) => call.name === "transaction.update");
+    assert.deepEqual(update.args.data, { category: "DINING", notes: "team lunch" });
   });
 });
 
