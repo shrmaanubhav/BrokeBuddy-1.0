@@ -1214,10 +1214,7 @@ const ExpensesPage = () => {
                               type="button"
                               className="transaction-delete-button"
                               aria-label="Delete transaction"
-                              onClick={() => {
-                                if (!window.confirm("Are you sure you want to delete this manual transaction?")) return;
-                                handleDelete(transaction.id);
-                              }}
+                              onClick={() => handleDelete(transaction.id)}
                             >
                               🗑
                             </button>

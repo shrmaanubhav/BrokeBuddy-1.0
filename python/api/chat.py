@@ -6,6 +6,7 @@ from fastapi import APIRouter, Header
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from assistant.plain_text import plain_text
 from services.chatbot_service import chatbot
 
 logger = logging.getLogger("brokebuddy.chat")
@@ -146,4 +147,4 @@ def bot(
             content={"error": "ASSISTANT_ERROR"},
         )
 
-    return {"response": resp}
+    return {"response": plain_text(resp) if isinstance(resp, str) else resp}
