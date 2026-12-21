@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
 import api from "../../lib/api";
 import BankEmailModal from "../../components/BankEmailModal";
 import { TRANSACTIONS_CHANGED_EVENT } from "../Chat/pendingAction";
+import { editFormFor, editPayload } from "./editTransaction";
 
 const CATEGORY_OPTIONS = ["DINING", "TRAVEL", "SHOPPING", "BILLS", "SUBSCRIPTIONS", "OTHER"];
 
@@ -462,34 +463,49 @@ const ExpensesPage = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Category and notes can be changed on every transaction, including
-  // email-imported ones (their amount, date and payee stay as the bank sent them).
+  // A manual transaction can be edited in full. An email-imported one only
+  // its category and notes: amount, date and payee stay as the bank sent them.
   const [editingTransaction, setEditingTransaction] = useState(null);
+  const [editingOriginal, setEditingOriginal] = useState(null);
+  const [editErrors, setEditErrors] = useState({});
   const [isSavingEdit, setIsSavingEdit] = useState(false);
 
-  const openEdit = (transaction) =>
-    setEditingTransaction({
-      id: transaction.id,
-      category: transaction.category || "OTHER",
-      notes: transaction.notes || "",
-    });
+  const openEdit = (transaction) => {
+    setEditingOriginal(transaction);
+    setEditingTransaction(editFormFor(transaction));
+    setEditErrors({});
+  };
+
+  const closeEdit = () => {
+    setEditingTransaction(null);
+    setEditingOriginal(null);
+    setEditErrors({});
+  };
+
+  const setEditField = (field, value) => setEditingTransaction((prev) => ({ ...prev, [field]: value }));
 
   const handleSaveEdit = async () => {
     if (!editingTransaction) return;
+    const { payload, errors } = editPayload(editingOriginal, editingTransaction);
+    setEditErrors(errors);
+    if (Object.keys(errors).length) return;
+    if (!Object.keys(payload).length) {
+      closeEdit();
+      return;
+    }
     setIsSavingEdit(true);
     try {
-      const { data } = await api.patch(`/api/transactions/${editingTransaction.id}`, {
-        category: editingTransaction.category,
-        notes: editingTransaction.notes.trim() || null,
-      });
+      const { data } = await api.patch(`/api/transactions/${editingTransaction.id}`, payload);
       const updated = data.transaction;
       const replace = (list) => list.map((tx) => (tx.id === updated.id ? { ...tx, ...updated } : tx));
       setExpenses(replace);
       setCachedTransactions(replace);
       invalidateCache();
-      setEditingTransaction(null);
+      closeEdit();
       toast.success("Transaction updated");
     } catch (err) {
+      const fields = err.response?.data?.fields;
+      if (fields) setEditErrors(fields);
       toast.error(err.response?.data?.message || "Couldn't update the transaction.");
     } finally {
       setIsSavingEdit(false);
@@ -1187,11 +1203,11 @@ const ExpensesPage = () => {
                           <button
                             type="button"
                             className="transaction-delete-button"
-                            aria-label="Edit category and note"
-                            title="Edit category and note"
+                            aria-label={transaction.source === "MANUAL" ? "Edit transaction" : "Edit category and note"}
+                            title={transaction.source === "MANUAL" ? "Edit transaction" : "Edit category and note"}
                             onClick={() => openEdit(transaction)}
                           >
-                            🏷
+                            ✏️
                           </button>
                           {transaction.source === "MANUAL" && (
                             <button
@@ -1528,16 +1544,76 @@ const ExpensesPage = () => {
             <div className="modal-card" role="dialog" aria-label="Edit transaction">
               <div className="modal-header-row">
                 <h2>Edit transaction</h2>
-                <button type="button" className="modal-close" onClick={() => setEditingTransaction(null)}>
+                <button type="button" className="modal-close" onClick={closeEdit}>
                   ×
                 </button>
               </div>
+              {!editingTransaction.manual && (
+                <p className="edit-note">
+                  Imported from your bank email: the amount, date and payee can&apos;t be changed.
+                </p>
+              )}
               <div className="form-grid">
+                {editingTransaction.manual && (
+                  <>
+                    <div className="field-group form-full">
+                      <span className="field-label">Transaction type</span>
+                      <div className="transaction-type-toggle" role="group" aria-label="Transaction type">
+                        <button
+                          type="button"
+                          className={`type-option ${editingTransaction.debited ? "active" : ""}`}
+                          aria-pressed={editingTransaction.debited}
+                          onClick={() => setEditField("debited", true)}
+                        >
+                          Expense (-)
+                        </button>
+                        <button
+                          type="button"
+                          className={`type-option ${!editingTransaction.debited ? "active" : ""}`}
+                          aria-pressed={!editingTransaction.debited}
+                          onClick={() => setEditField("debited", false)}
+                        >
+                          Income (+)
+                        </button>
+                      </div>
+                    </div>
+                    <label className="form-full">
+                      <span>Amount (₹)</span>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0.01"
+                        value={editingTransaction.amount}
+                        onChange={(e) => setEditField("amount", e.target.value)}
+                      />
+                      {editErrors.amount && <span className="field-error">{editErrors.amount}</span>}
+                    </label>
+                    <label className="form-full">
+                      <span>{editingTransaction.debited ? "Paid to" : "Received from"}</span>
+                      <input
+                        type="text"
+                        maxLength={200}
+                        value={editingTransaction.merchant}
+                        onChange={(e) => setEditField("merchant", e.target.value)}
+                      />
+                      {editErrors.merchant && <span className="field-error">{editErrors.merchant}</span>}
+                    </label>
+                    <label className="form-full">
+                      <span>Date</span>
+                      <input
+                        type="date"
+                        value={editingTransaction.transactionDate}
+                        onChange={(e) => setEditField("transactionDate", e.target.value)}
+                      />
+                      {editErrors.transactionDate && <span className="field-error">{editErrors.transactionDate}</span>}
+                    </label>
+                  </>
+                )}
                 <label className="form-full">
                   <span>Category</span>
                   <select
                     value={editingTransaction.category}
-                    onChange={(e) => setEditingTransaction((prev) => ({ ...prev, category: e.target.value }))}
+                    onChange={(e) => setEditField("category", e.target.value)}
                   >
                     {CATEGORY_OPTIONS.map((category) => (
                       <option key={category} value={category}>{category}</option>
@@ -1550,12 +1626,13 @@ const ExpensesPage = () => {
                     type="text"
                     maxLength={1000}
                     value={editingTransaction.notes}
-                    onChange={(e) => setEditingTransaction((prev) => ({ ...prev, notes: e.target.value }))}
+                    onChange={(e) => setEditField("notes", e.target.value)}
                   />
+                  {editErrors.notes && <span className="field-error">{editErrors.notes}</span>}
                 </label>
               </div>
               <div className="modal-actions">
-                <button className="transactions-secondary-btn" onClick={() => setEditingTransaction(null)}>Cancel</button>
+                <button className="transactions-secondary-btn" onClick={closeEdit}>Cancel</button>
                 <button className="transactions-primary-btn" disabled={isSavingEdit} onClick={handleSaveEdit}>
                   {isSavingEdit ? "Saving…" : "Save"}
                 </button>

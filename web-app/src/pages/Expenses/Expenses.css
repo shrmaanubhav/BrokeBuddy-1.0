@@ -1187,3 +1187,8 @@ select {
   justify-content: flex-start;
   text-align: left;
 }
+.edit-note {
+  margin: 0 0 0.8rem;
+  font-size: 0.85rem;
+  color: #94a3b8;
+}
