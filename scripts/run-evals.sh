@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# BUD evaluation: 40 questions with known answers, asked to the real agent.
+# BUD evaluation: 50 questions with known answers, asked to the real agent.
 #
 #   scripts/run-evals.sh --truth        check the answer key only (no Groq calls)
 #   scripts/run-evals.sh                full run: calls Groq with python/.env's key
@@ -9,7 +9,7 @@
 # (python/evals/fixture.json) and the real internal tool API, runs
 # python/evals/run.py, then removes everything. Needs Docker, Node and
 # Python with python/requirements.txt (set PYTHON to choose the interpreter).
-# A full run takes about 40 minutes on Groq's free plan.
+# A full run takes about 50 minutes on Groq's free plan.
 set -eu
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

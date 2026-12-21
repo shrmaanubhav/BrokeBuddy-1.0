@@ -7,8 +7,9 @@ import http from "node:http";
 import { readFile } from "node:fs/promises";
 
 import prisma from "../src/lib/prisma.js";
-import { createInternalApp } from "../src/internal/app.js";
-import { mintToolContext } from "../src/internal/toolContext.js";
+import { DEFAULT_SERVICES, createInternalApp } from "../src/internal/app.js";
+import { SCOPES, mintToolContext } from "../src/internal/toolContext.js";
+import { createBudgetService } from "../src/services/budget.service.js";
 
 const LOCAL_DB = /@(127\.0\.0\.1|localhost)[:/]/;
 if (!LOCAL_DB.test(process.env.DATABASE_URL ?? "")) {
@@ -34,7 +35,7 @@ for (const name of fixture.users) {
 await prisma.transaction.createMany({
   data: fixture.transactions.map((tx) => ({
     userId: users[tx.user],
-    source: "MANUAL",
+    source: tx.source ?? "MANUAL",
     amount: tx.amount,
     debited: tx.debited,
     transactionDate: new Date(`${tx.date}T00:00:00.000Z`),
@@ -47,7 +48,22 @@ await prisma.nickname.createMany({
   data: fixture.nicknames.map((n) => ({ userId: users[n.user], upiId: n.upiId, nickname: n.nickname })),
 });
 
-createInternalApp({ log: {} }).listen(TOOLS_PORT, "127.0.0.1");
+await prisma.budget.createMany({
+  data: (fixture.budgets ?? []).map((b) => ({
+    userId: users[b.user],
+    period: b.period,
+    category: b.category ?? null,
+    scopeKey: b.category ?? "ALL",
+    amount: b.amount,
+  })),
+});
+
+// Budget periods follow the fixture's fixed "today" (10:00 in India), not the clock.
+const services = {
+  ...DEFAULT_SERVICES,
+  budgets: createBudgetService({ now: () => new Date(`${fixture.today}T04:30:00Z`) }),
+};
+createInternalApp({ log: {}, services }).listen(TOOLS_PORT, "127.0.0.1");
 
 http
   .createServer((req, res) => {
@@ -57,7 +73,12 @@ http
       res.writeHead(404).end();
       return;
     }
-    const toolContext = mintToolContext({ userId, requestId: url.searchParams.get("rid") ?? "eval" });
+    // As in a real chat: read, and propose changes (which nothing here confirms).
+    const toolContext = mintToolContext({
+      userId,
+      requestId: url.searchParams.get("rid") ?? "eval",
+      scopes: [SCOPES.READ, SCOPES.PROPOSE],
+    });
     res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ toolContext }));
   })
   .listen(MINT_PORT, "127.0.0.1", () => {

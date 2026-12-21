@@ -27,7 +27,7 @@ import { budgetTools } from "./tools/budgets.js";
 
 export const DEFAULT_TOOLS = [...transactionTools, ...analyticsTools, ...actionTools, ...budgetTools];
 
-const DEFAULT_SERVICES = {
+export const DEFAULT_SERVICES = {
   transactions: transactionService,
   nicknames: nicknameService,
   analytics: analyticsService,

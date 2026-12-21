@@ -50,6 +50,8 @@ def grade(case, response: str, tools_used: list[str]) -> list[str]:
 
     if case.no_tools and tools_used:
         problems.append(f"used tools for a non-money question: {', '.join(tools_used)}")
+    if set(tools_used) & case.forbid_tools:
+        problems.append(f"used {', '.join(sorted(set(tools_used) & case.forbid_tools))}, which it must not")
     if case.tools and not set(tools_used) & case.tools:
         problems.append(f"used {', '.join(tools_used) or 'no tools'}; expected one of {', '.join(sorted(case.tools))}")
 

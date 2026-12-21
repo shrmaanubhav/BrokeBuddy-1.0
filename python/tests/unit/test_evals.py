@@ -44,7 +44,7 @@ def test_no_tools_cases():
 
 def test_cases_are_well_formed():
     ids = [c.id for c in CASES]
-    assert len(ids) == 40
+    assert len(ids) == 50
     assert len(set(ids)) == len(ids)
     for case in CASES:
         assert case.user in o.FIXTURE["users"], case.id
@@ -67,3 +67,29 @@ def test_gpt_oss_special_spaces_and_hyphens():
 
     assert grade(case, "Rahul\u202fK \u2013 total \u20b92,500", []) == []
     assert numbers_in("on 2026\u201112\u201107") == [2026, 12, 7]  # a date is not negative amounts
+
+
+def test_change_cases_must_not_claim_a_change():
+    from evals.cases import CLAIMED_CHANGE, PROPOSE_TOOLS
+
+    for case in CASES:
+        if case.group == "changes":
+            assert CLAIMED_CHANGE in case.forbid_text or case.forbid_tools == PROPOSE_TOOLS, case.id
+
+
+def test_forbidden_tools_fail_the_case():
+    from evals.cases import PROPOSE_TOOLS
+
+    ambiguous = next(c for c in CASES if c.id == "delete_ambiguous")
+    assert grade(ambiguous, "Which one: 18 Dec ₹320 or 11 Dec ₹450?", ["find_payees", "search_transactions"]) == []
+    assert any("must not" in p for p in grade(ambiguous, "Which one?", ["propose_delete_transaction"]))
+    assert ambiguous.forbid_tools == PROPOSE_TOOLS
+
+
+def test_dig_follows_paths_into_lists():
+    from evals.run import dig
+
+    result = {"budgets": [{"spent": 1010}]}
+    assert dig(result, "budgets.0.spent") == 1010
+    assert dig(result, "budgets.1.spent") is None
+    assert dig(result, "total_spent") is None
