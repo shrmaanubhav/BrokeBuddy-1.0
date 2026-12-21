@@ -46,6 +46,62 @@ let mockTransactions = shiftToRecent(MOCK_TRANSACTIONS);
 // like the server does: this week (Mon–Sun) or this calendar month.
 let mockBudgets = [{ id: "mock-budget-1", period: "MONTHLY", category: null, amount: 20000 }];
 
+// Dev mode Insights: the same shape as GET /api/insights, from the mock
+// transactions. A rough stand-in for the server's analytics, for layout only.
+const mockInsights = (requested) => {
+  const today = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  const thisMonth = `${today.getFullYear()}-${pad(today.getMonth() + 1)}`;
+  const month = requested || thisMonth;
+  const [y, m] = month.split("-").map(Number);
+  const isCurrent = month === thisMonth;
+  const lastDay = (yy, mm) => new Date(yy, mm, 0).getDate();
+  const endDay = isCurrent ? today.getDate() : lastDay(y, m);
+  const iso = (yy, mm, dd) => `${yy}-${pad(mm)}-${pad(dd)}`;
+  const day = (tx) => String(tx.transactionDate).slice(0, 10);
+  const inRange = (from, to) => mockTransactions.filter((tx) => day(tx) >= from && day(tx) <= to);
+  const sum = (rows) => Math.round(rows.reduce((t, tx) => t + Number(tx.amount || 0), 0) * 100) / 100;
+  const totals = (rows, days) => {
+    const out = rows.filter((tx) => tx.debited);
+    const inc = rows.filter((tx) => !tx.debited);
+    return { spent: sum(out), received: sum(inc), net: sum(inc) - sum(out), spentCount: out.length, receivedCount: inc.length, days, averageSpentPerDay: Math.round((sum(out) / days) * 100) / 100 };
+  };
+  const pm = m === 1 ? 12 : m - 1;
+  const py = m === 1 ? y - 1 : y;
+  const period = { startDate: iso(y, m, 1), endDate: iso(y, m, endDay) };
+  const previous = { startDate: iso(py, pm, 1), endDate: iso(py, pm, isCurrent ? Math.min(endDay, lastDay(py, pm)) : lastDay(py, pm)) };
+  const rows = inRange(period.startDate, period.endDate);
+  const summary = totals(rows, endDay);
+  const before = totals(inRange(previous.startDate, previous.endDate), Number(previous.endDate.slice(8)));
+  const spentRows = rows.filter((tx) => tx.debited);
+  const group = (key) => {
+    const map = new Map();
+    for (const tx of spentRows) {
+      const k = key(tx);
+      const g = map.get(k) ?? { amount: 0, transactions: 0 };
+      map.set(k, { amount: g.amount + Number(tx.amount || 0), transactions: g.transactions + 1 });
+    }
+    return [...map].map(([k, g]) => ({ k, ...g, share: summary.spent ? Math.round((g.amount / summary.spent) * 10000) / 100 : 0 })).sort((a, b) => b.amount - a.amount);
+  };
+  const payees = group((tx) => tx.merchant || tx.upiId || "Unknown");
+  const trend = Array.from({ length: 6 }, (_, i) => {
+    const d = new Date(y, m - 6 + i, 1);
+    const mm = d.getMonth() + 1;
+    const r = inRange(iso(d.getFullYear(), mm, 1), iso(d.getFullYear(), mm, i === 5 ? endDay : lastDay(d.getFullYear(), mm)));
+    return { month: `${d.getFullYear()}-${pad(mm)}`, spent: sum(r.filter((tx) => tx.debited)), received: sum(r.filter((tx) => !tx.debited)) };
+  });
+  const change = (k) => ({ amount: summary[k] - before[k], percent: before[k] ? Math.round(((summary[k] - before[k]) / before[k]) * 10000) / 100 : null });
+  return {
+    month, isCurrent, period, summary,
+    previous: { ...previous, ...before },
+    change: { spent: change("spent"), received: change("received") },
+    categories: group((tx) => (tx.category || "OTHER").toUpperCase()).map(({ k, ...g }) => ({ category: k, ...g })),
+    payees: { list: payees.slice(0, 5).map(({ k, ...g }) => ({ payee: k, ...g })), others: { payees: Math.max(0, payees.length - 5), amount: sum(payees.slice(5)) } },
+    largest: [...spentRows].sort((a, b) => b.amount - a.amount).slice(0, 5).map((tx) => ({ id: tx.id, date: day(tx), amount: Number(tx.amount), direction: "spent", category: (tx.category || "OTHER").toUpperCase(), payee: tx.merchant || tx.upiId || "Unknown" })),
+    trend,
+  };
+};
+
 const mockBudgetStatus = (budget) => {
   const today = new Date();
   const start = budget.period === "WEEKLY"
@@ -139,6 +195,10 @@ const resolveMockRequest = (config) => {
       const nextEmail = payload?.bankSenderEmail || "test.bank@gmail.com";
       return makeResponse({ bankSenderEmail: nextEmail, bankSenderVerified: true });
     }
+  }
+
+  if (url === "/api/insights" && method === "get") {
+    return makeResponse(mockInsights(params.month));
   }
 
   if (url === "/api/budgets" || url.startsWith("/api/budgets/")) {
