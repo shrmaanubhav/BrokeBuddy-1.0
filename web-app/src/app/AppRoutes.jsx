@@ -7,6 +7,7 @@ import ExpensesPage from "../pages/Expenses/Expenses";
 import Login from "../pages/Landing/Login";
 import ChatBot from "../pages/Chat/Chat";
 import Insights from "../pages/Insights/Insights";
+import Budgets from "../pages/Budgets/Budgets";
 import PrivacyPolicy from "../pages/Legal/PrivacyPolicy";
 import TermsOfService from "../pages/Legal/TermsOfService";
 
@@ -46,6 +47,8 @@ export default function AppRoutes({
           path="/chatbot"
           element={<ChatBot setIsAuthenticated={setIsAuthenticated} />}
         />
+
+        <Route path="/budgets" element={<Budgets />} />
 
         <Route
           path="/insights"

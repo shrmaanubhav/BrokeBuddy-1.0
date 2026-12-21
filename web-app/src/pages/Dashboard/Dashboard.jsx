@@ -5,6 +5,9 @@ import toast from "react-hot-toast";
 import BankEmailModal from "../../components/BankEmailModal";
 import "./Dashboard.css";
 import { TRANSACTIONS_CHANGED_EVENT } from "../Chat/pendingAction";
+import BudgetBar from "../Budgets/BudgetBar";
+import { sortBudgets } from "../Budgets/budgets";
+import "../Budgets/Budgets.css";
 
 const currencyFormatter = new Intl.NumberFormat("en-IN", {
   style: "currency",
@@ -28,6 +31,7 @@ const Dashboard = ({ setIsAuthenticated }) => {
   const navigate = useNavigate();
   const [name, setName] = useState("");
   const [transactions, setTransactions] = useState([]);
+  const [budgets, setBudgets] = useState([]);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [bankSenderEmail, setBankSenderEmail] = useState("");
   const [bankSenderVerified, setBankSenderVerified] = useState(false);
@@ -57,12 +61,26 @@ const Dashboard = ({ setIsAuthenticated }) => {
       }
     };
 
+    const fetchBudgets = async () => {
+      try {
+        const res = await api.get("/api/budgets");
+        setBudgets(sortBudgets(res.data?.budgets ?? []));
+      } catch {
+        setBudgets([]);
+      }
+    };
+
     fetchUserProfile();
     fetchTransactions();
+    fetchBudgets();
+    window.addEventListener(TRANSACTIONS_CHANGED_EVENT, fetchBudgets);
 
     // BUD changed transactions (after the user confirmed): reload them.
     window.addEventListener(TRANSACTIONS_CHANGED_EVENT, fetchTransactions);
-    return () => window.removeEventListener(TRANSACTIONS_CHANGED_EVENT, fetchTransactions);
+    return () => {
+      window.removeEventListener(TRANSACTIONS_CHANGED_EVENT, fetchTransactions);
+      window.removeEventListener(TRANSACTIONS_CHANGED_EVENT, fetchBudgets);
+    };
   }, []);
 
   useEffect(() => {
@@ -471,6 +489,24 @@ const Dashboard = ({ setIsAuthenticated }) => {
                 <h3>No data yet</h3>
                 <p>Once your transactions are available, quick insights will appear here.</p>
               </div>
+            )}
+          </article>
+        </section>
+
+        <section className="dashboard-budgets-row">
+          <article className="dashboard-panel" style={{ minHeight: 0 }}>
+            <div className="panel-header">
+              <h2>Budgets</h2>
+              <Link to="/budgets" className="panel-link">{budgets.length ? "Manage →" : "Set a budget →"}</Link>
+            </div>
+            {budgets.length > 0 ? (
+              <div className="dashboard-budgets-grid">
+                {budgets.slice(0, 4).map((budget) => (
+                  <BudgetBar key={budget.id} budget={budget} compact />
+                ))}
+              </div>
+            ) : (
+              <p className="budgets-muted">No budgets yet. Set a weekly or monthly limit to see how you&apos;re doing.</p>
             )}
           </article>
         </section>

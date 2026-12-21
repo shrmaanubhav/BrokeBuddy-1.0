@@ -1,0 +1,156 @@
+.budgets-layout {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+@media (max-width: 900px) {
+  .budgets-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.budgets-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.budgets-muted {
+  color: var(--dashboard-text-muted);
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+/* One budget */
+.budget-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.budget-bar-head,
+.budget-bar-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+
+.budget-bar-label {
+  font-weight: 700;
+}
+
+.budget-bar-figures {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.budget-bar-of,
+.budget-bar-foot {
+  color: var(--dashboard-text-muted);
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.budget-bar-track {
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.16);
+  overflow: hidden;
+}
+
+.budget-bar-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--dashboard-success, #34d399);
+  transition: width 0.3s ease;
+}
+
+.budget-bar--warning .budget-bar-fill {
+  background: var(--dashboard-warning, #fbbf24);
+}
+
+.budget-bar--over .budget-bar-fill {
+  background: var(--dashboard-danger, #f87171);
+}
+
+.budget-bar--over .budget-bar-foot span:first-child {
+  color: var(--dashboard-danger, #f87171);
+}
+
+.budget-bar--compact .budget-bar-track {
+  height: 7px;
+}
+
+/* Narrow cards: figures under the label instead of beside it. */
+.budget-bar--compact .budget-bar-head {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+}
+
+.budget-actions {
+  display: inline-flex;
+  gap: 0.4rem;
+}
+
+.budget-actions button {
+  border: 1px solid var(--dashboard-border);
+  background: transparent;
+  color: var(--dashboard-text-soft);
+  border-radius: 8px;
+  padding: 0.2rem 0.6rem;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.budget-actions button.danger:hover {
+  color: var(--dashboard-danger, #f87171);
+  border-color: var(--dashboard-danger, #f87171);
+}
+
+/* Form */
+.budget-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  margin-bottom: 0.8rem;
+}
+
+.budget-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  color: var(--dashboard-text-soft);
+}
+
+.budget-form select,
+.budget-form input {
+  background: rgba(2, 6, 23, 0.5);
+  border: 1px solid var(--dashboard-border-strong);
+  border-radius: 10px;
+  color: var(--dashboard-text);
+  padding: 0.55rem 0.7rem;
+  font: inherit;
+}
+
+.budget-form button {
+  width: fit-content;
+}
+
+/* Dashboard row */
+.dashboard-budgets-row {
+  margin-top: 1rem;
+}
+
+.dashboard-budgets-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 1rem 1.5rem;
+}

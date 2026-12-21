@@ -41,6 +41,35 @@ export const shiftToRecent = (transactions, now = new Date()) => {
 };
 
 let mockTransactions = shiftToRecent(MOCK_TRANSACTIONS);
+
+// Dev mode budgets, with spending worked out from the mock transactions
+// like the server does: this week (Mon–Sun) or this calendar month.
+let mockBudgets = [{ id: "mock-budget-1", period: "MONTHLY", category: null, amount: 20000 }];
+
+const mockBudgetStatus = (budget) => {
+  const today = new Date();
+  const start = budget.period === "WEEKLY"
+    ? new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 6) % 7))
+    : new Date(today.getFullYear(), today.getMonth(), 1);
+  const end = budget.period === "WEEKLY"
+    ? new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6)
+    : new Date(today.getFullYear(), today.getMonth() + 1, 0);
+  const spent = mockTransactions
+    .filter((tx) => tx.debited && (!budget.category || tx.category?.toUpperCase() === budget.category))
+    .filter((tx) => { const d = new Date(tx.transactionDate); return d >= start && d <= new Date(end.getTime() + 86_399_999); })
+    .reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
+  const day = (d) => d.toISOString().slice(0, 10);
+  return {
+    ...budget,
+    spent,
+    remaining: budget.amount - spent,
+    percentUsed: Math.round((spent / budget.amount) * 10000) / 100,
+    over: spent > budget.amount,
+    startDate: day(start),
+    endDate: day(end),
+    daysLeft: Math.round((end - new Date(today.getFullYear(), today.getMonth(), today.getDate())) / 86_400_000) + 1,
+  };
+};
 let mockNicknames = {};
 
 export const DEV_CHAT_URL = "/api/dev/chat";
@@ -109,6 +138,27 @@ const resolveMockRequest = (config) => {
     if (method === "put") {
       const nextEmail = payload?.bankSenderEmail || "test.bank@gmail.com";
       return makeResponse({ bankSenderEmail: nextEmail, bankSenderVerified: true });
+    }
+  }
+
+  if (url === "/api/budgets" || url.startsWith("/api/budgets/")) {
+    if (method === "get") return makeResponse({ budgets: mockBudgets.map(mockBudgetStatus) });
+    if (method === "put") {
+      const period = String(payload?.period || "").toUpperCase();
+      const category = payload?.category || null;
+      const amount = Number(payload?.amount);
+      if (!["WEEKLY", "MONTHLY"].includes(period) || !(amount > 0)) {
+        return Promise.reject({ response: { status: 400, data: { message: "Invalid budget", fields: { amount: "Enter a limit above 0." } } } });
+      }
+      const rest = mockBudgets.filter((b) => !(b.period === period && b.category === category));
+      const budget = { id: `mock-budget-${Date.now()}`, period, category, amount };
+      mockBudgets = [...rest, budget];
+      return makeResponse({ budget });
+    }
+    if (method === "delete") {
+      const id = url.split("/").filter(Boolean).at(-1);
+      mockBudgets = mockBudgets.filter((b) => b.id !== id);
+      return makeResponse({ message: "Budget deleted" });
     }
   }
 
