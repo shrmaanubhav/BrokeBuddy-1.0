@@ -15,6 +15,7 @@ from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, Tool
 
 from assistant.agent.periods import describe_periods, today_in_india
 from assistant.agent.tool_client import ToolClient
+from assistant.plain_text import plain_text
 
 logger = logging.getLogger("brokebuddy.agent")
 
@@ -168,7 +169,8 @@ def run_agent(
         if not reply.tool_calls or out_of_calls:
             if out_of_calls:
                 result.stopped = "tool_limit"
-            result.response = (reply.content or "").strip() or FALLBACK_REPLY
+            # The chat shows plain text; drop any Markdown the model slipped in.
+            result.response = plain_text((reply.content or "").strip()) or FALLBACK_REPLY
             break
 
         messages.append(reply)
