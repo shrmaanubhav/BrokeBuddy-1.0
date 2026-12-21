@@ -35,6 +35,9 @@ const ENDPOINTS = [
   ["GET", "/api/budgets"],
   ["PUT", "/api/budgets"],
   ["DELETE", `/api/budgets/${ID}`],
+  ["GET", "/api/chat/conversations"],
+  ["GET", `/api/chat/conversations/${ID}`],
+  ["DELETE", `/api/chat/conversations/${ID}`],
 ];
 
 describe("every new endpoint needs a login", () => {

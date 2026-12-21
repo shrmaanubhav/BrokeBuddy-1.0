@@ -262,8 +262,10 @@ TRANSACTION_SENDER_EMAIL="alerts@example.com"
 BUD remembers the current chat, so follow-ups work ("How much on dining this month?", then "and in November?").
 
 - **Storage:** Express stores each question and answer in the `Conversation` and `Message` tables, including the tools BUD used and their arguments.
-- **Request and response:** `POST /api/chat` takes an optional `conversationId`. Each answer returns `{ response, conversationId }`. The web app sends the latest one with the next question, and clearing the chat starts a new conversation.
+- **Request and response:** `POST /api/chat` takes an optional `conversationId`. Each answer returns `{ response, conversationId, pendingAction }`. The web app sends the latest one with the next question, and clearing the chat starts a new conversation.
 - **What BUD sees:** the last 6 messages, each trimmed to 1,500 characters. Both engines get them.
+- **History:** `GET /api/chat/conversations` lists the user's last 30 conversations, most recent first. `GET /api/chat/conversations/:id` returns one with its last 200 messages, plus `pendingAction` if a change is still waiting for Confirm. `DELETE /api/chat/conversations/:id` deletes one, with its messages and pending changes.
+- **Web app:** the full-page BUD's sidebar lists conversations by day (Today, Yesterday, Earlier), and you can switch or delete them. The current conversation's id is kept in `localStorage` (`bud_conversation_id`, cleared on logout), so a reload, or opening the floating BUD, resumes it, with its Confirm card if one is still waiting.
 - **Access:** a conversation can only be read or continued by its owner. Any other id gets `404 CONVERSATION_NOT_FOUND`.
 - **When it's saved:** a conversation is created only once BUD has answered. If saving fails, the answer is still returned.
 - **Deployment:** this adds a database migration (`20261221081829_add_conversations`). Run `npx prisma migrate deploy` before starting the new server.

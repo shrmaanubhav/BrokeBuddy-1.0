@@ -2,8 +2,8 @@ import { randomUUID } from "crypto";
 
 import * as chatService from "../services/chat.service.js";
 import { AssistantError } from "../services/parser.service.js";
-import { ConversationNotFoundError } from "../services/conversation.service.js";
-import { ActionError, pendingActionService } from "../services/pendingAction.service.js";
+import { ConversationNotFoundError, conversationService } from "../services/conversation.service.js";
+import { ActionError, pendingActionService, toClientAction } from "../services/pendingAction.service.js";
 
 // How each assistant failure is reported to the client.
 const ASSISTANT_FAILURES = {
@@ -153,3 +153,52 @@ export const createActionHandlers = (actions = pendingActionService) => {
 };
 
 export const { confirm: confirmAction, cancel: cancelAction } = createActionHandlers();
+
+/**
+ * GET /api/chat/conversations, GET and DELETE /api/chat/conversations/:id,
+ * always the logged-in user's own conversations.
+ */
+export const createConversationHandlers = ({ conversations = conversationService, actions = pendingActionService } = {}) => {
+  const notFound = (res) => res.status(404).json({ message: "Conversation not found", code: "CONVERSATION_NOT_FOUND" });
+
+  const withId = (handler, label) => async (req, res) => {
+    const { id } = req.params;
+    if (!CONVERSATION_ID.test(id ?? "")) return notFound(res);
+    try {
+      return await handler(req, res, id);
+    } catch (error) {
+      if (error instanceof ConversationNotFoundError) return notFound(res);
+      console.error(`Conversation ${label} failed:`, error);
+      return res.status(500).json({ message: `Couldn't ${label} the conversation` });
+    }
+  };
+
+  return {
+    async list(req, res) {
+      try {
+        return res.json({ conversations: await conversations.list(req.user.id) });
+      } catch (error) {
+        console.error("Conversation list failed:", error);
+        return res.status(500).json({ message: "Couldn't load conversations" });
+      }
+    },
+
+    get: withId(async (req, res, id) => {
+      const transcript = await conversations.transcript(req.user.id, id);
+      // A change still waiting for Confirm, so the card comes back after a reload.
+      const pendingAction = toClientAction(await actions.pendingFor(req.user.id, id));
+      return res.json({ conversation: { ...transcript, pendingAction } });
+    }, "load"),
+
+    remove: withId(async (req, res, id) => {
+      await conversations.remove(req.user.id, id);
+      return res.json({ message: "Conversation deleted" });
+    }, "delete"),
+  };
+};
+
+export const {
+  list: listConversations,
+  get: getConversation,
+  remove: deleteConversation,
+} = createConversationHandlers();

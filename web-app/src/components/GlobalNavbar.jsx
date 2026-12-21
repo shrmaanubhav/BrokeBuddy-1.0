@@ -4,6 +4,7 @@
     import api from "../lib/api";
     import logoImg from "../assets/logo.png";
     import BankEmailModal from "./BankEmailModal";
+    import { CONVERSATION_STORAGE_KEY } from "../pages/Chat/conversation";
     import "./GlobalNavbar.css";
 
     const navItems = [
@@ -62,6 +63,8 @@
     const clearCache = () => {
         localStorage.removeItem("transactions_cache");
         localStorage.removeItem("transactions_time");
+        // BUD's last conversation belongs to this account.
+        localStorage.removeItem(CONVERSATION_STORAGE_KEY);
     };
 
     const handleLogout = async () => {
