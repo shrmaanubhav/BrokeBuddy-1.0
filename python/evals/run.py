@@ -79,13 +79,23 @@ class Pacer:
         self.spent.append((time.monotonic(), tokens, requests))
 
 
+def dig(value, path: str):
+    """result["budgets"][0]["spent"] for "budgets.0.spent"; None if missing."""
+    for part in path.split("."):
+        try:
+            value = value[int(part)] if isinstance(value, list) else value.get(part)
+        except (IndexError, ValueError, AttributeError):
+            return None
+    return value
+
+
 def check_truth(cases) -> int:
     failures = 0
     for case in cases:
         for tool, args, key, expected in case.truth:
             tools = ToolClient(tool_context(case.user, case.id), request_id=f"truth-{case.id}")
             result = tools.call(tool, args).get("result", {})
-            actual = result.get(key)
+            actual = dig(result, key)
             ok = actual is not None and abs(actual - expected) < 0.005
             failures += not ok
             print(f"{'ok  ' if ok else 'FAIL'} {case.id:24} {tool}({json.dumps(args)}) {key}={actual} expected {expected}")

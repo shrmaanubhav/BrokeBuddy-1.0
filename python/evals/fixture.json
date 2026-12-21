@@ -1,5 +1,5 @@
 {
- "_comment": "Made-up data for the BUD evaluation (npm run / scripts/run-evals.sh). Today is fixed at 2026-12-19.",
+ "_comment": "Made-up data for the BUD evaluation (npm run / scripts/run-evals.sh). Today is fixed at 2026-12-19. Alice's Airtel bills are email-imported. Budget periods use the same fixed today.",
  "today": "2026-12-19",
  "users": [
   "alice",
@@ -39,7 +39,8 @@
    "merchant": "Airtel",
    "upiId": null,
    "category": "BILLS",
-   "debited": true
+   "debited": true,
+   "source": "EMAIL"
   },
   {
    "user": "alice",
@@ -66,7 +67,8 @@
    "merchant": "Airtel",
    "upiId": null,
    "category": "BILLS",
-   "debited": true
+   "debited": true,
+   "source": "EMAIL"
   },
   {
    "user": "alice",
@@ -93,7 +95,8 @@
    "merchant": "Airtel",
    "upiId": null,
    "category": "BILLS",
-   "debited": true
+   "debited": true,
+   "source": "EMAIL"
   },
   {
    "user": "alice",
@@ -120,7 +123,8 @@
    "merchant": "Airtel",
    "upiId": null,
    "category": "BILLS",
-   "debited": true
+   "debited": true,
+   "source": "EMAIL"
   },
   {
    "user": "alice",
@@ -147,7 +151,8 @@
    "merchant": "Airtel",
    "upiId": null,
    "category": "BILLS",
-   "debited": true
+   "debited": true,
+   "source": "EMAIL"
   },
   {
    "user": "alice",
@@ -174,7 +179,8 @@
    "merchant": "Airtel",
    "upiId": null,
    "category": "BILLS",
-   "debited": true
+   "debited": true,
+   "source": "EMAIL"
   },
   {
    "user": "alice",
@@ -201,7 +207,8 @@
    "merchant": "Airtel",
    "upiId": null,
    "category": "BILLS",
-   "debited": true
+   "debited": true,
+   "source": "EMAIL"
   },
   {
    "user": "alice",
@@ -228,7 +235,8 @@
    "merchant": "Airtel",
    "upiId": null,
    "category": "BILLS",
-   "debited": true
+   "debited": true,
+   "source": "EMAIL"
   },
   {
    "user": "alice",
@@ -255,7 +263,8 @@
    "merchant": "Airtel",
    "upiId": null,
    "category": "BILLS",
-   "debited": true
+   "debited": true,
+   "source": "EMAIL"
   },
   {
    "user": "alice",
@@ -282,7 +291,8 @@
    "merchant": "Airtel",
    "upiId": null,
    "category": "BILLS",
-   "debited": true
+   "debited": true,
+   "source": "EMAIL"
   },
   {
    "user": "alice",
@@ -309,7 +319,8 @@
    "merchant": "Airtel",
    "upiId": null,
    "category": "BILLS",
-   "debited": true
+   "debited": true,
+   "source": "EMAIL"
   },
   {
    "user": "alice",
@@ -336,7 +347,8 @@
    "merchant": "Airtel",
    "upiId": null,
    "category": "BILLS",
-   "debited": true
+   "debited": true,
+   "source": "EMAIL"
   },
   {
    "user": "alice",
@@ -535,6 +547,20 @@
    "upiId": "rahul.k@okaxis",
    "category": "OTHER",
    "debited": true
+  }
+ ],
+ "budgets": [
+  {
+   "user": "alice",
+   "period": "MONTHLY",
+   "category": "DINING",
+   "amount": 1500
+  },
+  {
+   "user": "alice",
+   "period": "WEEKLY",
+   "category": null,
+   "amount": 3000
   }
  ]
 }
