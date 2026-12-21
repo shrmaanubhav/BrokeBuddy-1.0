@@ -12,7 +12,7 @@ def filter_budgets(df, start_date, end_date, merchant=None, category=None, name=
 
     if name:
         filtered = filtered[
-            filtered["name"].str.contains(name, case=False, na=False)
+            filtered["name"].str.contains(name, case=False, na=False, regex=False)
         ]
 
     if merchant:

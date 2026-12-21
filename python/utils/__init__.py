@@ -1,9 +1,4 @@
-from .merchant import (
-    extract_category,
-    extract_merchant,
-    make_merchant_list,
-    match_merchant_name,
-)
+from .merchant import match_merchant_name
 
 from .analytics import (
     filter_date,

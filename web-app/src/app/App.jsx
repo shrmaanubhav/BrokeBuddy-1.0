@@ -11,6 +11,7 @@ const getCurrentPage = (pathname) => {
   if (pathname.startsWith("/dashboard")) return "dashboard";
   if (pathname.startsWith("/chatbot")) return "chatbot";
   if (pathname.startsWith("/insights")) return "insights";
+  if (pathname.startsWith("/budgets")) return "budgets";
   if (pathname.startsWith("/transactions")) return "transactions";
   if (pathname === "/") return "dashboard";
   return "dashboard";

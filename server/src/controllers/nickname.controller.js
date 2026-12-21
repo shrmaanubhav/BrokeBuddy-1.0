@@ -12,7 +12,6 @@ export const getNicknames = async (req, res) => {
 
     return res.status(500).json({
       message: "Server error",
-      error: error.message,
     });
   }
 };
@@ -40,7 +39,6 @@ export const saveNickname = async (req, res) => {
 
     return res.status(500).json({
       message: "Server error",
-      error: error.message,
     });
   }
 };

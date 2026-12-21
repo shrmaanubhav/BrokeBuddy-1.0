@@ -3,10 +3,11 @@ import datetime
 from dateutil.relativedelta import relativedelta
 
 from .extraction import extract_merchant_date
-from assistant.expense import handle_add_expense
-from .state import ChatState
+from assistant.expense import add_expense_reply, handle_add_expense
+from .state import ChatState, format_history
 
 from assistant.classifier import extract_action
+from utils.merchant import match_merchant_name
 
 
 DEFAULT_RESPONSE = "Sorry, can't help you with that."
@@ -35,6 +36,14 @@ def resolve_date_range(
     return start_date, end_date
 
 
+def _payee_names(expense_df) -> list:
+    """This user's payee names, from the request's own expense table."""
+    if expense_df is None or "Name" not in expense_df.columns:
+        return []
+
+    return expense_df["Name"].dropna().unique().tolist()
+
+
 def classify_action_node(chatbot, state: ChatState) -> ChatState:
     query = state["query"]
 
@@ -44,8 +53,8 @@ def classify_action_node(chatbot, state: ChatState) -> ChatState:
     if action == "general":
         score = 0.25
 
-    if score < 0.3 and chatbot.history:
-        last_action = chatbot.history[-1]["agent_data"].get("action")
+    if score < 0.3 and state["history"]:
+        last_action = state["history"][-1].get("action")
         if last_action:
             action = last_action
 
@@ -74,6 +83,7 @@ def extract_data_node(
 
     if action in ("expenses", "budget"):
         merchant, start_date, end_date = extract_merchant_date(query)
+        merchant = match_merchant_name(merchant, _payee_names(expense_df))
 
     start_date, end_date = resolve_date_range(
         state,
@@ -130,34 +140,14 @@ def generate_node(chatbot, state: ChatState) -> ChatState:
     start_date = state["start_date"]
     end_date = state["end_date"]
 
-    history = chatbot.get_history_text()
+    history = format_history(state["history"])
 
     if action == "expenses":
-        result = handle_add_expense(query)
+        add_request = handle_add_expense(query)
 
-        if result:
-            amount = result.amount
-            date = result.date
-            merchant = result.merchant
-
-
-            response = (
-                f"Noted an expense of {amount} on {merchant} at {date}."
-            )
-
-            state["response"] = response
-
-            chatbot.add_to_history(
-                query,
-                response,
-                {
-                    "action": "add_expense",
-                    "amount": amount,
-                    "merchant": merchant,
-                    "date": date,
-                },
-            )
-
+        if add_request is not None:
+            # Nothing is saved from chat yet: say so rather than "Noted".
+            state["response"] = add_expense_reply(add_request)
             return state
 
         response = chatbot.response_chains[action].invoke(
@@ -172,7 +162,6 @@ def generate_node(chatbot, state: ChatState) -> ChatState:
         )
 
         state["response"] = response
-        chatbot.add_to_history(query, response, data)
 
         return state
 
@@ -201,7 +190,6 @@ def generate_node(chatbot, state: ChatState) -> ChatState:
         )
 
         state["response"] = response
-        chatbot.add_to_history(query, response, data)
 
         return state
 

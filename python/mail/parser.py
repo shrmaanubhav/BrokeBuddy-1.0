@@ -14,6 +14,19 @@ TRANSACTION_PATTERN = re.compile(
 )
 
 
+# Karnataka Bank puts the payee name after the UPI ID, in an unclosed bracket
+# ended by "-clear Balance ...", and cuts long names off:
+#   DEBITED for Rs.125.00 UPI:<ref>:<upi id>(<NAME>-clear Balance is Rs.<n>.
+# A closing ")" is also accepted. Without either marker the name is left out
+# rather than guessed.
+PAYEE_PATTERN = re.compile(
+    r"UPI:[^\s(]+\(([^()\n]+?)(?:-clear\b|\))",
+    re.IGNORECASE,
+)
+
+MAX_PAYEE_LENGTH = 100
+
+
 class GmailParser:
     @staticmethod
     def parse(message: dict) -> dict:
@@ -60,6 +73,7 @@ def parse_email(message: dict) -> Transaction | None:
         reference, upi_id = parsed_upi
 
         return Transaction(
+            merchant=parse_payee_name(line),
             transaction_type=(
                 "debit"
                 if transaction_type.upper() == "DEBITED"
@@ -76,6 +90,22 @@ def parse_email(message: dict) -> Transaction | None:
     return None
 
 
+def parse_payee_name(line: str) -> str | None:
+    """The payee name from a transaction line, as the bank wrote it, or None."""
+    match = PAYEE_PATTERN.search(line)
+
+    if not match:
+        return None
+
+    name = " ".join(match.group(1).split()).strip(" -.,")
+
+    # Not a name: empty, only digits/punctuation, or another UPI ID.
+    if not name or "@" in name or not any(ch.isalpha() for ch in name):
+        return None
+
+    return name[:MAX_PAYEE_LENGTH]
+
+
 def parse_upi_token(token: str) -> tuple[str, str] | None:
     parts = token.upper().split(":", 2)
 
@@ -83,17 +113,29 @@ def parse_upi_token(token: str) -> tuple[str, str] | None:
         return None
 
     reference = parts[1]
-    upi_id = (
-        parts[2]
-        .split("(", 1)[0]
-        .split("-", 1)[0]
-        .strip()
-    )
+    upi_id = clean_upi_id(parts[2])
 
     if not reference or not upi_id:
         return None
 
     return reference, upi_id
+
+
+# A UPI ID ends with its bank handle (letters and digits, e.g. "@okaxis"), so
+# whatever the bank appends after it - "(NAME" or "-clear" - is dropped while
+# hyphens inside the ID itself ("rahul-k@okaxis") are kept.
+UPI_ID_PATTERN = re.compile(r"^([A-Z0-9._-]+@[A-Z0-9]+)", re.IGNORECASE)
+
+
+def clean_upi_id(value: str) -> str:
+    value = value.split("(", 1)[0].strip()
+    match = UPI_ID_PATTERN.match(value)
+
+    if match:
+        return match.group(1)
+
+    # Not shaped like a UPI ID (no "@"): keep the old rule.
+    return value.split("-", 1)[0].strip()
 
 
 def format_email_date(email_data: dict) -> str:

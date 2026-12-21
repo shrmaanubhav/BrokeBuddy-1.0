@@ -1243,3 +1243,123 @@ input {
   width: 36px;
   height: 36px;
 }
+/* Confirmation card for changes BUD proposes */
+.action-card {
+  margin-top: 0.6rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--dashboard-border-strong);
+  border-radius: 12px;
+  background: rgba(2, 6, 23, 0.45);
+}
+
+.action-card-title {
+  margin: 0 0 0.2rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--dashboard-text-muted);
+}
+
+.action-card-summary {
+  margin: 0 0 0.55rem;
+  color: var(--dashboard-text);
+  font-weight: 600;
+}
+
+.action-card-buttons {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.action-card-buttons button {
+  border: 0;
+  border-radius: 8px;
+  padding: 0.4rem 0.9rem;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.action-card-buttons button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.action-card-confirm {
+  background: var(--dashboard-accent-strong);
+  color: white;
+}
+
+.action-card-cancel {
+  background: transparent;
+  color: var(--dashboard-text-soft);
+  border: 1px solid var(--dashboard-border-strong) !important;
+}
+
+.action-card-status {
+  margin: 0.45rem 0 0;
+  font-size: 0.8rem;
+  color: var(--dashboard-text-muted);
+}
+
+.action-card--done .action-card-status {
+  color: var(--dashboard-success);
+}
+
+.action-card--danger {
+  border-color: rgba(248, 113, 113, 0.5);
+}
+
+.action-card--danger .action-card-confirm {
+  background: var(--dashboard-danger);
+  color: #1f0a0a;
+}
+
+.action-card--cancelled,
+.action-card--closed {
+  opacity: 0.75;
+}
+
+.action-card-buttons button:focus-visible {
+  outline: 2px solid var(--dashboard-accent);
+  outline-offset: 2px;
+}
+
+/* Conversation history in the sidebar */
+.conversation-item-row {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 10px;
+}
+
+.conversation-item-row .conversation-item {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.conversation-delete {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dashboard-text-muted);
+  cursor: pointer;
+  opacity: 0;
+}
+
+.conversation-item-row:hover .conversation-delete,
+.conversation-delete:focus-visible {
+  opacity: 1;
+}
+
+.conversation-delete:hover {
+  color: var(--dashboard-danger);
+}

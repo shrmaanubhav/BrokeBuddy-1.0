@@ -6,7 +6,9 @@
   "main": "src/index.js",
   "scripts": {
     "dev": "nodemon src/index.js",
-    "start": "node src/index.js"
+    "start": "node src/index.js",
+    "test": "node --import ./test/setup-env.js --test test/*.test.js",
+    "test:db": "sh scripts/test-db.sh"
   },
   "dependencies": {
     "@prisma/client": "6.16.3",

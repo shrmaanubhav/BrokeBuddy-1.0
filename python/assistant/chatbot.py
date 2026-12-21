@@ -2,13 +2,19 @@ from assistant.agents.budget_agent import Budget
 from assistant.agents.expense_agent import ExpenseAgent
 from assistant.graph import build_graph
 from assistant.prompts import build_response_chains
-from assistant.state import default_state
+from assistant.state import default_state, normalize_history
 
 from assistant.llm import llm
 
 
 class ChatBot:
-    MAX_HISTORY = 3
+    """
+    One instance is shared by every request in the process.
+
+    It must only hold resources that are the same for all users (LLM clients,
+    prompt chains, stateless agents). Anything about a user or a conversation
+    lives in the per-request state built in respond_using_graph.
+    """
 
     def __init__(self):
         self.llm = None
@@ -20,32 +26,9 @@ class ChatBot:
             "budget": Budget(),
         }
 
-        self.history = []
-        self.state = default_state()
-
     def initialize(self):
         self.llm = llm
         self.response_chains = build_response_chains(self.llm)
-
-    def add_to_history(self, query, response, data):
-        self.history.append(
-            {
-                "User_Query": query,
-                "agent_data": data,
-                "Response": response,
-            }
-        )
-
-        self.history = self.history[-self.MAX_HISTORY :]
-
-    def get_history_text(self):
-        return "\n".join(
-            f"User: {entry['User_Query']}\nAssistant: {entry['Response']}"
-            for entry in self.history
-        )
-
-    def reset_state(self):
-        self.state = default_state()
 
     def respond_using_graph(
         self,
@@ -53,10 +36,12 @@ class ChatBot:
         query,
         budget_df=None,
         context=None,
+        history=None,
     ):
-        self.reset_state()
-        self.state["query"] = query
-        self.state["context"] = context
+        state = default_state()
+        state["query"] = query
+        state["context"] = context
+        state["history"] = normalize_history(history)
 
         graph = build_graph(
             self,
@@ -64,6 +49,6 @@ class ChatBot:
             budget_df,
         )
 
-        result = graph.invoke(self.state)
+        result = graph.invoke(state)
 
         return result["response"]

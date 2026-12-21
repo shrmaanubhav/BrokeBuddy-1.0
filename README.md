@@ -33,11 +33,11 @@ BrokeBuddy-1.0/
 ## Features
 - **Expense dashboard** – recent transactions, nickname editor, cached search, modal-driven manual entry, and CSV-style layout.
 - **Profile management** – update display name, delete account, and trigger a two-month historical sync.
-- **FineTuned DistillBert for intent Classification** – Used a sample of 400 prompts for classification training.
-- **Chatbot assistant** – LLM answers spend questions, extracts merchants/date ranges, and can log new expenses conversationally.
-- **Budget agent** – Uses `llm/budgets.json`, compares against actual expenses, and surfaces top related transactions to keep answers grounded.
+- **Intent classification** – a Groq-hosted LLM decides whether a message is about spending, budgets or something else. (An earlier fine-tuned DistilBERT classifier is no longer used.)
+- **Chatbot assistant** – LLM answers spending questions about the user's own transactions and extracts payees and date ranges. It recognises requests to add an expense but doesn't save them yet.
+- **Budget agent** – compares budgets against actual expenses and surfaces the top related transactions. Legacy pipeline only; Express sends it no budgets. The agent uses the stored budgets (see below).
 - **Nickname-to-UPI mapping** – database-backed nickname store updates both dashboard and LLM context automatically.
-- **Gmail alert parsing** – transaction sync reads Gmail API messages from `TRANSACTION_SENDER_EMAIL` only, defaulting to `kblalerts@kbl.bank.in`.
+- **Gmail alert parsing** – transaction sync reads Gmail API messages from `TRANSACTION_SENDER_EMAIL` only, defaulting to `kblalerts@kbl.bank.in`. It stores the amount, UPI reference, UPI ID and the payee name the bank includes (which the bank shortens if it's long). Each sync also fills in names on earlier email transactions that have none.
 
 ## Prerequisites
 - Node.js ≥ 18 and npm
@@ -62,12 +62,15 @@ Create `server/.env`:
 | `FRONTEND_URL` | Frontend URL, for example `http://127.0.0.1:3000/BrokeBuddy` |
 | `TOKEN_ENCRYPTION_KEY` | 64-character hex key for encrypting Gmail refresh tokens |
 | `PYTHON_API_URL` | URL of the Python FastAPI service, for example `http://localhost:5000` |
+| `INTERNAL_API_TOKEN` | Shared secret sent to the Python service; must match `python/.env`. Generate with `openssl rand -hex 32` |
 
 Create `python/.env`:
 
 | Variable | Description |
 |----------|-------------|
-| `API_KEY` | Groq API key used by ChatGroq |
+| `GROQ_API_KEY` | Groq API key used by ChatGroq. The older name `API_KEY` still works but logs a deprecation warning |
+| `GROQ_MODEL`, `GROQ_FAST_MODEL` | Optional Groq model IDs. Defaults: `openai/gpt-oss-120b` (answers and extraction) and `openai/gpt-oss-20b` (classification). Change these when Groq retires a model |
+| `GROQ_REASONING_EFFORT` | Optional: `low` (default), `medium` or `high`. Reasoning tokens count against Groq's per-minute token limit |
 | `DATABASE_URL` | Database URL used by the Python Gmail token lookup |
 | `GOOGLE_CLIENT_ID` | Google OAuth client id |
 | `GOOGLE_CLIENT_SECRET` | Google OAuth client secret |
@@ -75,6 +78,7 @@ Create `python/.env`:
 | `GMAIL_EMAIL` | Gmail account email address used to fetch transaction emails |
 | `GMAIL_APP_PASSWORD` | Gmail app password used by the parser |
 | `TRANSACTION_SENDER_EMAIL` | Gmail sender filter for transaction alerts. Defaults to `kblalerts@kbl.bank.in` |
+| `INTERNAL_API_TOKEN` | Shared secret required on every request except `/health`; must match `server/.env` |
 
 Never commit these files to version control.
 
@@ -126,6 +130,65 @@ Use separate terminals (or a process manager) for each service:
 
 Visit `http://127.0.0.1:3000/BrokeBuddy` once all services are up. The frontend talks to the Express API at `http://localhost:4000`, and the Express API calls FastAPI at `http://localhost:5000`.
 
+## Running tests
+Unit tests need no database, Gmail account or Groq key: environment values are fixed by the test setup and every LLM call is stubbed.
+
+**Express**
+```bash
+cd server
+npm test
+```
+
+`npm run test:db` runs the database tests in `server/test/db/` (analytics sums, date ranges, users kept apart) against a throwaway PostgreSQL container with the real migrations. It needs Docker, removes the container afterwards, and never touches the database in `.env`.
+
+**Python**
+```bash
+cd python
+pip install -r requirements-dev.txt
+pytest
+```
+
+**BUD evaluation** (`python/evals/`)
+```bash
+scripts/run-evals.sh --truth          # check the answer key against the real tools; no Groq calls
+scripts/run-evals.sh                  # ask the agent all 50 questions (uses the Groq key in python/.env)
+scripts/run-evals.sh --only payees    # one group, or comma-separated case ids
+scripts/run-evals.sh --out results.json
+```
+50 questions about made-up data (`python/evals/fixture.json`), with "today" fixed at 2026-12-19 (budget periods too). The groups are:
+
+- totals, payees, categories, rankings, trends and listing;
+- changes: proposing instead of claiming, asking which transaction when several match, email-imported rows, "confirm it yourself";
+- budgets;
+- behaviour: greetings, prompt injection, another user's data.
+
+The evaluation tools may propose changes, but nothing confirms them, so the data never changes.
+- **Grading:** each answer must contain the right figures (worked out independently in `oracle.py`) and use a sensible tool. It must never show another user's figures or claim a change.
+- **What it needs:** Docker (for a throwaway PostgreSQL), Node and Python. Set `PYTHON` to choose the interpreter.
+- **Run time:** a full run paces itself to Groq's free plan and takes about 50 minutes.
+- **Not run automatically:** pytest and CI never run it. Unit tests cover the grading and answer key (`tests/unit/test_evals.py`).
+
+Python unit tests live in `python/tests/unit/`. Other scripts directly in `python/tests/` call the live Gmail API with real credentials, stay out of git, and are not collected by `pytest`. Test files are excluded from both Docker images.
+
+## Testing BUD in dev mode
+
+The web app's dev mode (`DEV_MODE` in `web-app/src/main.jsx`) answers every request from mock data in `web-app/src/dev/`, so you can use the app without a Google login. Chat is the exception: it goes to the **real** BUD, with the mock transactions and nicknames standing in for your database.
+
+1. In `server/.env`, add `DEV_CHAT_ENABLED=true`. Make sure `NODE_ENV` is not `production`.
+2. Start the Python service (`python/.env` needs a real `GROQ_API_KEY`) and the Express server as described in "Running the stack". The server logs `DEV_CHAT_ENABLED: /api/dev/chat is on` at startup.
+3. In `web-app/.env`, set `VITE_API_URL=http://localhost:4000`, with no trailing `/api`.
+4. Set `DEV_MODE = true` in `web-app/src/main.jsx` and run `npm run dev` in `web-app`.
+
+How it behaves:
+
+- Chat requests go to `POST /api/dev/chat`, which runs the same steps as `/api/chat` (payee names, the Python graph, Groq) on the mock data. Nothing is read from or written to the database.
+- It always uses the **legacy** engine, whatever `BUD_ENGINE` says. The agent reads the database through the tool API, and the dev user has no rows there. So dev mode can't show the agent's tools, Confirm cards or budgets, and each message stands alone (no stored conversation). To try those, log in for real against a local database.
+- Mock transaction dates are moved forward so the newest is today. BUD looks at the last month by default, so questions like "Summarize this month" have data to work with. The gaps between transactions stay the same.
+- Nicknames you save on the Expenses page are kept for the session and used by BUD, e.g. "How much did I pay Swiggy Food?" after nicknaming `swiggy@upi`.
+- If the dev route is unreachable (server not running, flag off), the chat says how to turn it on.
+
+The route needs no login, so it is locked down three ways: it exists only with `DEV_CHAT_ENABLED=true`, it is never mounted when `NODE_ENV=production`, and it refuses any request that doesn't come from the same machine.
+
 ## Gmail Parser Smoke Test
 `test.py` fetches Gmail API messages using the same sender filter as the production parser.
 
@@ -174,34 +237,130 @@ TRANSACTION_SENDER_EMAIL="alerts@example.com"
 | DELETE | `/api/profile/account`     | Delete account and related data      |
 | POST   | `/api/profile/sync-transactions` | Trigger 60-day sync from FastAPI |
 
+### BUD engines (`BUD_ENGINE`)
+
+`BUD_ENGINE` in `server/.env` chooses how BUD answers:
+
+- **`agent`** (default): the tool-calling agent. Express sends Python's `/agent/chat` only the question, the conversation so far and a 60-second tool context for the logged-in user. The agent (`python/assistant/agent/`) reads data by calling the tools below.
+  - Limits: at most 6 tool calls, run one at a time, and 25 seconds per answer.
+  - The prompt gives ready-made date ranges in India time ("last week" = Monday to Sunday), because the model gets date arithmetic wrong.
+  - Every figure must come from a tool result. If several payees match, BUD asks which one.
+  - It can propose adding, changing and deleting transactions and budgets; nothing changes until the user confirms (see below).
+  - Python finds the tool API at `EXPRESS_INTERNAL_URL` (default `http://server:4001`; use `http://localhost:4001` without Docker).
+  - Groq's free plan allows about 8,000 tokens a minute, and an agent answer takes about 2,500 tokens per model call (5,000–7,500 per answer). So on the free plan expect about one agent answer a minute across all users; past that, Groq makes BUD wait. The tokens each answer uses are logged.
+- **`legacy`**: the previous pipeline. Express sends the user's transactions to Python's `/chat`. It's kept as a fallback (for example while on Groq's free plan) and will be removed once the agent has run on the paid plan and the full evaluation passes.
+
+**Releasing the agent to production** (checklist):
+1. Set the same `INTERNAL_API_TOKEN` (`openssl rand -hex 32`) in both `server/.env` and `python/.env` on the server.
+2. Use a `docker-compose.yml` that `expose`s port `4001` on the server service (as in this repo). Don't publish it under `ports`.
+3. Run `npx prisma migrate deploy` (this adds the conversation tables).
+4. Leave `BUD_ENGINE` unset for the agent, or set `BUD_ENGINE=legacy` to stay on the previous pipeline.
+5. Check that Groq's plan has the token capacity for your traffic (see above).
+
+### Conversations
+
+BUD remembers the current chat, so follow-ups work ("How much on dining this month?", then "and in November?").
+
+- **Storage:** Express stores each question and answer in the `Conversation` and `Message` tables, including the tools BUD used and their arguments.
+- **Request and response:** `POST /api/chat` takes an optional `conversationId`. Each answer returns `{ response, conversationId, pendingAction }`. The web app sends the latest one with the next question, and clearing the chat starts a new conversation.
+- **What BUD sees:** the last 6 messages, each trimmed to 1,500 characters. Both engines get them.
+- **History:** `GET /api/chat/conversations` lists the user's last 30 conversations, most recent first. `GET /api/chat/conversations/:id` returns one with its last 200 messages, plus `pendingAction` if a change is still waiting for Confirm. `DELETE /api/chat/conversations/:id` deletes one, with its messages and pending changes.
+- **Web app:** the full-page BUD's sidebar lists conversations by day (Today, Yesterday, Earlier), and you can switch or delete them. The current conversation's id is kept in `localStorage` (`bud_conversation_id`, cleared on logout), so a reload, or opening the floating BUD, resumes it, with its Confirm card if one is still waiting.
+- **Access:** a conversation can only be read or continued by its owner. Any other id gets `404 CONVERSATION_NOT_FOUND`.
+- **When it's saved:** a conversation is created only once BUD has answered. If saving fails, the answer is still returned.
+- **Deployment:** this adds a database migration (`20261221081829_add_conversations`). Run `npx prisma migrate deploy` before starting the new server.
+
+### Insights
+
+`GET /api/insights?month=YYYY-MM` (default: this month in India) returns one month of the logged-in user's money:
+
+- totals and the average spent per day;
+- spending against the previous month. The current month runs to today and is compared with the same days of last month (1–21 Dec vs 1–21 Nov); past months are compared whole;
+- spending by category, the top 5 payees, and the 5 largest spends;
+- spent and received for the last 6 months.
+
+Every figure comes from the same analytics service BUD uses, so the page and BUD always agree. The web Insights page (`/insights`) shows it with a month picker, a 6-month chart (hover for figures, or "Show as table"), category bars and ranked lists. Dev mode has a mock.
+
+### Changes from chat (propose, then confirm)
+
+BUD can prepare changes, but only the user can carry them out. For transactions, it can propose:
+
+- `propose_create_transaction`: add one.
+- `propose_update_transaction`: change one.
+- `propose_delete_transaction`: delete one manual transaction.
+- `propose_categorise_transactions`: set the category of up to 100 at once, chosen by payee and/or current category, optionally within a period.
+
+Email-imported transactions can't be deleted, and only their category and notes can change. The web app's `PATCH /api/transactions/:id` follows the same rule.
+
+For an edit or delete, the preview records each row's `updatedAt`. If any row is changed or deleted before Confirm, nothing is changed: `409 ACTION_STALE`. A bulk change is all or nothing.
+
+**Budgets:** BUD reads them with `get_budget_status` and proposes changes with `propose_set_budget` and `propose_delete_budget`.
+
+- **Shape:** weekly (Monday to Sunday) or monthly (calendar month) limits, on Indian dates.
+- **Scope:** all spending, or one category. There is at most one budget per period and scope.
+- **Spending:** computed by the database from spent transactions in the current week or month.
+- **REST, for the logged-in user:**
+  - `GET /api/budgets`: each budget with `spent`, `remaining`, `percentUsed`, `over`, `startDate`, `endDate` and `daysLeft`.
+  - `PUT /api/budgets {period, category|null, amount}`: create or replace.
+  - `DELETE /api/budgets/:id`.
+- **Web app:** a Budgets page (`/budgets`, in the navbar) shows each budget with a progress bar: green, amber from 80%, red when over. It also shows what's left and the days left, with edit, delete and a form to set one. The Dashboard has a Budgets row. Both refresh after BUD makes a confirmed change, and dev mode has mock budgets.
+- **Migration:** `20261221094211_add_budgets` (a new table, plus two values for the pending-action kind enum).
+
+1. **Propose:** the agent calls a `propose_*` tool, such as `propose_create_transaction`. Express validates it with the web app's rules and stores a `PendingAction` with a preview, and nothing is saved. Agent requests may read and propose, but no tool can carry a change out, and the model never sees the action's id.
+2. **Show the card:** the chat answer includes `pendingAction: { id, kind, summary, expiresAt }`, and the web app shows **Confirm / Cancel**.
+3. **Confirm or cancel:** `POST /api/chat/actions/:id/confirm` or `/cancel`, as the logged-in user.
+   - Confirm works only on the user's own action, only once (two clicks at once make one change) and only within 10 minutes. A newer proposal in the same chat replaces the old one.
+   - Express then makes the change through the same transaction service as the web app.
+4. **Record the result:** Express writes the result into the chat ("Added ₹250.00 spent at Dominos on 21 Dec 2026 (Dining)." or "Cancelled. Nothing was changed.") from the database result, marked as an app message. BUD can rely on these notes, and never claims a change itself.
+   - Errors: `404 ACTION_NOT_FOUND` (including another user's action), `410 ACTION_EXPIRED`, `409 ACTION_ALREADY_CONFIRMED` or `ACTION_CANCELLED`, `422 ACTION_FAILED` (nothing was changed).
+5. **Migration:** `20261221085925_add_pending_actions` (a new table, plus a `fromApp` column on `Message` with a default).
+
+### BUD tool API (internal)
+
+BUD's Python agent reads data through tools that Express runs, so it uses the same services, validation and ownership checks as the web app. Python never queries the database itself.
+
+- **Where:** a second Express listener on `INTERNAL_PORT` (default `4001`). In Docker it is only `expose`d to the other containers. Never publish it under `ports`.
+- **Who:** every request needs `X-Internal-Token: $INTERNAL_API_TOKEN`. Running a tool also needs `X-Tool-Context`, a 60-second token Express signs for one chat request. It names the logged-in user, and Python can't create or change it, so the user never comes from the model.
+- **Endpoints:** `GET /internal/tools` lists tool definitions (JSON schema). `POST /internal/tools/<name>` with `{ "args": {...} }` returns `{ "result": ... }`.
+- **Errors:** `401` (bad token or context), `403` (tool not allowed), `404` (unknown tool), `422` with `fields` (invalid arguments; unknown arguments are refused) or `500` (no details).
+- **Tools (all read-only):**
+  - `search_transactions` and `get_transaction` list or fetch transactions.
+  - `find_payees` finds a payee by name, including nicknames and close spellings, and returns the exact name for other tools.
+  - `get_spending_summary` gives totals for a period, a category or a payee; `get_category_breakdown` and `get_payee_breakdown` split them up.
+  - `get_top_transactions`, `compare_periods` and `get_spending_trend` (per day, week or month) cover the rest.
+  All sums come from the database (`server/src/services/analytics.service.js`); dates are inclusive calendar dates, `YYYY-MM-DD`.
+- **Optional arguments** accept `null`: gpt-oss sends it for arguments it isn't using, and Groq refuses a call that doesn't match the schema.
+- **Logs:** one line per call with the request id, tool, status and time. Arguments and results are never logged.
+
+### Chat (`/api/chat`)
+| Method | Path        | Description                                                  |
+|--------|-------------|--------------------------------------------------------------|
+| POST   | `/api/chat` | Ask BUD. Body: `{ query, context?: { page } }`; login required |
+
+- `query`: 1 to 1000 characters after trimming, otherwise 400 `INVALID_CHAT_REQUEST`. Only `context.page` is passed on.
+- Per user: 20 messages a minute and 300 a day, otherwise 429 `RATE_LIMITED` with a `Retry-After` header. Counts are in memory: they reset when the server restarts and assume a single server instance.
+
 ### FastAPI service (`http://localhost:5000`)
 | Method | Path                    | Description                                       |
 |--------|-------------------------|---------------------------------------------------|
 | POST   | `/expense`              | Return parsed transactions for an email/date      |
 | POST   | `/chat`                 | LLM chatbot response for expense questions        |
-| POST   | `/updateData`           | Persist formatted transactions to `data_array.json`|
 
 ## Data & LLM Flow
-- `/api/profile/sync-transactions` fetches ~60 days of Gmail transaction alerts from `/expense`, upserts them as email transactions, then rebuilds the chatbot payload.
-- Manual additions from the frontend hit `/api/expense/add`, writing manual transactions.
-- Nickname updates rebuild the agent payload via `buildAgentJson` and POST to `/updateFormattedData`, keeping the LLM context in sync.
-- Chat queries route through the LangGraph pipeline (`llm/chat.py`) which:
-  1. Classifies intent with the Hugging Face model.
-  2. Extracts merchants and dates via Groq-hosted LLM prompts.
-  3. Aggregates spend metrics from `data_array.json` (expense agent).
-  4. Runs budget checks against `llm/budgets.json` and actual expenses, surfacing top related transactions (budget agent).
-  5. Optionally logs new expenses when intent detection confirms it.
-
-## Budget Data
-- Dummy budgets live in `llm/budgets.json` (sample merchant and category caps).
-- The FastAPI `/chat` route loads both `data_array.json` and `budgets.json`, so budget queries work out of the box.
-- Budget answers are grounded on filtered transactions (top by amount) to avoid hallucinated spend.
+- `/api/profile/sync-transactions` fetches about 60 days of Gmail transaction alerts from the Python `/expense` route and stores them as email transactions (duplicates are skipped).
+- Manual transactions are created, edited and deleted through `/api/transactions`, with input validated in Express before it reaches the database.
+- For each chat message, Express loads the user's transactions and nicknames, gives every transaction a `displayName` (nickname, then merchant, then UPI ID) and sends only the fields the assistant needs to the Python `/chat` route. Nothing is cached between requests.
+- The Python LangGraph pipeline (`python/assistant/`):
+  1. Classifies the intent with a Groq-hosted LLM.
+  2. Extracts a payee and dates with Groq, and matches the payee against the user's own payee names.
+  3. Aggregates spending from the transactions in the request (expense agent).
+  4. Runs budget checks (budget agent). Express currently sends an empty budget list, so budget answers have no data yet.
+  5. Detects requests to add an expense. Nothing is saved from chat yet: BUD says so, points to the Expenses page, and repeats the amount, payee and date it understood.
 
 ## Needs to be done
-- Implement add-expense persistence: replace the `add_expense_in_database` placeholder in `llm/utils.py` with a real Express/FastAPI call.
-- Frontend: surface budget views and chat support (currently only backend/bot logic is wired).
-- Backend: add a CRUD endpoint for budgets (read/write `llm/budgets.json` or a DB model) and plumb it into the chatbot loader.
-- History: re-enable/chat history append in `ChatBot.add_to_history` if conversational context is desired.
+- Budgets: a database model and API, sent to the chatbot in place of the current empty list.
+- Adding expenses from chat: save through Express with the user's confirmation, and only report success once it is saved.
+- Conversation history: Python accepts a `history` list, but Express doesn't send one yet, so BUD has no memory between messages.
 
 ## Architecture Diagram of the Agent(Without the budget - needs to be updated)
 <img width="1024" height="1536" alt="ChatGPT Image Nov 6, 2025 at 02_04_20 PM" src="https://github.com/user-attachments/assets/178afeb3-05cb-49d8-ab53-c4de653044b6" />

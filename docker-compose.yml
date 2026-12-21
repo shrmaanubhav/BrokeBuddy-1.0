@@ -8,6 +8,11 @@ services:
     ports:
       - "4000:4000"
 
+    # Internal tool API for the Python service: reachable from other
+    # containers only. Never add it to "ports".
+    expose:
+      - "4001"
+
     env_file:
       - ./server/.env.docker
 
@@ -32,8 +37,10 @@ services:
 
     container_name: brokebuddy-python
 
-    ports:
-      - "5000:5000"
+    # Internal only: Express reaches it at http://python:5000 on the compose
+    # network. Do not publish this port on the host.
+    expose:
+      - "5000"
 
     env_file:
       - ./python/.env

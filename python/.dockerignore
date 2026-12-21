@@ -14,3 +14,8 @@ venv
 
 Dockerfile
 .dockerignore
+# Tests and dev-only files
+tests
+pytest.ini
+requirements-dev.txt
+evals
