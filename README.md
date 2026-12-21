@@ -244,7 +244,16 @@ BUD remembers the current chat, so follow-ups work ("How much on dining this mon
 
 ### Changes from chat (propose, then confirm)
 
-BUD can prepare changes, but only the user can carry them out. So far that's adding a transaction; edits, deletes and budgets follow.
+BUD can prepare changes, but only the user can carry them out. It can propose:
+
+- `propose_create_transaction`: add one.
+- `propose_update_transaction`: change one.
+- `propose_delete_transaction`: delete one manual transaction.
+- `propose_categorise_transactions`: set the category of up to 100 at once, chosen by payee and/or current category, optionally within a period.
+
+Email-imported transactions can't be deleted, and only their category and notes can change. The web app's `PATCH /api/transactions/:id` follows the same rule.
+
+For an edit or delete, the preview records each row's `updatedAt`. If any row is changed or deleted before Confirm, nothing is changed: `409 ACTION_STALE`. A bulk change is all or nothing. Budgets follow in a later task.
 
 1. **Propose:** the agent calls a `propose_*` tool, such as `propose_create_transaction`. Express validates it with the web app's rules and stores a `PendingAction` with a preview, and nothing is saved. Agent requests may read and propose, but no tool can carry a change out, and the model never sees the action's id.
 2. **Show the card:** the chat answer includes `pendingAction: { id, kind, summary, expiresAt }`, and the web app shows **Confirm / Cancel**.

@@ -184,3 +184,49 @@ describe("confirm and cancel routes", () => {
     assert.match(res.body.message, /Nothing was changed/);
   });
 });
+
+import { MAX_BULK, proposeCategoriseTransactionsTool as categorise, proposeUpdateTransactionTool as update } from "../src/internal/tools/actions.js";
+
+describe("propose_categorise_transactions limits", () => {
+  const withRows = (rows, count = rows.length) => {
+    const proposals = [];
+    return {
+      proposals,
+      services: {
+        analytics: { findTransactions: async () => ({ count, rows }) },
+        actions: { propose: async (...args) => proposals.push(args) },
+      },
+    };
+  };
+  const call = (args, services) => categorise.handler("user-1", parseToolArgs(args, categorise.params), { services, requestId: "rid" });
+  const row = (i, category = "OTHER") => ({ id: `t${i}`, amount: 10, category, updatedAt: new Date("2026-12-01") });
+
+  test(`more than ${MAX_BULK} matches: nothing is proposed`, async () => {
+    const rows = Array.from({ length: MAX_BULK + 1 }, (_, i) => row(i));
+    const { services, proposals } = withRows(rows, 140);
+
+    const result = await call({ payee: "Swiggy", category: "DINING" }, services);
+
+    assert.equal(result.proposed, false);
+    assert.match(result.reason, /140 transactions/);
+    assert.equal(proposals.length, 0);
+  });
+
+  test("rows already in the category are left out; none left means no proposal", async () => {
+    const { services, proposals } = withRows([row(1, "DINING")]);
+
+    const result = await call({ payee: "Swiggy", category: "DINING" }, services);
+
+    assert.equal(result.proposed, false);
+    assert.equal(proposals.length, 0);
+  });
+});
+
+test("propose_update_transaction needs something to change", async () => {
+  const services = { transactions: { getTransactionById: async () => ({ id: "t1", source: "MANUAL" }) } };
+
+  await assert.rejects(
+    update.handler("user-1", parseToolArgs({ transaction_id: "t1" }, update.params), { services, requestId: "rid" }),
+    (e) => "transaction_id" in e.fields
+  );
+});

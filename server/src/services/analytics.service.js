@@ -235,6 +235,21 @@ export const createAnalyticsService = ({ db = prisma, nicknames = { getUserNickn
       };
     },
 
+    /**
+     * The user's transactions matching filters (period, category, payee,
+     * direction), newest first, at most `limit` plus the full count.
+     */
+    async findTransactions(userId, filters = {}, { limit = 100 } = {}) {
+      const { where } = await filteredWhere(userId, filters);
+      if (!where) return { payeeFound: false };
+
+      const [count, rows] = await Promise.all([
+        db.transaction.count({ where }),
+        db.transaction.findMany({ where, orderBy: [{ transactionDate: "desc" }, { id: "asc" }], take: limit }),
+      ]);
+      return { count, rows };
+    },
+
     /** Largest (or smallest) transactions. */
     async getTopTransactions(userId, filters = {}, { order = "largest", limit = 5 } = {}) {
       const { where } = await filteredWhere(userId, { direction: "spent", ...filters });

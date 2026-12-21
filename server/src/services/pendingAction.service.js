@@ -36,6 +36,7 @@ const ACTION_MESSAGES = {
   ACTION_ALREADY_CONFIRMED: "That change was already made.",
   ACTION_CANCELLED: "That change was cancelled. Ask BUD again if you still want it.",
   ACTION_FAILED: "That change couldn't be made.",
+  ACTION_STALE: "That transaction changed (or was deleted) after BUD's preview, so nothing was changed. Ask BUD again.",
 };
 
 const inr = (amount) =>
@@ -76,7 +77,35 @@ export const createPendingActionService = ({
       });
       return { message: `Added ${describeTransaction(created)}.`, transactionId: created.id };
     },
+
+    // One or many rows, all or nothing, only if each is still as previewed.
+    async [KINDS.UPDATE_TRANSACTION](userId, payload, snapshot) {
+      const rows = await stale(() => transactions.updateTransactions(userId, snapshot.targets, payload.fields));
+      if (rows.length === 1) {
+        return { message: `Updated: ${describeTransaction(rows[0])}.`, transactionId: rows[0].id };
+      }
+      const changed = Object.keys(payload.fields).join(" and ");
+      return { message: `Updated the ${changed} of ${rows.length} transactions.` };
+    },
+
+    async [KINDS.DELETE_TRANSACTION](userId, payload, snapshot) {
+      const [target] = snapshot.targets;
+      await stale(() => transactions.deleteTransaction(userId, target.id, { expectedUpdatedAt: target.updatedAt }));
+      return { message: `Deleted ${snapshot.description}.` };
+    },
   };
+
+  /** A row that changed or vanished since the preview is ACTION_STALE. */
+  async function stale(run) {
+    try {
+      return await run();
+    } catch (error) {
+      if (error?.message === "TRANSACTION_CHANGED" || error?.message === "TRANSACTION_NOT_FOUND") {
+        throw new ActionError("ACTION_STALE", ACTION_MESSAGES.ACTION_STALE);
+      }
+      throw error;
+    }
+  }
 
   /** The reason an action can't be confirmed or cancelled any more. */
   const refusal = (action) => {
@@ -171,7 +200,13 @@ export const createPendingActionService = ({
       } catch (error) {
         const outcome = error?.name === "ValidationError" ? "VALIDATION_ERROR" : error?.code ?? error?.message ?? "ERROR";
         await db.pendingAction.updateMany({ where: { id: actionId, userId }, data: { status: "FAILED", outcome: String(outcome).slice(0, 100) } });
-        await note(userId, action.conversationId, `That change couldn't be made, so nothing was changed. (${action.summary})`);
+        await note(
+          userId,
+          action.conversationId,
+          error instanceof ActionError
+            ? `${error.message} (${action.summary})`
+            : `That change couldn't be made, so nothing was changed. (${action.summary})`
+        );
         throw error instanceof ActionError ? error : Object.assign(new ActionError("ACTION_FAILED", ACTION_MESSAGES.ACTION_FAILED), { cause: error });
       }
 
