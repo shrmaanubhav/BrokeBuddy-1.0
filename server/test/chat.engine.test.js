@@ -4,10 +4,24 @@ import assert from "node:assert/strict";
 import { ENGINES, chatEngine, createChatService } from "../src/services/chat.service.js";
 import { verifyToolContext } from "../src/internal/toolContext.js";
 
+
+/** In-memory conversations: records turns, returns fixed ids. */
+const fakeConversations = () => ({
+  turns: [],
+  async history() {
+    return [];
+  },
+  async addTurn(userId, conversationId, turn) {
+    this.turns.push({ userId, conversationId, ...turn });
+    return conversationId ?? "conv-new";
+  },
+});
+
 const makeService = (engine) => {
   const seen = { legacy: null, agent: null, dataLoaded: false };
   const service = createChatService({
     engine,
+    conversations: fakeConversations(),
     transactions: {
       getTransactions: async () => {
         seen.dataLoaded = true;
@@ -48,7 +62,7 @@ describe("BUD_ENGINE", () => {
 
     const reply = await service.chat("user-1", "how much?", null, { requestId: "rid-1" });
 
-    assert.deepEqual(reply, { response: "legacy" });
+    assert.deepEqual(reply, { response: "legacy", conversationId: "conv-new" });
     assert.equal(seen.agent, null);
     assert.ok(Array.isArray(seen.legacy.payload.transactions));
   });
@@ -58,12 +72,13 @@ describe("BUD_ENGINE", () => {
 
     const reply = await service.chat("user-1", "how much?", { page: "dashboard" }, { requestId: "rid-2" });
 
-    assert.deepEqual(reply, { response: "agent" });
+    assert.deepEqual(reply, { response: "agent", conversationId: "conv-new" });
     assert.equal(seen.legacy, null);
     assert.equal(seen.dataLoaded, false);
 
     const { payload, options } = seen.agent;
-    assert.deepEqual(Object.keys(payload).sort(), ["context", "query", "toolContext"]);
+    assert.deepEqual(Object.keys(payload).sort(), ["context", "history", "query", "toolContext"]);
+    assert.deepEqual(payload.history, []);
     assert.equal(payload.query, "how much?");
     assert.deepEqual(payload.context, { page: "dashboard" });
     assert.deepEqual(options, { requestId: "rid-2" });

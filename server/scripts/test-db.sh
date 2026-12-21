@@ -24,4 +24,5 @@ sleep 1
 
 DATABASE_URL="$URL" DIRECT_URL="$URL" npx prisma migrate deploy >/dev/null
 
-TEST_DATABASE_URL="$URL" node --import ./test/db/setup-db-env.js --test test/db/*.test.js
+# One file at a time: the files share the database, and some clear it first.
+TEST_DATABASE_URL="$URL" node --import ./test/db/setup-db-env.js --test --test-concurrency=1 test/db/*.test.js

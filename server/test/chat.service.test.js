@@ -37,10 +37,24 @@ const ROWS = [
 ];
 
 /** Chat service wired to stubs that record what they were asked and sent. */
+
+/** In-memory conversations: records turns, returns fixed ids. */
+const fakeConversations = () => ({
+  turns: [],
+  async history() {
+    return [];
+  },
+  async addTurn(userId, conversationId, turn) {
+    this.turns.push({ userId, conversationId, ...turn });
+    return conversationId ?? "conv-new";
+  },
+});
+
 const makeService = ({ rows = ROWS, nicknames = { "rahul.k@okaxis": "Rahul" } } = {}) => {
   const seen = { transactionsFor: null, nicknamesFor: null, payload: null, options: null };
 
   const service = createChatService({
+    conversations: fakeConversations(),
     transactions: {
       getTransactions: async (userId) => {
         seen.transactionsFor = userId;
@@ -111,8 +125,9 @@ describe("chat service", () => {
 
     const result = await service.chat("user-1", "how much", { page: "dashboard" }, { requestId: "rid-9" });
 
-    assert.deepEqual(result, { response: "ok" });
+    assert.deepEqual(result, { response: "ok", conversationId: "conv-new" });
     assert.equal(seen.payload.query, "how much");
+    assert.deepEqual(seen.payload.history, []);
     assert.deepEqual(seen.payload.context, { page: "dashboard" });
     assert.deepEqual(seen.payload.budgets, []);
     assert.deepEqual(seen.options, { requestId: "rid-9" });

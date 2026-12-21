@@ -14,11 +14,12 @@ describe("parseChatRequest", () => {
     assert.deepEqual(parseChatRequest({ query: "  Summarize this month ", context: { page: "dashboard" } }), {
       query: "Summarize this month",
       context: { page: "dashboard" },
+      conversationId: null,
     });
   });
 
   test("context is optional", () => {
-    assert.deepEqual(parseChatRequest({ query: "hi" }), { query: "hi", context: null });
+    assert.deepEqual(parseChatRequest({ query: "hi" }), { query: "hi", context: null, conversationId: null });
   });
 
   test(`${MAX_QUERY_LENGTH} characters accepted, one more rejected`, () => {
@@ -47,7 +48,7 @@ describe("parseChatRequest", () => {
 
   for (const context of [{ page: 5 }, { page: "" }, { page: "x".repeat(51) }, "dashboard", ["dashboard"], { other: 1 }]) {
     test(`unusable context is dropped, not an error: ${JSON.stringify(context)}`, () => {
-      assert.deepEqual(parseChatRequest({ query: "hi", context }), { query: "hi", context: null });
+      assert.deepEqual(parseChatRequest({ query: "hi", context }), { query: "hi", context: null, conversationId: null });
     });
   }
 });

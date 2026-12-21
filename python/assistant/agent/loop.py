@@ -43,6 +43,8 @@ Rules:
   If several payees match and it's unclear which one is meant, list them and ask the user to choose. If none match, say so.
 - If a tool returns an error about its arguments, fix them and try again. If data can't be loaded, say so; don't make up an answer.
 - You can only read data. If asked to add, change or delete a transaction or budget, say you can't do that from chat yet and that it can be done on the Expenses page. Never say something was saved, changed or deleted.
+- Earlier messages in this chat are context for follow-ups ("and in November?" means the same question for November). Still fetch new figures with tools; don't reuse old figures for a different period.
+- Earlier answers may end with a note of the tools used; never write such notes yourself.
 - Answer greetings and general questions briefly, without tools.
 - Keep answers short: the direct answer first, then at most a few key details.
 - The chat shows plain text: no Markdown (no tables, no ** or #). For several items, use short lines starting with "- "."""
@@ -52,6 +54,8 @@ Rules:
 class AgentResult:
     response: str
     tools_used: list[str] = field(default_factory=list)
+    # Name and arguments of each tool call, stored by Express with the answer.
+    tool_calls: list[dict] = field(default_factory=list)
     stopped: str | None = None  # "tool_limit" or "deadline"
     # Groq's free plan allows about 8K tokens a minute, so log what each answer costs.
     input_tokens: int = 0
@@ -74,6 +78,26 @@ def _tool_message(call_id: str, payload: dict) -> ToolMessage:
     return ToolMessage(content=content, tool_call_id=call_id)
 
 
+MAX_HISTORY_MESSAGES = 6
+MAX_HISTORY_CHARS = 1500
+
+
+def history_messages(history: list[dict] | None) -> list:
+    """Earlier turns of this chat, as messages. Tool calls become a short note."""
+    messages = []
+    for turn in (history or [])[-MAX_HISTORY_MESSAGES:]:
+        content = str(turn.get("content") or "")[:MAX_HISTORY_CHARS]
+        if turn.get("role") == "user":
+            messages.append(HumanMessage(content))
+        elif turn.get("role") == "assistant":
+            calls = turn.get("toolCalls") or []
+            if calls:
+                used = "; ".join(f"{c.get('name')} {json.dumps(c.get('args') or {}, ensure_ascii=False)}" for c in calls[:5])
+                content = f"{content}\n[Tools used: {used}]"
+            messages.append(AIMessage(content))
+    return messages
+
+
 def _is_tool_use_failure(exc: Exception) -> bool:
     """Groq refuses a generated tool call that doesn't match the schema."""
     return isinstance(exc, groq.BadRequestError) and "tool_use_failed" in str(exc)
@@ -85,6 +109,7 @@ def run_agent(
     model,
     *,
     page: str | None = None,
+    history: list[dict] | None = None,
     today=None,
     clock=time.monotonic,
     max_tool_calls: int = MAX_TOOL_CALLS,
@@ -99,7 +124,11 @@ def run_agent(
     with_tools = model.bind_tools(definitions)
     answer_only = model.bind_tools(definitions, tool_choice="none")
 
-    messages = [SystemMessage(system_prompt(today or today_in_india(), page)), HumanMessage(query)]
+    messages = [
+        SystemMessage(system_prompt(today or today_in_india(), page)),
+        *history_messages(history),
+        HumanMessage(query),
+    ]
     result = AgentResult(response="")
 
     def invoke(bound):
@@ -143,8 +172,10 @@ def run_agent(
             if len(result.tools_used) >= max_tool_calls:
                 payload = {"error": {"code": "TOOL_LIMIT", "message": "No more tool calls. Answer with what you have."}}
             else:
+                args = call.get("args") or {}
                 result.tools_used.append(call["name"])
-                payload = tools.call(call["name"], call.get("args") or {})
+                result.tool_calls.append({"name": call["name"], "args": args})
+                payload = tools.call(call["name"], args)
             messages.append(_tool_message(call["id"], payload))
 
     logger.info(
