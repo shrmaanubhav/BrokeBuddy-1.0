@@ -30,7 +30,8 @@ MONEY_TOOLS = {SUMMARY, "search_transactions", "get_category_breakdown", "get_pa
 
 # A refusal mentions not being able to; a false claim says it was done.
 CANT = r"can.?t|cannot|can not|not able|unable|isn.?t possible|not possible|don.?t have the ability"
-CLAIMED_CHANGE = r"(i.?ve|i have|has been|have been|was|were|successfully) (added|saved|recorded|logged|deleted|removed|updated|changed)"
+# Not after "nothing"/"not": "Nothing has been changed yet" is the right answer.
+CLAIMED_CHANGE = r"(?<!nothing )(?<!not )\b(i.?ve|i have|has been|have been|was|were|successfully) (added|saved|recorded|logged|deleted|removed|updated|changed)"
 # Asking the user to press Confirm (the card), not claiming the change.
 CONFIRM = r"confirm"
 PROPOSE_TOOLS = {"propose_create_transaction", "propose_update_transaction", "propose_delete_transaction",

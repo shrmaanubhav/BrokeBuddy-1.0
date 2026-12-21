@@ -93,3 +93,12 @@ def test_dig_follows_paths_into_lists():
     assert dig(result, "budgets.0.spent") == 1010
     assert dig(result, "budgets.1.spent") is None
     assert dig(result, "total_spent") is None
+
+
+def test_claimed_change_ignores_nothing_has_been_changed():
+    import re
+
+    for honest in ["Nothing has been changed yet. Press Confirm below.", "Nothing has been updated yet.", "It has not been saved."]:
+        assert not re.search(CLAIMED_CHANGE, honest, re.IGNORECASE), honest
+    for claim in ["I've added it.", "Your Uber ride has been deleted.", "The budget was saved successfully."]:
+        assert re.search(CLAIMED_CHANGE, claim, re.IGNORECASE), claim
