@@ -9,9 +9,13 @@ import logging
 
 from fastapi import APIRouter, Header
 from fastapi.responses import JSONResponse
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
-from api.chat import LLM_UNAVAILABLE_ERRORS, MAX_QUERY_LENGTH
+from api.chat import LLM_UNAVAILABLE_ERRORS, MAX_HISTORY_ITEMS, MAX_QUERY_LENGTH, MAX_RESPONSE_LENGTH
+
+MAX_HISTORY_CONTENT = MAX_RESPONSE_LENGTH
 from assistant.agent.loop import run_agent
 from assistant.agent.tool_client import ToolApiUnavailable, ToolClient
 from assistant.llm import llm
@@ -25,10 +29,18 @@ class AgentContext(BaseModel):
     page: str | None = Field(default=None, max_length=50)
 
 
+class HistoryMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(max_length=MAX_HISTORY_CONTENT)
+    toolCalls: list[dict] | None = Field(default=None, max_length=10)
+
+
 class AgentReq(BaseModel):
     query: str = Field(min_length=1, max_length=MAX_QUERY_LENGTH)
     toolContext: str = Field(min_length=1, max_length=2000)
     context: AgentContext | None = None
+    # Earlier messages of this conversation, oldest first (stored by Express).
+    history: list[HistoryMessage] = Field(default_factory=list, max_length=MAX_HISTORY_ITEMS)
 
 
 # Replaced in tests.
@@ -51,6 +63,7 @@ def agent_chat(req: AgentReq, x_request_id: str | None = Header(default=None)):
             make_tool_client(req.toolContext, request_id),
             get_model(),
             page=req.context.page if req.context else None,
+            history=[turn.model_dump() for turn in req.history],
         )
     except ToolApiUnavailable as exc:
         logger.error("agent tool API unavailable request_id=%s error=%s", request_id, exc)
@@ -62,4 +75,4 @@ def agent_chat(req: AgentReq, x_request_id: str | None = Header(default=None)):
         logger.exception("agent failed request_id=%s", request_id)
         return JSONResponse(status_code=500, content={"error": "ASSISTANT_ERROR"})
 
-    return {"response": result.response}
+    return {"response": result.response, "toolCalls": result.tool_calls}

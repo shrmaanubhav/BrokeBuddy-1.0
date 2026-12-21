@@ -224,6 +224,17 @@ TRANSACTION_SENDER_EMAIL="alerts@example.com"
   - Python finds the tool API at `EXPRESS_INTERNAL_URL` (default `http://server:4001`; use `http://localhost:4001` without Docker).
   - Groq's free plan allows about 8,000 tokens a minute, and an agent answer takes about 2,500 tokens per model call (5,000–7,500 per answer). So on the free plan expect about one agent answer a minute across all users; past that, Groq makes BUD wait. The tokens each answer uses are logged.
 
+### Conversations
+
+BUD remembers the current chat, so follow-ups work ("How much on dining this month?", then "and in November?").
+
+- **Storage:** Express stores each question and answer in the `Conversation` and `Message` tables, including the tools BUD used and their arguments.
+- **Request and response:** `POST /api/chat` takes an optional `conversationId`. Each answer returns `{ response, conversationId }`. The web app sends the latest one with the next question, and clearing the chat starts a new conversation.
+- **What BUD sees:** the last 6 messages, each trimmed to 1,500 characters. Both engines get them.
+- **Access:** a conversation can only be read or continued by its owner. Any other id gets `404 CONVERSATION_NOT_FOUND`.
+- **When it's saved:** a conversation is created only once BUD has answered. If saving fails, the answer is still returned.
+- **Deployment:** this adds a database migration (`20261221081829_add_conversations`). Run `npx prisma migrate deploy` before starting the new server.
+
 ### BUD tool API (internal)
 
 BUD's Python agent reads data through tools that Express runs, so it uses the same services, validation and ownership checks as the web app. Python never queries the database itself.

@@ -3,6 +3,7 @@ import { PanelLeftClose, PanelLeftOpen, Plus } from "lucide-react";
 import api from "../../lib/api";
 import budLogo from "../../assets/bud_logo.png";
 import { chatErrorMessage } from "./chatErrorMessage";
+import { conversationFieldsFor, currentConversationId } from "./conversation";
 import "./Chat.css";
 
 // Matches the server limit (MAX_QUERY_LENGTH in chat.controller.js).
@@ -62,9 +63,11 @@ export default function ChatBot({
     setIsTyping(true);
 
     try {
+      const conversationId = currentConversationId(messages);
       const payload = {
         query,
         ...(currentPage ? { context: { page: currentPage } } : {}),
+        ...(conversationId ? { conversationId } : {}),
       };
       const { data } = await api.post("/api/chat", payload);
       const chatResp = data?.response ?? "Sorry, I couldn't generate a response.";
@@ -72,6 +75,7 @@ export default function ChatBot({
         id: Date.now() + 1,
         text: chatResp,
         sender: "bot",
+        ...conversationFieldsFor({ data }),
       };
 
       setMessages((prev) => [...prev, botResponse]);
@@ -84,6 +88,7 @@ export default function ChatBot({
           id: Date.now() + 1,
           text: chatErrorMessage(error),
           sender: "bot",
+          ...conversationFieldsFor({ error }),
         },
       ]);
     } finally {
