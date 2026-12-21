@@ -4,6 +4,7 @@ import api from "../../lib/api";
 import toast from "react-hot-toast";
 import BankEmailModal from "../../components/BankEmailModal";
 import "./Dashboard.css";
+import { TRANSACTIONS_CHANGED_EVENT } from "../Chat/pendingAction";
 
 const currencyFormatter = new Intl.NumberFormat("en-IN", {
   style: "currency",
@@ -58,6 +59,10 @@ const Dashboard = ({ setIsAuthenticated }) => {
 
     fetchUserProfile();
     fetchTransactions();
+
+    // BUD changed transactions (after the user confirmed): reload them.
+    window.addEventListener(TRANSACTIONS_CHANGED_EVENT, fetchTransactions);
+    return () => window.removeEventListener(TRANSACTIONS_CHANGED_EVENT, fetchTransactions);
   }, []);
 
   useEffect(() => {
