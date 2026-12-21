@@ -170,6 +170,25 @@ The evaluation tools may propose changes, but nothing confirms them, so the data
 
 Python unit tests live in `python/tests/unit/`. Other scripts directly in `python/tests/` call the live Gmail API with real credentials, stay out of git, and are not collected by `pytest`. Test files are excluded from both Docker images.
 
+## Testing BUD in dev mode
+
+The web app's dev mode (`DEV_MODE` in `web-app/src/main.jsx`) answers every request from mock data in `web-app/src/dev/`, so you can use the app without a Google login. Chat is the exception: it goes to the **real** BUD, with the mock transactions and nicknames standing in for your database.
+
+1. In `server/.env`, add `DEV_CHAT_ENABLED=true`. Make sure `NODE_ENV` is not `production`.
+2. Start the Python service (`python/.env` needs a real `GROQ_API_KEY`) and the Express server as described in "Running the stack". The server logs `DEV_CHAT_ENABLED: /api/dev/chat is on` at startup.
+3. In `web-app/.env`, set `VITE_API_URL=http://localhost:4000`, with no trailing `/api`.
+4. Set `DEV_MODE = true` in `web-app/src/main.jsx` and run `npm run dev` in `web-app`.
+
+How it behaves:
+
+- Chat requests go to `POST /api/dev/chat`, which runs the same steps as `/api/chat` (payee names, the Python graph, Groq) on the mock data. Nothing is read from or written to the database.
+- It always uses the **legacy** engine, whatever `BUD_ENGINE` says. The agent reads the database through the tool API, and the dev user has no rows there. So dev mode can't show the agent's tools, Confirm cards or budgets, and each message stands alone (no stored conversation). To try those, log in for real against a local database.
+- Mock transaction dates are moved forward so the newest is today. BUD looks at the last month by default, so questions like "Summarize this month" have data to work with. The gaps between transactions stay the same.
+- Nicknames you save on the Expenses page are kept for the session and used by BUD, e.g. "How much did I pay Swiggy Food?" after nicknaming `swiggy@upi`.
+- If the dev route is unreachable (server not running, flag off), the chat says how to turn it on.
+
+The route needs no login, so it is locked down three ways: it exists only with `DEV_CHAT_ENABLED=true`, it is never mounted when `NODE_ENV=production`, and it refuses any request that doesn't come from the same machine.
+
 ## Gmail Parser Smoke Test
 `test.py` fetches Gmail API messages using the same sender filter as the production parser.
 

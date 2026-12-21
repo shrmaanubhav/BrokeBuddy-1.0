@@ -9,7 +9,63 @@ const baseURL =
     ? import.meta.env.VITE_API_URL
     : "";
 
-let mockTransactions = [...MOCK_TRANSACTIONS];
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// Request interceptors run before axios serialises the body, so data is
+// usually still an object here.
+const readBody = (data) => {
+  if (typeof data !== "string") return data ?? null;
+  try {
+    return JSON.parse(data);
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Move mock transactions forward by whole days so the newest is today, keeping
+ * the gaps between them. BUD answers about the last month by default, so the
+ * fixed 2026 mock dates would otherwise give it nothing to talk about.
+ */
+export const shiftToRecent = (transactions, now = new Date()) => {
+  const times = transactions.map((tx) => new Date(tx.transactionDate).getTime()).filter(Number.isFinite);
+  if (times.length === 0) return transactions;
+
+  const days = Math.floor((now.getTime() - Math.max(...times)) / DAY_MS);
+  if (days <= 0) return transactions;
+
+  return transactions.map((tx) => ({
+    ...tx,
+    transactionDate: new Date(new Date(tx.transactionDate).getTime() + days * DAY_MS).toISOString(),
+  }));
+};
+
+let mockTransactions = shiftToRecent(MOCK_TRANSACTIONS);
+let mockNicknames = {};
+
+export const DEV_CHAT_URL = "/api/dev/chat";
+export const DEV_CHAT_OFF_MESSAGE =
+  "Dev chat is off. Start the server with DEV_CHAT_ENABLED=true and the Python service running (see README, \"Testing BUD in dev mode\").";
+
+/**
+ * In dev mode, chat goes to the real BUD through the local server's dev route,
+ * with the mock transactions and nicknames in place of the database.
+ */
+const routeDevChat = (config) => {
+  const method = (config.method || "get").toLowerCase();
+  if (!isDevMode() || config.url !== "/api/chat" || method !== "post") {
+    return false;
+  }
+
+  config.url = DEV_CHAT_URL;
+  config.data = {
+    ...(readBody(config.data) || {}),
+    transactions: mockTransactions,
+    nicknames: mockNicknames,
+  };
+  config.devChat = true;
+  return true;
+};
 
 const makeResponse = (data, status = 200) => ({
   data,
@@ -26,8 +82,7 @@ const resolveMockRequest = (config) => {
 
   const method = (config.method || "get").toLowerCase();
   const url = config.url || "";
-  // Interceptors run before axios serialises the body, so it may still be an object.
-  const payload = typeof config.data === "string" ? JSON.parse(config.data) : config.data ?? null;
+  const payload = readBody(config.data);
   const params = config.params || {};
 
   if (url === "/api/auth/checkAuth") {
@@ -63,11 +118,21 @@ const resolveMockRequest = (config) => {
 
   if (url === "/api/nicknames") {
     if (method === "get") {
-      return makeResponse({});
+      return makeResponse({ ...mockNicknames });
     }
 
     if (method === "post") {
-      return makeResponse({ ok: true });
+      const upiId = payload?.upiId;
+      const nickname = payload?.nickname?.trim();
+      if (upiId) {
+        if (nickname) {
+          mockNicknames = { ...mockNicknames, [upiId]: nickname };
+        } else {
+          const { [upiId]: _removed, ...rest } = mockNicknames;
+          mockNicknames = rest;
+        }
+      }
+      return makeResponse({ upiId, nickname: nickname || null });
     }
   }
 
@@ -151,11 +216,29 @@ const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
+  if (routeDevChat(config)) {
+    return config;
+  }
+
   const mockResponse = resolveMockRequest(config);
   if (mockResponse) {
     config.adapter = async () => mockResponse;
   }
   return config;
+});
+
+// Dev chat not reachable (server down, flag off, or not a local request):
+// say how to turn it on instead of "something went wrong".
+api.interceptors.response.use(undefined, (error) => {
+  const status = error?.response?.status;
+  if (error?.config?.devChat && (!error.response || status === 404 || status === 403)) {
+    error.response = {
+      ...(error.response || {}),
+      status: 503,
+      data: { message: DEV_CHAT_OFF_MESSAGE, code: "DEV_CHAT_OFF" },
+    };
+  }
+  return Promise.reject(error);
 });
 
 export default api;
