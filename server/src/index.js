@@ -10,6 +10,7 @@ import authRoutes from "./routes/auth.routes.js";
 import transactionRoutes from "./routes/transaction.routes.js";
 import budgetRoutes from "./routes/budget.routes.js";
 import insightsRoutes from "./routes/insights.routes.js";
+import { CORS_METHODS } from "./lib/corsMethods.js";
 import nicknameRoutes from "./routes/nickname.routes.js";
 import profileRoutes from "./routes/profile.routes.js";
 import userRoutes from "./routes/user.routes.js";
@@ -58,7 +59,7 @@ const corsOptions = {
 
     return callback(new Error("CORS not allowed"));
   },
-  methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+  methods: CORS_METHODS,
   allowedHeaders: ["Content-Type", "Authorization"],
   credentials: true,
 };
