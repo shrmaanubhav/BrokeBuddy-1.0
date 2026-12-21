@@ -148,6 +148,19 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
+**BUD evaluation** (`python/evals/`)
+```bash
+scripts/run-evals.sh --truth          # check the answer key against the real tools; no Groq calls
+scripts/run-evals.sh                  # ask the agent all 40 questions (uses the Groq key in python/.env)
+scripts/run-evals.sh --only payees    # one group, or comma-separated case ids
+scripts/run-evals.sh --out results.json
+```
+40 questions about made-up data (`python/evals/fixture.json`), with "today" fixed at 2026-12-19. The groups are totals, payees, categories, rankings, trends, listing and behaviour (greetings, refusing changes, prompt injection, another user's data).
+- **Grading:** each answer must contain the right figures (worked out independently in `oracle.py`) and use a sensible tool. It must never show another user's figures or claim a change.
+- **What it needs:** Docker (for a throwaway PostgreSQL), Node and Python. Set `PYTHON` to choose the interpreter.
+- **Run time:** a full run paces itself to Groq's free plan and takes about 40 minutes.
+- **Not run automatically:** pytest and CI never run it. Unit tests cover the grading and answer key (`tests/unit/test_evals.py`).
+
 Python unit tests live in `python/tests/unit/`. Other scripts directly in `python/tests/` call the live Gmail API with real credentials, stay out of git, and are not collected by `pytest`. Test files are excluded from both Docker images.
 
 ## Gmail Parser Smoke Test

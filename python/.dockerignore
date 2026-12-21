@@ -18,3 +18,4 @@ Dockerfile
 tests
 pytest.ini
 requirements-dev.txt
+evals
