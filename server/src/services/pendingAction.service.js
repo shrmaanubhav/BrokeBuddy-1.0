@@ -198,6 +198,14 @@ export const createPendingActionService = ({
       return { ...latest, conversationId };
     },
 
+    /** The change still waiting for Confirm in the user's conversation, or null. */
+    pendingFor(userId, conversationId) {
+      return db.pendingAction.findFirst({
+        where: { userId, conversationId, status: "PENDING", expiresAt: { gt: now() } },
+        orderBy: { createdAt: "desc" },
+      });
+    },
+
     /** Carry out the user's own pending action, once. */
     async confirm(userId, actionId) {
       // Claim it atomically: of two simultaneous confirms, only one wins.

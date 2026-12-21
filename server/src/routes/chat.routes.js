@@ -14,4 +14,9 @@ router.post("/", protectRoute, chatRateLimit, chatController.chat);
 router.post("/actions/:id/confirm", protectRoute, chatController.confirmAction);
 router.post("/actions/:id/cancel", protectRoute, chatController.cancelAction);
 
+// The user's own conversations, for the sidebar and reloads.
+router.get("/conversations", protectRoute, chatController.listConversations);
+router.get("/conversations/:id", protectRoute, chatController.getConversation);
+router.delete("/conversations/:id", protectRoute, chatController.deleteConversation);
+
 export default router;

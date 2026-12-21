@@ -13,6 +13,8 @@ export const HISTORY_MESSAGE_CHARS = 1500;
 export const MAX_TOOL_CALLS_STORED = 10;
 export const MAX_TOOL_CALLS_JSON = 4000;
 const TITLE_LENGTH = 80;
+export const LIST_LIMIT = 30;
+export const TRANSCRIPT_MESSAGES = 200;
 
 export class ConversationNotFoundError extends Error {
   constructor() {
@@ -68,6 +70,52 @@ export const createConversationService = ({ db = prisma } = {}) => ({
       ...(message.toolCalls ? { toolCalls: message.toolCalls } : {}),
       ...(message.fromApp ? { fromApp: true } : {}),
     }));
+  },
+
+  /** The user's conversations, most recent first, for the chat sidebar. */
+  list(userId, { limit = LIST_LIMIT } = {}) {
+    return db.conversation.findMany({
+      where: { userId },
+      orderBy: { updatedAt: "desc" },
+      take: limit,
+      select: { id: true, title: true, updatedAt: true },
+    });
+  },
+
+  /**
+   * The user's conversation to show again: title and its last messages,
+   * oldest first, untrimmed. Throws ConversationNotFoundError otherwise.
+   */
+  async transcript(userId, conversationId) {
+    const conversation = await db.conversation.findFirst({
+      where: { id: conversationId, userId },
+      select: { id: true, title: true, updatedAt: true },
+    });
+    if (!conversation) throw new ConversationNotFoundError();
+
+    const messages = await db.message.findMany({
+      where: { conversationId: conversation.id },
+      orderBy: { createdAt: "desc" },
+      take: TRANSCRIPT_MESSAGES,
+      select: { id: true, role: true, content: true, fromApp: true, createdAt: true },
+    });
+
+    return {
+      ...conversation,
+      messages: messages.reverse().map((m) => ({
+        id: m.id,
+        role: m.role === "USER" ? "user" : "assistant",
+        content: m.content,
+        fromApp: m.fromApp,
+        createdAt: m.createdAt,
+      })),
+    };
+  },
+
+  /** Delete the user's conversation, its messages and pending changes. */
+  async remove(userId, conversationId) {
+    const { count } = await db.conversation.deleteMany({ where: { id: conversationId, userId } });
+    if (count === 0) throw new ConversationNotFoundError();
   },
 
   /**

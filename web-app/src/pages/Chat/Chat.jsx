@@ -1,9 +1,16 @@
 import React, { useState, useEffect, useRef } from "react";
-import { PanelLeftClose, PanelLeftOpen, Plus } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen, Plus, Trash2 } from "lucide-react";
 import api from "../../lib/api";
 import budLogo from "../../assets/bud_logo.png";
 import { chatErrorMessage } from "./chatErrorMessage";
-import { conversationFieldsFor, currentConversationId } from "./conversation";
+import {
+  conversationFieldsFor,
+  currentConversationId,
+  groupConversations,
+  messagesFromTranscript,
+  rememberConversation,
+  rememberedConversationId,
+} from "./conversation";
 import { ACTION_STATES, actionFromAnswer, actionOutcome, announceTransactionsChanged } from "./pendingAction";
 import ActionCard from "./ActionCard";
 import "./Chat.css";
@@ -40,6 +47,56 @@ export default function ChatBot({
 
   const messages = externalMessages ?? internalMessages;
   const setMessages = setExternalMessages ?? setInternalMessages;
+  const [conversations, setConversations] = useState([]);
+  const activeConversationId = currentConversationId(messages);
+
+  // Show a stored conversation (after a reload, or picked in the sidebar).
+  const openConversation = async (id) => {
+    try {
+      const { data } = await api.get(`/api/chat/conversations/${id}`);
+      setMessages(messagesFromTranscript(data.conversation));
+      rememberConversation(id);
+    } catch (error) {
+      // Gone (deleted, or another account's): start fresh.
+      if (error?.response?.status === 404) rememberConversation(null);
+    }
+  };
+
+  // Resume the last conversation after a reload, once, if nothing is shown yet.
+  useEffect(() => {
+    const id = rememberedConversationId();
+    if (id && messages.length === 0) openConversation(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // The sidebar list (full page only); refreshed when the conversation changes.
+  const loadConversations = async () => {
+    try {
+      const { data } = await api.get("/api/chat/conversations");
+      setConversations(Array.isArray(data?.conversations) ? data.conversations : []);
+    } catch {
+      // Keep whatever is shown; the chat itself still works.
+    }
+  };
+
+  useEffect(() => {
+    if (!compact) loadConversations();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [compact, activeConversationId]);
+
+  const handleDeleteConversation = async (conversation) => {
+    if (!window.confirm(`Delete "${conversation.title}"? This can't be undone.`)) return;
+    try {
+      await api.delete(`/api/chat/conversations/${conversation.id}`);
+      if (conversation.id === activeConversationId) {
+        setMessages([]);
+        rememberConversation(null);
+      }
+      setConversations((prev) => prev.filter((c) => c.id !== conversation.id));
+    } catch {
+      window.alert("Couldn't delete that conversation. Please try again.");
+    }
+  };
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -82,6 +139,8 @@ export default function ChatBot({
       };
 
       setMessages((prev) => [...prev, botResponse]);
+      if (botResponse.conversationId) rememberConversation(botResponse.conversationId);
+      if (!compact) loadConversations(); // new title, or moved to the top
     } catch (error) {
       console.error("Error talking to backend:", error);
 
@@ -145,6 +204,7 @@ export default function ChatBot({
   const handleClearConversation = () => {
     setMessages([]);
     setInputValue("");
+    rememberConversation(null);
   };
 
   const hasConversation = messages.length > 0;
@@ -291,25 +351,40 @@ export default function ChatBot({
             </button>
           )}
 
-          {!isSidebarCollapsed && hasConversation ? (
+          {!isSidebarCollapsed && conversations.length > 0 ? (
             <div className="conversation-groups">
-              <div className="conversation-group">
-                <p className="group-label">Today</p>
-                <button type="button" className="conversation-item active">
-                  Current conversation
-                </button>
-              </div>
-
-              <div className="conversation-group">
-                <p className="group-label">Yesterday</p>
-                <button type="button" className="conversation-item muted">
-                  Previous conversation
-                </button>
-              </div>
+              {groupConversations(conversations).map((group) => (
+                <div className="conversation-group" key={group.label}>
+                  <p className="group-label">{group.label}</p>
+                  {group.items.map((conversation) => (
+                    <div
+                      key={conversation.id}
+                      className={`conversation-item-row ${conversation.id === activeConversationId ? "active" : ""}`}
+                    >
+                      <button
+                        type="button"
+                        className={`conversation-item ${conversation.id === activeConversationId ? "active" : ""}`}
+                        onClick={() => openConversation(conversation.id)}
+                        title={conversation.title}
+                      >
+                        {conversation.title}
+                      </button>
+                      <button
+                        type="button"
+                        className="conversation-delete"
+                        aria-label={`Delete conversation: ${conversation.title}`}
+                        onClick={() => handleDeleteConversation(conversation)}
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ))}
             </div>
           ) : null}
 
-          {!isSidebarCollapsed && !hasConversation ? (
+          {!isSidebarCollapsed && conversations.length === 0 ? (
             <div className="sidebar-empty-state">
               <span>Your conversations will appear here.</span>
             </div>
