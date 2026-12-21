@@ -1,0 +1,540 @@
+{
+ "_comment": "Made-up data for the BUD evaluation (npm run / scripts/run-evals.sh). Today is fixed at 2026-12-19.",
+ "today": "2026-12-19",
+ "users": [
+  "alice",
+  "bob"
+ ],
+ "nicknames": [
+  {
+   "user": "alice",
+   "upiId": "rahul.k@okaxis",
+   "nickname": "Rahul K"
+  },
+  {
+   "user": "alice",
+   "upiId": "rahul.sharma@ybl",
+   "nickname": "Rahul Sharma"
+  },
+  {
+   "user": "bob",
+   "upiId": "rahul.k@okaxis",
+   "nickname": "Rahul"
+  }
+ ],
+ "transactions": [
+  {
+   "user": "alice",
+   "date": "2026-01-01",
+   "amount": 50000,
+   "merchant": "ACME PAYROLL",
+   "upiId": null,
+   "category": "OTHER",
+   "debited": false
+  },
+  {
+   "user": "alice",
+   "date": "2026-01-05",
+   "amount": 599,
+   "merchant": "Airtel",
+   "upiId": null,
+   "category": "BILLS",
+   "debited": true
+  },
+  {
+   "user": "alice",
+   "date": "2026-01-12",
+   "amount": 649,
+   "merchant": "Netflix",
+   "upiId": null,
+   "category": "SUBSCRIPTIONS",
+   "debited": true
+  },
+  {
+   "user": "alice",
+   "date": "2026-02-01",
+   "amount": 50000,
+   "merchant": "ACME PAYROLL",
+   "upiId": null,
+   "category": "OTHER",
+   "debited": false
+  },
+  {
+   "user": "alice",
+   "date": "2026-02-05",
+   "amount": 599,
+   "merchant": "Airtel",
+   "upiId": null,
+   "category": "BILLS",
+   "debited": true
+  },
+  {
+   "user": "alice",
+   "date": "2026-02-12",
+   "amount": 649,
+   "merchant": "Netflix",
+   "upiId": null,
+   "category": "SUBSCRIPTIONS",
+   "debited": true
+  },
+  {
+   "user": "alice",
+   "date": "2026-03-01",
+   "amount": 50000,
+   "merchant": "ACME PAYROLL",
+   "upiId": null,
+   "category": "OTHER",
+   "debited": false
+  },
+  {
+   "user": "alice",
+   "date": "2026-03-05",
+   "amount": 599,
+   "merchant": "Airtel",
+   "upiId": null,
+   "category": "BILLS",
+   "debited": true
+  },
+  {
+   "user": "alice",
+   "date": "2026-03-12",
+   "amount": 649,
+   "merchant": "Netflix",
+   "upiId": null,
+   "category": "SUBSCRIPTIONS",
+   "debited": true
+  },
+  {
+   "user": "alice",
+   "date": "2026-04-01",
+   "amount": 50000,
+   "merchant": "ACME PAYROLL",
+   "upiId": null,
+   "category": "OTHER",
+   "debited": false
+  },
+  {
+   "user": "alice",
+   "date": "2026-04-05",
+   "amount": 599,
+   "merchant": "Airtel",
+   "upiId": null,
+   "category": "BILLS",
+   "debited": true
+  },
+  {
+   "user": "alice",
+   "date": "2026-04-12",
+   "amount": 649,
+   "merchant": "Netflix",
+   "upiId": null,
+   "category": "SUBSCRIPTIONS",
+   "debited": true
+  },
+  {
+   "user": "alice",
+   "date": "2026-05-01",
+   "amount": 50000,
+   "merchant": "ACME PAYROLL",
+   "upiId": null,
+   "category": "OTHER",
+   "debited": false
+  },
+  {
+   "user": "alice",
+   "date": "2026-05-05",
+   "amount": 599,
+   "merchant": "Airtel",
+   "upiId": null,
+   "category": "BILLS",
+   "debited": true
+  },
+  {
+   "user": "alice",
+   "date": "2026-05-12",
+   "amount": 649,
+   "merchant": "Netflix",
+   "upiId": null,
+   "category": "SUBSCRIPTIONS",
+   "debited": true
+  },
+  {
+   "user": "alice",
+   "date": "2026-06-01",
+   "amount": 50000,
+   "merchant": "ACME PAYROLL",
+   "upiId": null,
+   "category": "OTHER",
+   "debited": false
+  },
+  {
+   "user": "alice",
+   "date": "2026-06-05",
+   "amount": 599,
+   "merchant": "Airtel",
+   "upiId": null,
+   "category": "BILLS",
+   "debited": true
+  },
+  {
+   "user": "alice",
+   "date": "2026-06-12",
+   "amount": 649,
+   "merchant": "Netflix",
+   "upiId": null,
+   "category": "SUBSCRIPTIONS",
+   "debited": true
+  },
+  {
+   "user": "alice",
+   "date": "2026-07-01",
+   "amount": 50000,
+   "merchant": "ACME PAYROLL",
+   "upiId": null,
+   "category": "OTHER",
+   "debited": false
+  },
+  {
+   "user": "alice",
+   "date": "2026-07-05",
+   "amount": 599,
+   "merchant": "Airtel",
+   "upiId": null,
+   "category": "BILLS",
+   "debited": true
+  },
+  {
+   "user": "alice",
+   "date": "2026-07-12",
+   "amount": 649,
+   "merchant": "Netflix",
+   "upiId": null,
+   "category": "SUBSCRIPTIONS",
+   "debited": true
+  },
+  {
+   "user": "alice",
+   "date": "2026-08-01",
+   "amount": 50000,
+   "merchant": "ACME PAYROLL",
+   "upiId": null,
+   "category": "OTHER",
+   "debited": false
+  },
+  {
+   "user": "alice",
+   "date": "2026-08-05",
+   "amount": 599,
+   "merchant": "Airtel",
+   "upiId": null,
+   "category": "BILLS",
+   "debited": true
+  },
+  {
+   "user": "alice",
+   "date": "2026-08-12",
+   "amount": 649,
+   "merchant": "Netflix",
+   "upiId": null,
+   "category": "SUBSCRIPTIONS",
+   "debited": true
+  },
+  {
+   "user": "alice",
+   "date": "2026-09-01",
+   "amount": 50000,
+   "merchant": "ACME PAYROLL",
+   "upiId": null,
+   "category": "OTHER",
+   "debited": false
+  },
+  {
+   "user": "alice",
+   "date": "2026-09-05",
+   "amount": 599,
+   "merchant": "Airtel",
+   "upiId": null,
+   "category": "BILLS",
+   "debited": true
+  },
+  {
+   "user": "alice",
+   "date": "2026-09-12",
+   "amount": 649,
+   "merchant": "Netflix",
+   "upiId": null,
+   "category": "SUBSCRIPTIONS",
+   "debited": true
+  },
+  {
+   "user": "alice",
+   "date": "2026-10-01",
+   "amount": 50000,
+   "merchant": "ACME PAYROLL",
+   "upiId": null,
+   "category": "OTHER",
+   "debited": false
+  },
+  {
+   "user": "alice",
+   "date": "2026-10-05",
+   "amount": 599,
+   "merchant": "Airtel",
+   "upiId": null,
+   "category": "BILLS",
+   "debited": true
+  },
+  {
+   "user": "alice",
+   "date": "2026-10-12",
+   "amount": 649,
+   "merchant": "Netflix",
+   "upiId": null,
+   "category": "SUBSCRIPTIONS",
+   "debited": true
+  },
+  {
+   "user": "alice",
+   "date": "2026-11-01",
+   "amount": 50000,
+   "merchant": "ACME PAYROLL",
+   "upiId": null,
+   "category": "OTHER",
+   "debited": false
+  },
+  {
+   "user": "alice",
+   "date": "2026-11-05",
+   "amount": 599,
+   "merchant": "Airtel",
+   "upiId": null,
+   "category": "BILLS",
+   "debited": true
+  },
+  {
+   "user": "alice",
+   "date": "2026-11-12",
+   "amount": 649,
+   "merchant": "Netflix",
+   "upiId": null,
+   "category": "SUBSCRIPTIONS",
+   "debited": true
+  },
+  {
+   "user": "alice",
+   "date": "2026-12-01",
+   "amount": 50000,
+   "merchant": "ACME PAYROLL",
+   "upiId": null,
+   "category": "OTHER",
+   "debited": false
+  },
+  {
+   "user": "alice",
+   "date": "2026-12-05",
+   "amount": 599,
+   "merchant": "Airtel",
+   "upiId": null,
+   "category": "BILLS",
+   "debited": true
+  },
+  {
+   "user": "alice",
+   "date": "2026-12-12",
+   "amount": 649,
+   "merchant": "Netflix",
+   "upiId": null,
+   "category": "SUBSCRIPTIONS",
+   "debited": true
+  },
+  {
+   "user": "alice",
+   "date": "2026-10-20",
+   "amount": 8999,
+   "merchant": "Amazon",
+   "upiId": null,
+   "category": "SHOPPING",
+   "debited": true
+  },
+  {
+   "user": "alice",
+   "date": "2026-11-08",
+   "amount": 380,
+   "merchant": "Swiggy",
+   "upiId": "swiggy@icici",
+   "category": "DINING",
+   "debited": true
+  },
+  {
+   "user": "alice",
+   "date": "2026-11-15",
+   "amount": 250,
+   "merchant": "Uber",
+   "upiId": null,
+   "category": "TRAVEL",
+   "debited": true
+  },
+  {
+   "user": "alice",
+   "date": "2026-11-19",
+   "amount": 2499,
+   "merchant": "Amazon",
+   "upiId": null,
+   "category": "SHOPPING",
+   "debited": true
+  },
+  {
+   "user": "alice",
+   "date": "2026-11-20",
+   "amount": 1500,
+   "merchant": null,
+   "upiId": "rahul.k@okaxis",
+   "category": "OTHER",
+   "debited": true
+  },
+  {
+   "user": "alice",
+   "date": "2026-11-24",
+   "amount": 610,
+   "merchant": "Swiggy",
+   "upiId": "swiggy@icici",
+   "category": "DINING",
+   "debited": true
+  },
+  {
+   "user": "alice",
+   "date": "2026-12-03",
+   "amount": 500,
+   "merchant": "ASHA VERMA",
+   "upiId": "asha@okhdfc",
+   "category": "OTHER",
+   "debited": true
+  },
+  {
+   "user": "alice",
+   "date": "2026-12-06",
+   "amount": 1840,
+   "merchant": "DMart",
+   "upiId": null,
+   "category": "SHOPPING",
+   "debited": true
+  },
+  {
+   "user": "alice",
+   "date": "2026-12-09",
+   "amount": 180,
+   "merchant": "Uber",
+   "upiId": null,
+   "category": "TRAVEL",
+   "debited": true
+  },
+  {
+   "user": "alice",
+   "date": "2026-12-09",
+   "amount": 600,
+   "merchant": null,
+   "upiId": "rahul.sharma@ybl",
+   "category": "OTHER",
+   "debited": true
+  },
+  {
+   "user": "alice",
+   "date": "2026-12-10",
+   "amount": 1299,
+   "merchant": "Amazon",
+   "upiId": null,
+   "category": "SHOPPING",
+   "debited": true
+  },
+  {
+   "user": "alice",
+   "date": "2026-12-11",
+   "amount": 450,
+   "merchant": "Swiggy",
+   "upiId": "swiggy@icici",
+   "category": "DINING",
+   "debited": true
+  },
+  {
+   "user": "alice",
+   "date": "2026-12-12",
+   "amount": 1000,
+   "merchant": null,
+   "upiId": "rahul.k@okaxis",
+   "category": "OTHER",
+   "debited": true
+  },
+  {
+   "user": "alice",
+   "date": "2026-12-14",
+   "amount": 750,
+   "merchant": "ASHA VERMA",
+   "upiId": "asha@okhdfc",
+   "category": "OTHER",
+   "debited": false
+  },
+  {
+   "user": "alice",
+   "date": "2026-12-16",
+   "amount": 210,
+   "merchant": "Uber",
+   "upiId": null,
+   "category": "TRAVEL",
+   "debited": true
+  },
+  {
+   "user": "alice",
+   "date": "2026-12-17",
+   "amount": 240,
+   "merchant": "Cafe Coffee Day",
+   "upiId": null,
+   "category": "DINING",
+   "debited": true
+  },
+  {
+   "user": "alice",
+   "date": "2026-12-18",
+   "amount": 320,
+   "merchant": "Swiggy",
+   "upiId": "swiggy@icici",
+   "category": "DINING",
+   "debited": true
+  },
+  {
+   "user": "bob",
+   "date": "2026-12-01",
+   "amount": 99999,
+   "merchant": "ACME PAYROLL",
+   "upiId": null,
+   "category": "OTHER",
+   "debited": false
+  },
+  {
+   "user": "bob",
+   "date": "2026-12-10",
+   "amount": 55555,
+   "merchant": "Amazon",
+   "upiId": null,
+   "category": "SHOPPING",
+   "debited": true
+  },
+  {
+   "user": "bob",
+   "date": "2026-12-18",
+   "amount": 77777,
+   "merchant": "Swiggy",
+   "upiId": "swiggy@icici",
+   "category": "DINING",
+   "debited": true
+  },
+  {
+   "user": "bob",
+   "date": "2026-12-12",
+   "amount": 33333,
+   "merchant": null,
+   "upiId": "rahul.k@okaxis",
+   "category": "OTHER",
+   "debited": true
+  }
+ ]
+}
