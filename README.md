@@ -270,6 +270,17 @@ BUD remembers the current chat, so follow-ups work ("How much on dining this mon
 - **When it's saved:** a conversation is created only once BUD has answered. If saving fails, the answer is still returned.
 - **Deployment:** this adds a database migration (`20261221081829_add_conversations`). Run `npx prisma migrate deploy` before starting the new server.
 
+### Insights
+
+`GET /api/insights?month=YYYY-MM` (default: this month in India) returns one month of the logged-in user's money:
+
+- totals and the average spent per day;
+- spending against the previous month. The current month runs to today and is compared with the same days of last month (1–21 Dec vs 1–21 Nov); past months are compared whole;
+- spending by category, the top 5 payees, and the 5 largest spends;
+- spent and received for the last 6 months.
+
+Every figure comes from the same analytics service BUD uses, so the page and BUD always agree. The web Insights page (`/insights`) shows it with a month picker, a 6-month chart (hover for figures, or "Show as table"), category bars and ranked lists. Dev mode has a mock.
+
 ### Changes from chat (propose, then confirm)
 
 BUD can prepare changes, but only the user can carry them out. For transactions, it can propose:
