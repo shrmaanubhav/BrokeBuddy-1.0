@@ -1,7 +1,7 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 
-import { createChatService } from "../src/services/chat.service.js";
+import { ENGINES, createChatService } from "../src/services/chat.service.js";
 
 const ROWS = [
   {
@@ -54,6 +54,8 @@ const makeService = ({ rows = ROWS, nicknames = { "rahul.k@okaxis": "Rahul" } } 
   const seen = { transactionsFor: null, nicknamesFor: null, payload: null, options: null };
 
   const service = createChatService({
+    // These tests cover the previous pipeline (BUD_ENGINE=legacy).
+    engine: ENGINES.LEGACY,
     conversations: fakeConversations(),
     transactions: {
       getTransactions: async (userId) => {

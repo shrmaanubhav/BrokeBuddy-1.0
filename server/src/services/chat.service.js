@@ -35,12 +35,13 @@ export const toLegacyHistory = (history) => {
 export const ENGINES = Object.freeze({ LEGACY: "legacy", AGENT: "agent" });
 
 /**
- * BUD_ENGINE picks how BUD answers: "legacy" (default) sends the user's
- * transactions to the current pipeline; "agent" sends only a tool context,
- * and the agent reads data through the internal tool API.
+ * BUD_ENGINE picks how BUD answers: "agent" (default) sends only a tool
+ * context, and the agent reads data through the internal tool API; "legacy"
+ * sends the user's transactions to the previous pipeline. Legacy stays as a
+ * fallback (e.g. on Groq's free plan) until it's removed in a later change.
  */
 export const chatEngine = (value = process.env.BUD_ENGINE) =>
-  value?.trim().toLowerCase() === ENGINES.AGENT ? ENGINES.AGENT : ENGINES.LEGACY;
+  value?.trim().toLowerCase() === ENGINES.LEGACY ? ENGINES.LEGACY : ENGINES.AGENT;
 
 export const createChatService = ({
   transactions = transactionService,
