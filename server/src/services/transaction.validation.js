@@ -60,7 +60,7 @@ export const parseIsoDate = (value) => {
 };
 
 /** Number or numeric string -> positive amount with at most 2 decimals, or null. */
-const parseAmount = (value) => {
+export const parseAmount = (value) => {
   let amount;
 
   if (typeof value === "number") {

@@ -1,6 +1,7 @@
 import prisma from "../lib/prisma.js";
 import * as transactionService from "./transaction.service.js";
 import { conversationService } from "./conversation.service.js";
+import { budgetService, describeBudget } from "./budget.service.js";
 
 /*
  * Changes BUD proposes, and their confirmation by the user.
@@ -19,6 +20,8 @@ export const KINDS = Object.freeze({
   CREATE_TRANSACTION: "CREATE_TRANSACTION",
   UPDATE_TRANSACTION: "UPDATE_TRANSACTION",
   DELETE_TRANSACTION: "DELETE_TRANSACTION",
+  UPSERT_BUDGET: "UPSERT_BUDGET",
+  DELETE_BUDGET: "DELETE_BUDGET",
 });
 
 /** Why confirm() or cancel() refused, as a code the web app can show. */
@@ -36,7 +39,7 @@ const ACTION_MESSAGES = {
   ACTION_ALREADY_CONFIRMED: "That change was already made.",
   ACTION_CANCELLED: "That change was cancelled. Ask BUD again if you still want it.",
   ACTION_FAILED: "That change couldn't be made.",
-  ACTION_STALE: "That transaction changed (or was deleted) after BUD's preview, so nothing was changed. Ask BUD again.",
+  ACTION_STALE: "That changed (or was deleted) after BUD's preview, so nothing was changed. Ask BUD again.",
 };
 
 const inr = (amount) =>
@@ -67,6 +70,7 @@ export const createPendingActionService = ({
   db = prisma,
   transactions = transactionService,
   conversations = conversationService,
+  budgets = budgetService,
   now = () => new Date(),
 } = {}) => {
   const execute = {
@@ -86,6 +90,23 @@ export const createPendingActionService = ({
       }
       const changed = Object.keys(payload.fields).join(" and ");
       return { message: `Updated the ${changed} of ${rows.length} transactions.` };
+    },
+
+    async [KINDS.UPSERT_BUDGET](userId, payload) {
+      const budget = await budgets.set(userId, payload);
+      return { message: `Saved: ${describeBudget(budget)} of ${inr(budget.amount)}.` };
+    },
+
+    async [KINDS.DELETE_BUDGET](userId, payload, snapshot) {
+      try {
+        await budgets.remove(userId, snapshot.id, { expectedUpdatedAt: snapshot.updatedAt });
+      } catch (error) {
+        if (error?.message === "BUDGET_CHANGED" || error?.message === "BUDGET_NOT_FOUND") {
+          throw new ActionError("ACTION_STALE", ACTION_MESSAGES.ACTION_STALE);
+        }
+        throw error;
+      }
+      return { message: `Deleted the ${snapshot.description}.` };
     },
 
     async [KINDS.DELETE_TRANSACTION](userId, payload, snapshot) {
