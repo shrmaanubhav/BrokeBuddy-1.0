@@ -22,6 +22,7 @@ const makeService = (engine) => {
   const service = createChatService({
     engine,
     conversations: fakeConversations(),
+    actions: { attachToConversation: async () => null },
     transactions: {
       getTransactions: async () => {
         seen.dataLoaded = true;
@@ -62,7 +63,7 @@ describe("BUD_ENGINE", () => {
 
     const reply = await service.chat("user-1", "how much?", null, { requestId: "rid-1" });
 
-    assert.deepEqual(reply, { response: "legacy", conversationId: "conv-new" });
+    assert.deepEqual(reply, { response: "legacy", conversationId: "conv-new", pendingAction: null });
     assert.equal(seen.agent, null);
     assert.ok(Array.isArray(seen.legacy.payload.transactions));
   });
@@ -72,7 +73,7 @@ describe("BUD_ENGINE", () => {
 
     const reply = await service.chat("user-1", "how much?", { page: "dashboard" }, { requestId: "rid-2" });
 
-    assert.deepEqual(reply, { response: "agent", conversationId: "conv-new" });
+    assert.deepEqual(reply, { response: "agent", conversationId: "conv-new", pendingAction: null });
     assert.equal(seen.legacy, null);
     assert.equal(seen.dataLoaded, false);
 
@@ -82,7 +83,8 @@ describe("BUD_ENGINE", () => {
     assert.equal(payload.query, "how much?");
     assert.deepEqual(payload.context, { page: "dashboard" });
     assert.deepEqual(options, { requestId: "rid-2" });
-    assert.deepEqual(verifyToolContext(payload.toolContext), { userId: "user-1", requestId: "rid-2", scopes: ["read"] });
+    // It may read and propose changes, never carry one out.
+    assert.deepEqual(verifyToolContext(payload.toolContext), { userId: "user-1", requestId: "rid-2", scopes: ["read", "propose"] });
   });
 
   test("agent: each request gets its own context, for its own user", async () => {

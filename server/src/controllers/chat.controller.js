@@ -3,6 +3,7 @@ import { randomUUID } from "crypto";
 import * as chatService from "../services/chat.service.js";
 import { AssistantError } from "../services/parser.service.js";
 import { ConversationNotFoundError } from "../services/conversation.service.js";
+import { ActionError, pendingActionService } from "../services/pendingAction.service.js";
 
 // How each assistant failure is reported to the client.
 const ASSISTANT_FAILURES = {
@@ -118,3 +119,36 @@ export const createChatHandler = (chatServiceApi = chatService) => async (req, r
 };
 
 export const chat = createChatHandler();
+
+const ACTION_STATUS = {
+  ACTION_NOT_FOUND: 404,
+  ACTION_EXPIRED: 410,
+  ACTION_ALREADY_CONFIRMED: 409,
+  ACTION_CANCELLED: 409,
+  ACTION_FAILED: 422,
+};
+const ACTION_ID = /^[a-z0-9]{20,40}$/;
+
+/** POST /api/chat/actions/:id/confirm and /cancel, for the logged-in user. */
+export const createActionHandlers = (actions = pendingActionService) => {
+  const handle = (method) => async (req, res) => {
+    const { id } = req.params;
+    if (!ACTION_ID.test(id ?? "")) {
+      return res.status(404).json({ message: "That change wasn't found.", code: "ACTION_NOT_FOUND" });
+    }
+
+    try {
+      return res.json(await actions[method](req.user.id, id));
+    } catch (error) {
+      if (error instanceof ActionError) {
+        if (error.cause) console.error(`Action ${method} failed [${id}]:`, error.cause?.message ?? error.cause);
+        return res.status(ACTION_STATUS[error.code] ?? 422).json({ message: error.message, code: error.code });
+      }
+      console.error(`Action ${method} error [${id}]:`, error);
+      return res.status(500).json({ message: "Something went wrong. Nothing was changed.", code: "ACTION_ERROR" });
+    }
+  };
+  return { confirm: handle("confirm"), cancel: handle("cancel") };
+};
+
+export const { confirm: confirmAction, cancel: cancelAction } = createActionHandlers();

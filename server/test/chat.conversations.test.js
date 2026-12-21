@@ -38,6 +38,7 @@ const makeService = ({ engine = ENGINES.AGENT, reply = { response: "₹990 in No
         return conversationId ?? "conv-new";
       },
     },
+    actions: { attachToConversation: async () => null },
     log: { error: (...args) => seen.logged.push(args.join(" ")) },
   });
   return { service, seen };
@@ -51,7 +52,7 @@ describe("conversations in the chat service", () => {
 
     assert.deepEqual(seen.historyFor, { userId: "user-1", conversationId: "conv-1" });
     assert.deepEqual(seen.sent.history, HISTORY);
-    assert.deepEqual(result, { response: "₹990 in November.", conversationId: "conv-1" });
+    assert.deepEqual(result, { response: "₹990 in November.", conversationId: "conv-1", pendingAction: null });
   });
 
   test("a first question has no history and starts a conversation", async () => {
@@ -72,7 +73,7 @@ describe("conversations in the chat service", () => {
     const result = await service.chat("user-1", "and in November?", null, { conversationId: "conv-1" });
 
     assert.deepEqual(seen.turns, [{ userId: "user-1", conversationId: "conv-1", query: "and in November?", response: "₹990", toolCalls }]);
-    assert.deepEqual(Object.keys(result).sort(), ["conversationId", "response"]);
+    assert.deepEqual(Object.keys(result).sort(), ["conversationId", "pendingAction", "response"]);
   });
 
   test("another user's conversation: nothing is asked or stored", async () => {
@@ -88,7 +89,7 @@ describe("conversations in the chat service", () => {
 
     const result = await service.chat("user-1", "q", null, { requestId: "rid-5", conversationId: "conv-1" });
 
-    assert.deepEqual(result, { response: "₹990 in November.", conversationId: "conv-1" });
+    assert.deepEqual(result, { response: "₹990 in November.", conversationId: "conv-1", pendingAction: null });
     assert.match(seen.logged[0], /rid-5/);
   });
 

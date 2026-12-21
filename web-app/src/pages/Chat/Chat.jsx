@@ -4,6 +4,8 @@ import api from "../../lib/api";
 import budLogo from "../../assets/bud_logo.png";
 import { chatErrorMessage } from "./chatErrorMessage";
 import { conversationFieldsFor, currentConversationId } from "./conversation";
+import { ACTION_STATES, TRANSACTIONS_CHANGED_EVENT, actionFromAnswer, actionOutcome } from "./pendingAction";
+import ActionCard from "./ActionCard";
 import "./Chat.css";
 
 // Matches the server limit (MAX_QUERY_LENGTH in chat.controller.js).
@@ -76,6 +78,7 @@ export default function ChatBot({
         text: chatResp,
         sender: "bot",
         ...conversationFieldsFor({ data }),
+        pendingAction: actionFromAnswer(data),
       };
 
       setMessages((prev) => [...prev, botResponse]);
@@ -95,6 +98,41 @@ export default function ChatBot({
       setIsTyping(false);
     }
   };
+
+  const setActionState = (messageId, state) =>
+    setMessages((prev) =>
+      prev.map((m) => (m.id === messageId && m.pendingAction ? { ...m, pendingAction: { ...m.pendingAction, state } } : m))
+    );
+
+  // Confirm or Cancel a change BUD prepared. The server carries it out and
+  // says what happened; that message is added to the chat as is.
+  const resolveAction = async (msg, method) => {
+    if (msg.pendingAction?.state !== ACTION_STATES.PENDING) return;
+    setActionState(msg.id, ACTION_STATES.WORKING);
+
+    let outcome;
+    try {
+      const { data } = await api.post(`/api/chat/actions/${msg.pendingAction.id}/${method}`);
+      outcome = actionOutcome(method, { data });
+    } catch (error) {
+      outcome = actionOutcome(method, { error });
+    }
+
+    setActionState(msg.id, outcome.state);
+    setMessages((prev) => [...prev, { id: Date.now() + 2, text: outcome.note, sender: "bot" }]);
+    if (outcome.changed) {
+      window.dispatchEvent(new CustomEvent(TRANSACTIONS_CHANGED_EVENT));
+    }
+  };
+
+  const renderActionCard = (msg) =>
+    msg.pendingAction ? (
+      <ActionCard
+        action={msg.pendingAction}
+        onConfirm={() => resolveAction(msg, "confirm")}
+        onCancel={() => resolveAction(msg, "cancel")}
+      />
+    ) : null;
 
   const handleInputChange = (e) => setInputValue(e.target.value);
 
@@ -164,6 +202,7 @@ export default function ChatBot({
                 )}
                 <div className={`message-bubble ${msg.sender}`}>
                   <p>{msg.text}</p>
+                  {renderActionCard(msg)}
                 </div>
               </div>
             ))}
@@ -326,6 +365,7 @@ export default function ChatBot({
                     )}
                     <div className={`message-bubble ${msg.sender}`}>
                       <p>{msg.text}</p>
+                      {renderActionCard(msg)}
                     </div>
                   </div>
                 ))}

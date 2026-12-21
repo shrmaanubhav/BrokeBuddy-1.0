@@ -100,6 +100,22 @@ describe("internal tool API over HTTP", () => {
     assert.equal(body.error.code, "UNKNOWN_TOOL");
   });
 
+  test("a read-only context can't propose changes", async () => {
+    const { status, body } = await call("propose_create_transaction", { amount: 250, date: "2026-12-21" });
+
+    assert.equal(status, 403);
+    assert.equal(body.error.code, "TOOL_NOT_ALLOWED");
+  });
+
+  test("no tool can carry out a change: there is none to call", async () => {
+    const res = await fetch(base, { headers: { "X-Internal-Token": INTERNAL } });
+    const names = (await res.json()).tools.map((tool) => tool.name);
+
+    for (const name of names) {
+      assert.ok(!/confirm|execute|apply|delete_|create_transaction$|update_/.test(name) || name.startsWith("propose_"), name);
+    }
+  });
+
   test("a read-only context can't run a write tool", async () => {
     const { status, body } = await call("write_thing", {});
 

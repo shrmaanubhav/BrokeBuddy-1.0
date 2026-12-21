@@ -4,11 +4,13 @@ import express from "express";
 import * as transactionService from "../services/transaction.service.js";
 import * as nicknameService from "../services/nickname.service.js";
 import { analyticsService } from "../services/analytics.service.js";
+import { pendingActionService } from "../services/pendingAction.service.js";
 import { ValidationError } from "../services/transaction.validation.js";
 import { ToolArgumentError, parseToolArgs, toJsonSchema } from "./toolArgs.js";
 import { ToolContextError, verifyToolContext } from "./toolContext.js";
 import { transactionTools } from "./tools/transactions.js";
 import { analyticsTools } from "./tools/analytics.js";
+import { actionTools } from "./tools/actions.js";
 
 /*
  * Internal tool API: how BUD's Python agent runs tools. Served on its own
@@ -21,12 +23,13 @@ import { analyticsTools } from "./tools/analytics.js";
  * Running a tool also needs X-Tool-Context, which names the user.
  */
 
-export const DEFAULT_TOOLS = [...transactionTools, ...analyticsTools];
+export const DEFAULT_TOOLS = [...transactionTools, ...analyticsTools, ...actionTools];
 
 const DEFAULT_SERVICES = {
   transactions: transactionService,
   nicknames: nicknameService,
   analytics: analyticsService,
+  actions: pendingActionService,
 };
 
 const sameSecret = (given, expected) => {

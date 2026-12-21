@@ -9,4 +9,9 @@ const router = express.Router();
 // Login first, so limits are per user.
 router.post("/", protectRoute, chatRateLimit, chatController.chat);
 
+// Carrying out (or cancelling) a change BUD proposed: only the logged-in
+// user can, never the model.
+router.post("/actions/:id/confirm", protectRoute, chatController.confirmAction);
+router.post("/actions/:id/cancel", protectRoute, chatController.cancelAction);
+
 export default router;

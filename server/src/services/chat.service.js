@@ -2,8 +2,9 @@ import * as transactionService from "./transaction.service.js";
 import * as nicknameService from "./nickname.service.js";
 import * as parserService from "./parser.service.js";
 import { buildNicknameLookup, resolveDisplayName } from "./payee.service.js";
-import { mintToolContext } from "../internal/toolContext.js";
+import { SCOPES, mintToolContext } from "../internal/toolContext.js";
 import { conversationService } from "./conversation.service.js";
+import { pendingActionService, toClientAction } from "./pendingAction.service.js";
 
 /**
  * The transaction fields the assistant uses, plus the resolved payee name.
@@ -48,6 +49,7 @@ export const createChatService = ({
   nicknames = nicknameService,
   parser = parserService,
   conversations = conversationService,
+  actions = pendingActionService,
   engine = chatEngine(),
   log = console,
 } = {}) => {
@@ -59,7 +61,8 @@ export const createChatService = ({
           ...(context ? { context } : {}),
           history,
           // Names the logged-in user; Python can only pass it back.
-          toolContext: mintToolContext({ userId, requestId }),
+          // It may read, and propose changes for the user to confirm.
+          toolContext: mintToolContext({ userId, requestId, scopes: [SCOPES.READ, SCOPES.PROPOSE] }),
         },
         { requestId }
       );
@@ -110,7 +113,18 @@ export const createChatService = ({
         log.error?.(`Chat history not saved [${requestId}]:`, error?.message ?? error);
       }
 
-      return { response, conversationId: savedId };
+      // A change the agent proposed in this request, now waiting for the
+      // user's Confirm. Only the agent can propose; legacy never does.
+      let pendingAction = null;
+      if (engine === ENGINES.AGENT && savedId) {
+        try {
+          pendingAction = toClientAction(await actions.attachToConversation(userId, requestId, savedId));
+        } catch (error) {
+          log.error?.(`Pending action not linked [${requestId}]:`, error?.message ?? error);
+        }
+      }
+
+      return { response, conversationId: savedId, pendingAction };
     },
   };
 };

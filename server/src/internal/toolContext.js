@@ -24,6 +24,9 @@ export const TOOL_CONTEXT_TTL_SECONDS = 60;
 
 export const SCOPES = Object.freeze({
   READ: "read",
+  // Prepare a change for the user to confirm. Nothing in the tool API can
+  // carry a change out; only the user's Confirm does.
+  PROPOSE: "propose",
 });
 
 const signingKey = () => {

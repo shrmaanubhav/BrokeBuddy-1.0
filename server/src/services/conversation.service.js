@@ -56,7 +56,7 @@ export const createConversationService = ({ db = prisma } = {}) => ({
       where: { conversationId: conversation.id },
       orderBy: { createdAt: "desc" },
       take: HISTORY_MESSAGES,
-      select: { role: true, content: true, toolCalls: true },
+      select: { role: true, content: true, toolCalls: true, fromApp: true },
     });
 
     return messages.reverse().map((message) => ({
@@ -66,6 +66,7 @@ export const createConversationService = ({ db = prisma } = {}) => ({
           ? `${message.content.slice(0, HISTORY_MESSAGE_CHARS)}…`
           : message.content,
       ...(message.toolCalls ? { toolCalls: message.toolCalls } : {}),
+      ...(message.fromApp ? { fromApp: true } : {}),
     }));
   },
 
@@ -103,6 +104,22 @@ export const createConversationService = ({ db = prisma } = {}) => ({
       await tx.message.createMany({ data: messages.map((data) => ({ conversationId, ...data })) });
     });
     return conversationId;
+  },
+
+  /**
+   * Add one assistant message, e.g. the result of a confirmed change, so the
+   * conversation (and BUD's context) records what actually happened.
+   */
+  async addMessage(userId, conversationId, content) {
+    await db.$transaction(async (tx) => {
+      const { count } = await tx.conversation.updateMany({
+        where: { id: conversationId, userId },
+        data: { updatedAt: new Date() },
+      });
+      if (count === 0) throw new ConversationNotFoundError();
+
+      await tx.message.create({ data: { conversationId, role: "ASSISTANT", content, fromApp: true } });
+    });
   },
 });
 
