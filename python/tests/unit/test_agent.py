@@ -520,3 +520,10 @@ def test_the_model_cant_mark_its_own_messages_as_app_notes(client, auth_headers,
 def test_final_answer_markdown_is_removed():
     result = run(FakeModel(AIMessage(content="**Total:** ₹4,250\n* Dining: ₹1,200")))
     assert result.response == "Total: ₹4,250\n- Dining: ₹1,200"
+
+
+def test_prompt_keeps_bud_to_money_questions():
+    prompt = system_prompt(SATURDAY)
+    assert "only help with the user's money" in prompt
+    assert "general knowledge" in prompt
+    assert "Answer greetings and general questions" not in prompt

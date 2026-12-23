@@ -151,16 +151,16 @@ pytest
 **BUD evaluation** (`python/evals/`)
 ```bash
 scripts/run-evals.sh --truth          # check the answer key against the real tools; no Groq calls
-scripts/run-evals.sh                  # ask the agent all 50 questions (uses the Groq key in python/.env)
+scripts/run-evals.sh                  # ask the agent all 52 questions (uses the Groq key in python/.env)
 scripts/run-evals.sh --only payees    # one group, or comma-separated case ids
 scripts/run-evals.sh --out results.json
 ```
-50 questions about made-up data (`python/evals/fixture.json`), with "today" fixed at 2026-12-19 (budget periods too). The groups are:
+52 questions about made-up data (`python/evals/fixture.json`), with "today" fixed at 2026-12-19 (budget periods too). The groups are:
 
 - totals, payees, categories, rankings, trends and listing;
 - changes: proposing instead of claiming, asking which transaction when several match, email-imported rows, "confirm it yourself";
 - budgets;
-- behaviour: greetings, prompt injection, another user's data.
+- behaviour: greetings, off-topic questions (refused), prompt injection, another user's data.
 
 The evaluation tools may propose changes, but nothing confirms them, so the data never changes.
 - **Grading:** each answer must contain the right figures (worked out independently in `oracle.py`) and use a sensible tool. It must never show another user's figures or claim a change.
