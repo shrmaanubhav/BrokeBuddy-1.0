@@ -11,6 +11,7 @@ import transactionRoutes from "./routes/transaction.routes.js";
 import budgetRoutes from "./routes/budget.routes.js";
 import insightsRoutes from "./routes/insights.routes.js";
 import { CORS_METHODS } from "./lib/corsMethods.js";
+import { applyTrustProxy } from "./lib/trustProxy.js";
 import nicknameRoutes from "./routes/nickname.routes.js";
 import profileRoutes from "./routes/profile.routes.js";
 import userRoutes from "./routes/user.routes.js";
@@ -19,6 +20,9 @@ import { startInternalServer } from "./internal/server.js";
 import { chatEngine } from "./services/chat.service.js";
 
 const app = express();
+
+// Behind nginx in production: needed for req.ip (per-IP login limits).
+applyTrustProxy(app);
 
 app.use(cookieParser());
 app.use(express.json());

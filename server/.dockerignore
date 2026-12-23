@@ -6,6 +6,9 @@ node_modules
 .env
 .env.*
 cloud-env.yaml
+# Local keys (AWS, OAuth). Never in an image.
+private
+*.pem
 .vscode
 .idea
 

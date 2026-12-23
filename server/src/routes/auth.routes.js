@@ -4,12 +4,14 @@ import prisma from "../lib/prisma.js";
 import { googleCallback, logout } from "../controllers/auth.controller.js";
 
 import { protectRoute } from "../middleware/auth.middleware.js";
+import { authRateLimit } from "../middleware/authRateLimit.js";
 
 const router = express.Router();
 /* ---------------- Google OAuth ---------------- */
 
 router.get(
   "/google",
+  authRateLimit,
   passport.authenticate("google", {
     scope: [
       "profile",
@@ -24,6 +26,7 @@ router.get(
 
 router.get(
   "/google/callback",
+  authRateLimit,
   passport.authenticate("google", {
     failureRedirect: `${process.env.FRONTEND_URL}/login`,
     session: false,
