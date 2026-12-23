@@ -29,6 +29,7 @@ model User {
   conversations      Conversation[]
   pendingActions     PendingAction[]
   budgets            Budget[]
+  refreshTokens      RefreshToken[]
 }
 
 model Transaction {
@@ -143,6 +144,26 @@ enum PendingActionKind {
 // Indian dates. category null = all spending. scopeKey is the category or
 // "ALL": it makes "one budget per user, period and scope" a real unique
 // index (PostgreSQL treats NULL categories as distinct).
+// A mobile login. Only a hash of the token is stored. Each refresh replaces
+// the token with a new one in the same family; presenting a replaced token
+// again means it was copied, so the whole family is revoked.
+model RefreshToken {
+  id         String    @id @default(cuid())
+  userId     String
+  familyId   String
+  tokenHash  String    @unique
+  deviceName String?
+  expiresAt  DateTime
+  usedAt     DateTime?
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+}
+
 model Budget {
   id        String           @id @default(cuid())
   userId    String

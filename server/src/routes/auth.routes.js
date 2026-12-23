@@ -4,7 +4,8 @@ import prisma from "../lib/prisma.js";
 import { googleCallback, logout } from "../controllers/auth.controller.js";
 
 import { protectRoute } from "../middleware/auth.middleware.js";
-import { authRateLimit } from "../middleware/authRateLimit.js";
+import { authRateLimit, tokenRateLimit } from "../middleware/authRateLimit.js";
+import { refreshTokens, revokeTokens } from "../controllers/token.controller.js";
 
 const router = express.Router();
 /* ---------------- Google OAuth ---------------- */
@@ -65,5 +66,10 @@ router.get("/checkAuth", protectRoute, async (req, res) => {
 });
 
 router.post("/logout", logout);
+
+/* ---------- Mobile sessions (Bearer tokens) ---------- */
+
+router.post("/token/refresh", tokenRateLimit, refreshTokens);
+router.post("/token/revoke", tokenRateLimit, revokeTokens);
 
 export default router;
