@@ -117,7 +117,7 @@ export const proposeUpdateTransactionTool = {
   description:
     "Prepare a change to one of the user's transactions for them to confirm; nothing changes until they press Confirm. " +
     "Find the transaction first (search_transactions); if several could match, ask which one. " +
-    "For email-imported transactions only category and notes can change.",
+    "For transactions imported from bank emails or SMS only category and notes can change.",
   params: {
     transaction_id: transactionId,
     amount: { type: "number", min: 0.01, description: "New amount in INR (manual transactions only)" },
@@ -147,7 +147,7 @@ export const proposeUpdateTransactionTool = {
         return {
           proposed: false,
           reason:
-            "This transaction was imported from a bank email, so its amount, date, direction and payee can't change. " +
+            "This transaction was imported from the bank (email or SMS), so its amount, date, direction and payee can't change. " +
             "Only its category and notes can.",
         };
       }
@@ -188,7 +188,7 @@ export const proposeDeleteTransactionTool = {
       return {
         proposed: false,
         reason:
-          "This transaction was imported from a bank email, so it can't be deleted (it would come back on the next sync). " +
+          "This transaction was imported from the bank (email or SMS), so it can't be deleted (it would come back on the next import). " +
           "Its category or notes can be changed instead.",
       };
     }
@@ -215,7 +215,7 @@ export const proposeCategoriseTransactionsTool = {
   description:
     `Prepare setting the category of several of the user's transactions at once (at most ${MAX_BULK}), for them to confirm. ` +
     "Select them by payee (an exact name from find_payees) and/or their current category, optionally within a period. " +
-    "Works for email-imported transactions too. Nothing changes until the user presses Confirm.",
+    "Works for imported (email or SMS) transactions too. Nothing changes until the user presses Confirm.",
   params: {
     category: { type: "enum", values: CATEGORIES, required: true, description: "The new category" },
     payee: { type: "string", maxLength: 200, description: "Only this payee: an exact name returned by find_payees" },

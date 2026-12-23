@@ -9,6 +9,7 @@ import jwt from "jsonwebtoken";
 import chatRoutes from "../src/routes/chat.routes.js";
 import budgetRoutes from "../src/routes/budget.routes.js";
 import insightsRoutes from "../src/routes/insights.routes.js";
+import smsIngestRoutes from "../src/routes/smsIngest.routes.js";
 import { parseChatRequest } from "../src/controllers/chat.controller.js";
 import { DEFAULT_TOOLS } from "../src/internal/app.js";
 
@@ -22,6 +23,7 @@ before(async () => {
   app.use("/api/chat", chatRoutes);
   app.use("/api/budgets", budgetRoutes);
   app.use("/api/insights", insightsRoutes);
+  app.use("/api/ingest/sms", smsIngestRoutes);
   await new Promise((resolve) => {
     server = app.listen(0, "127.0.0.1", resolve);
   });
@@ -41,6 +43,9 @@ const ENDPOINTS = [
   ["GET", `/api/chat/conversations/${ID}`],
   ["DELETE", `/api/chat/conversations/${ID}`],
   ["GET", "/api/insights?month=2026-12"],
+  ["GET", "/api/ingest/sms"],
+  ["POST", "/api/ingest/sms"],
+  ["DELETE", "/api/ingest/sms"],
 ];
 
 describe("every new endpoint needs a login", () => {

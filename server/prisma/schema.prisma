@@ -203,6 +203,9 @@ enum MessageRole {
 enum TransactionSource {
   MANUAL
   EMAIL
+  // Read from bank SMS on the user's Android phone (parsed there; only the
+  // fields are sent).
+  SMS
 }
 
 enum ExpenseCategory {

@@ -16,6 +16,7 @@ import nicknameRoutes from "./routes/nickname.routes.js";
 import profileRoutes from "./routes/profile.routes.js";
 import userRoutes from "./routes/user.routes.js";
 import chatRoutes from "./routes/chat.routes.js";
+import smsIngestRoutes from "./routes/smsIngest.routes.js";
 import { startInternalServer } from "./internal/server.js";
 import { chatEngine } from "./services/chat.service.js";
 
@@ -88,6 +89,8 @@ app.use("/api/chat", chatRoutes);
 app.use("/api/nicknames", nicknameRoutes);
 app.use("/api/profile", profileRoutes);
 app.use("/api/user", userRoutes);
+// Bank SMS from the mobile app (parsed on the phone).
+app.use("/api/ingest/sms", smsIngestRoutes);
 
 const PORT = process.env.PORT || 4000;
 
