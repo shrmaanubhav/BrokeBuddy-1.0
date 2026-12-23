@@ -1,5 +1,4 @@
-import { Link, useNavigate } from "react-router-dom";
-import { isDevMode } from "../../dev/mockMode";
+import { Link } from "react-router-dom";
 import {
   ArrowRight,
   BarChart3,
@@ -56,18 +55,9 @@ const productFeatures = [
 // ];
 
 const Login = () => {
-  const navigate = useNavigate();
 
   const handleGoogleLogin = (e) => {
     if (e && typeof e.preventDefault === "function") e.preventDefault();
-
-    if (isDevMode()) {
-      if (typeof window !== "undefined") {
-        window.__BROKEBUDDY_DEV_MODE__ = true;
-      }
-      navigate("/dashboard");
-      return;
-    }
 
     const base = typeof import.meta !== "undefined" && import.meta.env && import.meta.env.VITE_API_URL
       ? import.meta.env.VITE_API_URL
