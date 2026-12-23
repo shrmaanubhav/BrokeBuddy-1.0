@@ -30,7 +30,8 @@ export const findOrCreateGoogleUser = async ({
     });
   }
 
-  if (!user) {
+  // Phone accounts have no email: never look one up by a missing email.
+  if (!user && email) {
     user = await prisma.user.findUnique({
       where: { email },
     });
