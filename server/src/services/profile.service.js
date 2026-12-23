@@ -7,6 +7,7 @@ export const getUserProfile = async (userId) => {
       id: true,
       name: true,
       email: true,
+      phone: true,
       picture: true,
       bankSenderEmail: true,
       bankSenderVerified: true,

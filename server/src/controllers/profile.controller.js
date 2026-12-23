@@ -91,6 +91,13 @@ export const syncTransactions = async (req, res) => {
       ...result,
     });
   } catch (error) {
+    if (error.message === "GMAIL_NOT_CONNECTED") {
+      return res.status(400).json({
+        msg: "Gmail sync needs a Google account. This account signed in with a phone number.",
+        code: "GMAIL_NOT_CONNECTED",
+      });
+    }
+
     console.error("Transaction sync error:", error);
 
     return res.status(500).json({

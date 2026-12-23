@@ -12,11 +12,14 @@ model User {
   id                 String   @id @default(cuid())
 
   name               String
-  email              String   @unique
+  // A web (Google) account has email + googleId; a mobile (phone OTP)
+  // account has phone. The two kinds are separate accounts.
+  email              String?  @unique
+  phone              String?  @unique
   bankSenderEmail    String?
   bankSenderVerified Boolean  @default(false)
 
-  googleId           String   @unique
+  googleId           String?  @unique
   picture            String?
 
   googleRefreshToken String?

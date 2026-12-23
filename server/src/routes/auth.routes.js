@@ -6,6 +6,7 @@ import { googleCallback, logout } from "../controllers/auth.controller.js";
 import { protectRoute } from "../middleware/auth.middleware.js";
 import { authRateLimit, tokenRateLimit } from "../middleware/authRateLimit.js";
 import { refreshTokens, revokeTokens } from "../controllers/token.controller.js";
+import { phoneLogin } from "../controllers/phoneAuth.controller.js";
 
 const router = express.Router();
 /* ---------------- Google OAuth ---------------- */
@@ -45,6 +46,7 @@ router.get("/checkAuth", protectRoute, async (req, res) => {
         id: true,
         name: true,
         email: true,
+        phone: true,
         picture: true,
       },
     });
@@ -68,6 +70,9 @@ router.get("/checkAuth", protectRoute, async (req, res) => {
 router.post("/logout", logout);
 
 /* ---------- Mobile sessions (Bearer tokens) ---------- */
+
+// Phone OTP login: the app sends the Firebase ID token it got after the SMS code.
+router.post("/phone/firebase", authRateLimit, phoneLogin);
 
 router.post("/token/refresh", tokenRateLimit, refreshTokens);
 router.post("/token/revoke", tokenRateLimit, revokeTokens);

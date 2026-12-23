@@ -171,6 +171,11 @@ export const createSyncService = ({ parser = parserService } = {}) => ({
       throw new Error("USER_NOT_FOUND");
     }
 
+    // Phone (mobile) accounts have no Google account, so no Gmail to read.
+    if (!user.email) {
+      throw new Error("GMAIL_NOT_CONNECTED");
+    }
+
     const date = new Date();
     date.setDate(date.getDate() - 60);
 
