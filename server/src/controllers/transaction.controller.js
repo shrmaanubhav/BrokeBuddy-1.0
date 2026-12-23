@@ -104,7 +104,7 @@ export const createTransactionHandlers = (service = transactionService) => {
 
         case "EMAIL_TRANSACTION_READ_ONLY":
           return res.status(403).json({
-            message: "Only the category and notes of an email-imported transaction can be changed",
+            message: "Only the category and notes of an imported (bank email or SMS) transaction can be changed",
           });
 
         default:
