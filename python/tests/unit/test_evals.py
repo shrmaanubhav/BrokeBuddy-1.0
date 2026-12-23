@@ -44,7 +44,7 @@ def test_no_tools_cases():
 
 def test_cases_are_well_formed():
     ids = [c.id for c in CASES]
-    assert len(ids) == 50
+    assert len(ids) == 52
     assert len(set(ids)) == len(ids)
     for case in CASES:
         assert case.user in o.FIXTURE["users"], case.id

@@ -1,21 +1,14 @@
 import { useState, useEffect } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import logoImg from "../../assets/logo.png";
 import "./LegalPage.css";
 
 export default function LegalPage({ title, lastUpdated = "July 2026", sections }) {
   const [activeSection, setActiveSection] = useState(0);
   const location = useLocation();
-  const navigate = useNavigate();
 
   const handleGoogleLogin = (e) => {
     if (e && typeof e.preventDefault === "function") e.preventDefault();
-
-    if (isDevMode()) {
-      if (typeof window !== "undefined") window.__BROKEBUDDY_DEV_MODE__ = true;
-      navigate("/dashboard");
-      return;
-    }
 
     const base = typeof import.meta !== "undefined" && import.meta.env && import.meta.env.VITE_API_URL
       ? import.meta.env.VITE_API_URL

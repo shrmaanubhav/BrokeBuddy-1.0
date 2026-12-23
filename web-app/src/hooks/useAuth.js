@@ -1,7 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
 
-import { MOCK_USER } from "../dev/mockData/user";
-import { isDevMode } from "../dev/mockMode";
 import { verifySession as verifySessionRequest } from "../services/authService";
 
 export default function useAuth() {
@@ -10,17 +8,11 @@ export default function useAuth() {
   const [user, setUser] = useState(null);
 
   const applyAuthState = useCallback((authenticated, nextUser = null) => {
-    setUser(authenticated ? nextUser || MOCK_USER : null);
+    setUser(authenticated ? nextUser : null);
     setIsAuthenticated(authenticated);
   }, []);
 
   const verifySession = useCallback(async () => {
-    if (isDevMode()) {
-      applyAuthState(true, MOCK_USER);
-      setLoading(false);
-      return;
-    }
-
     try {
       const data = await verifySessionRequest();
       applyAuthState(true, data);

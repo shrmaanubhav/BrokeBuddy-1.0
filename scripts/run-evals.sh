@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# BUD evaluation: 50 questions with known answers, asked to the real agent.
+# BUD evaluation: 52 questions with known answers, asked to the real agent.
 #
 #   scripts/run-evals.sh --truth        check the answer key only (no Groq calls)
 #   scripts/run-evals.sh                full run: calls Groq with python/.env's key

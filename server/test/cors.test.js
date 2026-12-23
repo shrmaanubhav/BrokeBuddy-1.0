@@ -1,6 +1,6 @@
 // Every method a public route uses must be allowed cross-origin, or the
 // browser blocks it at the preflight (PATCH once was missing: edits failed
-// in the deployed web app while working in dev mode).
+// in the deployed web app).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";

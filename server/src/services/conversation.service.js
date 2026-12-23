@@ -56,7 +56,8 @@ export const createConversationService = ({ db = prisma } = {}) => ({
 
     const messages = await db.message.findMany({
       where: { conversationId: conversation.id },
-      orderBy: { createdAt: "desc" },
+      // Same-millisecond messages fall back to id, which grows in insert order.
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: HISTORY_MESSAGES,
       select: { role: true, content: true, toolCalls: true, fromApp: true },
     });
@@ -95,7 +96,8 @@ export const createConversationService = ({ db = prisma } = {}) => ({
 
     const messages = await db.message.findMany({
       where: { conversationId: conversation.id },
-      orderBy: { createdAt: "desc" },
+      // Same-millisecond messages fall back to id, which grows in insert order.
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: TRANSCRIPT_MESSAGES,
       select: { id: true, role: true, content: true, fromApp: true, createdAt: true },
     });
