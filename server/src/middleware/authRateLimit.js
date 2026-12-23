@@ -22,3 +22,18 @@ export const createAuthRateLimit = (options = {}) =>
   createRateLimiter({ limits: AUTH_LIMITS, keyOf: (req) => req.ip, ...options });
 
 export const authRateLimit = createAuthRateLimit();
+
+/**
+ * Token refresh and revoke. Each phone refreshes about once an hour, and many
+ * phones can share one mobile-network address, so this is looser than login.
+ */
+export const TOKEN_LIMITS = [
+  {
+    name: "quarterHour",
+    windowMs: 15 * 60 * 1000,
+    max: 300,
+    message: "Too many requests. Please wait a few minutes and try again.",
+  },
+];
+
+export const tokenRateLimit = createAuthRateLimit({ limits: TOKEN_LIMITS });
