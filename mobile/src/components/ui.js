@@ -36,7 +36,11 @@ export const Input = ({ icon, style, inputStyle, onFocus, onBlur, ...props }) =>
   const [focused, setFocused] = useState(false);
   return (
     <View style={[styles.inputWrap, focused && styles.inputFocused, props.multiline && styles.inputMultiline, style]}>
-      {icon ? <Icon name={icon} size={18} color={focused ? colors.accent : colors.muted} /> : null}
+      {icon ? (
+        <View style={props.multiline && styles.inputIconMultiline}>
+          <Icon name={icon} size={18} color={focused ? colors.accent : colors.muted} />
+        </View>
+      ) : null}
       <TextInput
         placeholderTextColor={colors.faint}
         selectionColor={colors.accent}
@@ -281,6 +285,8 @@ const styles = StyleSheet.create({
   },
   inputFocused: { borderColor: colors.accent, backgroundColor: colors.surfaceRaised },
   inputMultiline: { alignItems: "flex-start" },
+  // Level with the first line of text (the text box pads 13 above, line ~22).
+  inputIconMultiline: { paddingTop: 15 },
   inputTextMultiline: { minHeight: 88, textAlignVertical: "top" },
   input: { flex: 1, color: colors.text, fontSize: 17, fontFamily: font.medium, paddingVertical: 13, marginBottom: 0 },
   button: {

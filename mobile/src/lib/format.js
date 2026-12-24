@@ -136,3 +136,45 @@ export const spendingChange = ({ change, previous }) => {
     ? { tone: "up", text: `▲ ${pct}% (${formatINR(amount, { decimals: 0 })}) ${vs}` }
     : { tone: "down", text: `▼ ${pct}% (${formatINR(-amount, { decimals: 0 })}) ${vs}` };
 };
+
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+/** "Today", "Yesterday", or "Mon, 21 Dec" (with the year if not this year). */
+export const dayHeading = (iso, today) => {
+  const relative = relativeDay(iso, today);
+  if (relative === "Today" || relative === "Yesterday" || !iso) return relative;
+  const weekday = WEEKDAYS[new Date(`${iso}T00:00:00Z`).getUTCDay()];
+  return `${weekday}, ${relative}`;
+};
+
+/**
+ * Transactions (newest first, as the server returns them) grouped by day, for
+ * a SectionList: [{ key: "2026-12-24", title, spent, received, data }].
+ */
+export const groupByDay = (transactions, today) => {
+  const sections = [];
+  for (const transaction of transactions ?? []) {
+    const key = dateOf(transaction);
+    let section = sections[sections.length - 1];
+    if (!section || section.key !== key) {
+      section = { key, title: dayHeading(key, today), spent: 0, received: 0, data: [] };
+      sections.push(section);
+    }
+    section.data.push(transaction);
+    const amount = Number(transaction.amount) || 0;
+    if (transaction.debited === false) section.received += amount;
+    else section.spent += amount;
+  }
+  for (const section of sections) {
+    section.spent = Math.round(section.spent * 100) / 100;
+    section.received = Math.round(section.received * 100) / 100;
+  }
+  return sections;
+};
+
+/** "2026-12-24" ↔ a Date at local midnight, for the native date picker. */
+export const isoToPickerDate = (iso) => {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d);
+};
+export const pickerDateToIso = (date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
