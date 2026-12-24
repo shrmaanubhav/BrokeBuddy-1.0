@@ -27,6 +27,23 @@ export const createApi = (http) => ({
 
   /** month: "YYYY-MM", or omitted for this month. */
   insights: (month) => http.get("/api/insights", { params: month ? { month } : {} }).then((res) => res.data),
+
+  /** BUD: { response, conversationId, pendingAction? }. BUD answers can take a while. */
+  chat: ({ query, conversationId }) =>
+    http
+      .post(
+        "/api/chat",
+        { query, context: { page: "chat" }, ...(conversationId ? { conversationId } : {}) },
+        { timeout: 90000 }
+      )
+      .then((res) => res.data),
+  resolveAction: (id, method) => {
+    if (method !== "confirm" && method !== "cancel") throw new Error(`Unknown action method: ${method}`);
+    return http.post(`/api/chat/actions/${encodeURIComponent(id)}/${method}`).then((res) => res.data);
+  },
+  conversations: () => http.get("/api/chat/conversations").then((res) => res.data?.conversations ?? []),
+  conversation: (id) => http.get(`/api/chat/conversations/${encodeURIComponent(id)}`).then((res) => res.data.conversation),
+  deleteConversation: (id) => http.delete(`/api/chat/conversations/${encodeURIComponent(id)}`).then(() => true),
 });
 
 /**

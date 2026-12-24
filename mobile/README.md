@@ -32,7 +32,7 @@ Debug builds talk to `http://localhost:4000`, which `adb reverse` forwards to th
 
 ## Test
 ```sh
-npm test     # Jest: session/refresh, phone login, formatting, forms and API calls
+npm test     # Jest: session/refresh, phone login, formatting, forms, BUD chat and API calls
 npm run lint
 ```
 
@@ -44,10 +44,11 @@ npm run lint
 5. **Log out:** the server is told to end the login (`/api/auth/token/revoke`), and the phone forgets it.
 
 ## Screens
-Four tabs, all on the web app's existing endpoints, so both apps show the same figures. The server computes every total; the app only formats them (`src/lib/format.js`, which mirrors the web app's helpers).
+Five tabs, all on the web app's existing endpoints, so both apps show the same figures. The server computes every total; the app only formats them (`src/lib/format.js`, which mirrors the web app's helpers).
 - **Home:** this month's spending against the same days last month, budgets and recent transactions. The avatar opens Account (name, phone, Log out).
 - **Transactions:** search (payee, UPI ID, notes or nickname), filter by spent or received, add a manual transaction. Tapping one edits it. Imported ones (bank SMS or email) can only change category and notes, and can't be deleted; the server enforces the same.
 - **Budgets:** monthly or weekly (Monday to Sunday), for all spending or one category. A scope has one budget, so adding another for it replaces the limit; the form warns first.
 - **Insights:** any past month: totals, the change from last month, categories, top payees, largest payments and a six-month trend.
+- **BUD:** the same assistant as on the web (`/api/chat`). Follow-ups keep their context through the conversation id, and **History** reopens or deletes earlier chats. A change BUD proposes (add, edit or delete a transaction or budget) shows as a card with Confirm and Cancel and a countdown. Nothing changes until Confirm, and the chat then shows the server's own message about what happened (`src/lib/chat.js`).
 
 Each screen reloads when it comes back into view, and on pull-to-refresh.
