@@ -55,6 +55,12 @@ react {
     /* Hermes Commands */
     //   The hermes compiler command to run. By default it is 'hermesc'
     // hermesCommand = "$rootDir/my-custom-hermesc/bin/hermesc"
+    // npm can leave hermes-compiler nested under react-native, where the plugin
+    // doesn't look; use whichever copy exists.
+    def hermesCompiler = ["node_modules/hermes-compiler", "node_modules/react-native/node_modules/hermes-compiler"]
+        .collect { file("$rootDir/../$it/hermesc") }
+        .find { it.exists() }
+    if (hermesCompiler) hermesCommand = "${hermesCompiler}/%OS-BIN%/hermesc"
     //
     //   The list of flags to pass to the Hermes compiler. By default is "-O", "-output-source-map"
     // hermesFlags = ["-O", "-output-source-map"]
@@ -66,7 +72,7 @@ react {
 /**
  * Set this to true to Run Proguard on Release builds to minify the Java bytecode.
  */
-def enableProguardInReleaseBuilds = false
+def enableProguardInReleaseBuilds = true
 
 /**
  * The preferred build flavor of JavaScriptCore (JSC)
@@ -80,6 +86,17 @@ def enableProguardInReleaseBuilds = false
  * this variant is about 6MiB larger per architecture than default.
  */
 def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
+
+/**
+ * Release signing with the Play upload key. The key and its passwords never go
+ * in the repo: set these in ~/.gradle/gradle.properties (see README, "Release
+ * build"). Without them a release build is left unsigned.
+ */
+def uploadKeyProps = ["BROKEBUDDY_UPLOAD_STORE_FILE", "BROKEBUDDY_UPLOAD_STORE_PASSWORD", "BROKEBUDDY_UPLOAD_KEY_ALIAS", "BROKEBUDDY_UPLOAD_KEY_PASSWORD"]
+def hasUploadKey = uploadKeyProps.every { project.hasProperty(it) && project.property(it) }
+if (!hasUploadKey) {
+    logger.warn("BrokeBuddy: no upload key configured (${uploadKeyProps.join(', ')}); release builds will be unsigned.")
+}
 
 android {
     ndkVersion rootProject.ext.ndkVersion
@@ -103,16 +120,24 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
+        if (hasUploadKey) {
+            release {
+                storeFile file(BROKEBUDDY_UPLOAD_STORE_FILE)
+                storePassword BROKEBUDDY_UPLOAD_STORE_PASSWORD
+                keyAlias BROKEBUDDY_UPLOAD_KEY_ALIAS
+                keyPassword BROKEBUDDY_UPLOAD_KEY_PASSWORD
+            }
+        }
     }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
         }
         release {
-            // Caution! In production, you need to generate your own keystore file.
-            // see https://reactnative.dev/docs/signed-apk-android.
-            signingConfig signingConfigs.debug
+            // The Play upload key, or unsigned if it isn't configured: never the debug key.
+            signingConfig hasUploadKey ? signingConfigs.release : null
             minifyEnabled enableProguardInReleaseBuilds
+            shrinkResources enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }
     }
