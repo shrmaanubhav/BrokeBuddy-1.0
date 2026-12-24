@@ -62,7 +62,7 @@ Off until the user turns it on (Account → Bank SMS import), which explains wha
 - `src/sms/sync.js`: the first import covers 90 days; later ones start just before the mark, which only moves after every batch is uploaded.
 - New messages are imported when the app opens or comes back to the foreground (at most every 15 minutes). Logging out turns import off, so the next account must opt in itself.
 
-Union Bank formats are checked against real messages (sender UNIONB; UNION, UNIONBK, UBINET, UBIBNK and UBOIMB are also read), and so are slice card spends (SLCBNK). For a credit card only spends are imported: its credits, and a bank debit paying its bill, are skipped so nothing is counted twice. SBI formats are provisional. To try it on the emulator: `adb emu sms send JK-UNIONB-S "Union Bank of India A/c*1111 Dr Rs840.50 on 10-12-26 21:15 by MB 600000000101 Fv.TESTRAIL, Bal Rs12345.67"`.
+Union Bank formats are checked against real messages (sender UNIONB; UNION, UNIONBK, UBINET, UBIBNK and UBOIMB are also read), and so are slice card spends (SLCBNK). For a credit card only spends are imported: its credits ("Repayment of Rs.… received"), and a bank debit paying its bill ("Fv.slice"), are skipped so nothing is counted twice. Both formats are checked against real messages. SBI formats are provisional. To try it on the emulator: `adb emu sms send JK-UNIONB-S "Union Bank of India A/c*1111 Dr Rs840.50 on 10-12-26 21:15 by MB 600000000101 Fv.TESTRAIL, Bal Rs12345.67"`.
 
 ## Release build (Google Play)
 

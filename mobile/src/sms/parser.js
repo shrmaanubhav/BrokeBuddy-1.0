@@ -62,7 +62,8 @@ const channelName = (text) => {
 };
 
 // A bank debit to a card issuer we import spends from is that card's bill:
-// the payee "slice" as a word, or "slice" anywhere in a UPI ID.
+// the payee "slice" as a word ("Fv.slice" in real Union Bank messages), or
+// "slice" anywhere in a UPI ID.
 const CARD_BILL_PAYEE = /\bslice\b/i;
 const CARD_BILL_UPI = /slice/i;
 const paysCardBill = (payee, upiId) => CARD_BILL_PAYEE.test(payee ?? "") || CARD_BILL_UPI.test(upiId ?? "");
