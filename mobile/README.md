@@ -1,0 +1,44 @@
+# BrokeBuddy mobile (Android)
+
+React Native (no Expo), in JavaScript. It uses the same Express server as the web app. Users log in with their phone number (Firebase Phone Auth); after that, the server's own tokens are the only session.
+
+## Requirements
+- Node 24 (`nvm use` reads `.nvmrc`).
+- JDK 17.
+- The Android SDK, with `ANDROID_HOME` set. Gradle downloads the SDK platform and NDK it needs on the first build.
+- An Android phone with USB debugging on, or an emulator.
+
+## Firebase (phone login)
+1. Create a Firebase project and enable **Phone** sign-in.
+2. Add an Android app:
+   - package name `app.brokebuddy`;
+   - your debug key's SHA-1 and SHA-256, from `keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android`. Debug builds are signed with that key.
+3. Put the downloaded `google-services.json` in `android/app/`. It is git-ignored; never commit it.
+4. Set `FIREBASE_PROJECT_ID` on the server.
+
+For development, add test phone numbers with fixed codes in the Firebase console (Authentication → Sign-in method → Phone). No SMS is sent for them. They must be `+91` and ten digits, because the server only accepts Indian numbers.
+
+Without `google-services.json` the app still builds, but it can't send codes.
+
+## Run
+```sh
+npm install
+# Server running locally on :4000 (see ../server). With the phone on USB:
+adb reverse tcp:4000 tcp:4000
+npm start            # Metro, in one terminal
+npm run android      # build, install and open on the phone
+```
+Debug builds talk to `http://localhost:4000`, which `adb reverse` forwards to this computer. Release builds use `https://api.brokebuddy.app` (`src/config.js`).
+
+## Test
+```sh
+npm test     # Jest: session/refresh logic and the phone-login steps
+npm run lint
+```
+
+## How login works
+1. **Phone → code:** `@react-native-firebase/auth` sends the SMS and checks the code.
+2. **Code → our session:** the Firebase ID token goes to `POST /api/auth/phone/firebase`, and the server returns an access token (1 hour) and a refresh token. A new number is asked for a name first.
+3. **Storage:** the refresh token is kept in the Android Keystore (`react-native-keychain`), never in AsyncStorage. The access token stays in memory.
+4. **Expiry:** when the server answers `TOKEN_EXPIRED`, the app refreshes once and retries (`src/api/session.js`). Parallel requests share that one refresh, because the server ends the login if a refresh token is used twice.
+5. **Log out:** the server is told to end the login (`/api/auth/token/revoke`), and the phone forgets it.

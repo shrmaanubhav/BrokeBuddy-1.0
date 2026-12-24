@@ -1,0 +1,83 @@
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import axios from "axios";
+
+import { API_URL } from "../config";
+import { createSession } from "../api/session";
+import { tokenStore } from "../api/tokenStore";
+import { createPhoneLogin } from "./phoneLogin";
+import { firebaseAuth } from "./firebase";
+
+/**
+ * Login state for the whole app: "loading" (reading the saved login),
+ * "loggedOut" or "loggedIn". Screens get the server client from here.
+ */
+const AuthContext = createContext(null);
+
+export const AuthProvider = ({ children }) => {
+  const [status, setStatus] = useState("loading");
+  const [user, setUser] = useState(null);
+
+  const session = useMemo(
+    () =>
+      createSession({
+        http: axios.create({ baseURL: API_URL, timeout: 20000 }),
+        tokenStore,
+        onLoggedOut: () => {
+          setUser(null);
+          setStatus("loggedOut");
+        },
+      }),
+    []
+  );
+
+  const loadProfile = useCallback(async () => {
+    try {
+      const { data } = await session.http.get("/api/profile/me");
+      setUser(data?.user ?? data);
+    } catch {
+      // Shown from the last login until the server can be reached.
+    }
+  }, [session]);
+
+  useEffect(() => {
+    session.restore().then((loggedIn) => {
+      setStatus(loggedIn ? "loggedIn" : "loggedOut");
+      if (loggedIn) loadProfile();
+    });
+  }, [session, loadProfile]);
+
+  const phoneLogin = useRef(null);
+  const newPhoneLogin = useCallback(() => {
+    phoneLogin.current = createPhoneLogin({ firebaseAuth, http: session.http, deviceName: "Android" });
+    return phoneLogin.current;
+  }, [session]);
+
+  /** After confirmCode/finishSignup returned { session }. */
+  const completeLogin = useCallback(
+    async (data) => {
+      await session.start(data);
+      setUser(data.user);
+      setStatus("loggedIn");
+    },
+    [session]
+  );
+
+  const logout = useCallback(async () => {
+    await session.logout();
+    setUser(null);
+    setStatus("loggedOut");
+  }, [session]);
+
+  const value = useMemo(
+    () => ({ status, user, api: session.http, newPhoneLogin, phoneLogin, completeLogin, logout, reloadProfile: loadProfile }),
+    [status, user, session, newPhoneLogin, completeLogin, logout, loadProfile]
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+};
+
+export const useAuth = () => {
+  const value = useContext(AuthContext);
+  if (!value) throw new Error("useAuth must be used inside AuthProvider");
+  return value;
+};
