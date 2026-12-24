@@ -62,7 +62,7 @@ Off until the user turns it on (Account → Bank SMS import), which explains wha
 - `src/sms/sync.js`: the first import covers 90 days; later ones start just before the mark, which only moves after every batch is uploaded.
 - New messages are imported when the app opens or comes back to the foreground (at most every 15 minutes). Logging out turns import off, so the next account must opt in itself.
 
-Sender IDs and message formats are provisional until checked against real SBI/UBI messages. To try it on the emulator: `adb emu sms send VM-SBIUPI "Dear UPI user A/C X1234 debited by 250.0 on date 24Dec26 trf to TEST CAFE Refno 600000000001. -SBI"`.
+Union Bank formats are checked against real messages (sender UNIONB; UNION, UNIONBK, UBINET, UBIBNK and UBOIMB are also read); SBI ones are provisional. To try it on the emulator: `adb emu sms send JK-UNIONB-S "Union Bank of India A/c*1111 Dr Rs840.50 on 10-12-26 21:15 by MB 600000000101 Fv.TESTRAIL, Bal Rs12345.67"`.
 
 ## Release build (Google Play)
 
