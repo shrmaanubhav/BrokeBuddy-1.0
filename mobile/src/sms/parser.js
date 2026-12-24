@@ -1,4 +1,4 @@
-import { bankOf } from "./senders";
+import { CARD_ISSUERS, bankOf } from "./senders";
 
 /**
  * Turns one bank SMS into the fields the server stores, or null.
@@ -10,8 +10,12 @@ import { bankOf } from "./senders";
  * failed or declined payments, requests, reminders and balance alerts are
  * skipped. The date is the day the SMS arrived, in India.
  *
- * Union Bank patterns are checked against real messages; SBI ones are still
- * provisional. The message text itself is never returned.
+ * Union Bank and slice patterns are checked against real messages; SBI ones
+ * are still provisional. The message text itself is never returned.
+ *
+ * Credit cards: only spends are imported. A card's credits are bill payments,
+ * and a bank debit that pays the card bill is skipped too, so a purchase isn't
+ * counted twice (once as the card spend, again inside the bill).
  */
 
 const IST_OFFSET_MS = 330 * 60 * 1000;
@@ -46,7 +50,7 @@ const UPI_ID = /\b([a-z0-9][a-z0-9._-]{1,63}@[a-z][a-z0-9]{1,63})\b(?!\.[a-z])/i
 
 const NAME_END = "(?=\\s+(?:ref|refno|on|via|upi|a\\/c|ac|avl|bal|not|if)\\b|\\s*[(.;,]|\\s*-\\s*[A-Z]|$)";
 // "Fv.TESTRAIL": Union Bank's "in favour of".
-const PAYEE_TO = new RegExp(`(?:\\b(?:trf to|transfer(?:red)? to|paid to|sent to)\\s+|\\bfv\\.\\s*)(.+?)${NAME_END}`, "i");
+const PAYEE_TO = new RegExp(`(?:\\b(?:trf to|transfer(?:red)? to|paid to|sent to)\\s+|\\bfv\\.\\s*|\\bspent\\b[^.]*?\\bat\\s+)(.+?)${NAME_END}`, "i");
 const PAYEE_FROM = new RegExp(`\\bfrom\\s+(?!a\\/c|ac\\b|your\\b|ur\\b)(.+?)${NAME_END}`, "i");
 
 // With no payee named, say how the money moved ("by IMPS ref no ..."), not "Unknown".
@@ -56,6 +60,13 @@ const channelName = (text) => {
   const match = CHANNEL.exec(text);
   return match ? CHANNEL_NAMES[match[1].toLowerCase().replace(/\s+/g, "")] : null;
 };
+
+// A bank debit to a card issuer we import spends from is that card's bill:
+// the payee "slice" as a word ("Fv.slice" in real Union Bank messages), or
+// "slice" anywhere in a UPI ID.
+const CARD_BILL_PAYEE = /\bslice\b/i;
+const CARD_BILL_UPI = /slice/i;
+const paysCardBill = (payee, upiId) => CARD_BILL_PAYEE.test(payee ?? "") || CARD_BILL_UPI.test(upiId ?? "");
 
 /** The SMS time as a calendar date in India. */
 export const indiaDate = (millis) => new Date(Number(millis) + IST_OFFSET_MS).toISOString().slice(0, 10);
@@ -121,6 +132,9 @@ export const parseBankSms = ({ sender, body, date } = {}) => {
   const upiId = UPI_ID.exec(text)?.[1]?.toLowerCase() ?? null;
   const payee = cleanName((debited ? PAYEE_TO : PAYEE_FROM).exec(text)?.[1]);
   const merchant = (payee && !UPI_ID.test(payee) ? payee : null) ?? (upiId ? null : channelName(text));
+
+  if (CARD_ISSUERS.includes(bank) && !debited) return null; // card bill paid, or a refund
+  if (!CARD_ISSUERS.includes(bank) && debited && paysCardBill(payee, upiId)) return null; // paying the card bill
 
   const ref = findReference(text);
   const reference = `${bank}:${ref ?? `H${fnv1a(`${sender}|${date}|${text}`)}`}`.slice(0, MAX_REFERENCE);

@@ -57,12 +57,12 @@ Each screen reloads when it comes back into view, and on pull-to-refresh.
 
 Off until the user turns it on (Account → Bank SMS import), which explains what is read and saved before Android asks for `READ_SMS`.
 
-- `android/.../sms/SmsInboxModule.kt` reads the inbox, keeping only messages whose sender ID is in the allow-list (`src/sms/senders.js`, SBI and Union Bank; promotional `-P` senders are dropped). It also stores the on/off switch and the import mark on the phone.
+- `android/.../sms/SmsInboxModule.kt` reads the inbox, keeping only messages whose sender ID is in the allow-list (`src/sms/senders.js`: SBI, Union Bank and the slice credit card; promotional `-P` senders are dropped). It also stores the on/off switch and the import mark on the phone.
 - `src/sms/parser.js` turns a message into `{ reference, amount, debited, date, merchant, upiId }`, or nothing (OTPs, failed or declined payments, future debits, requests). **Message text is never uploaded**, only these fields, to `POST /api/ingest/sms`. The server ignores a reference it already has.
 - `src/sms/sync.js`: the first import covers 90 days; later ones start just before the mark, which only moves after every batch is uploaded.
 - New messages are imported when the app opens or comes back to the foreground (at most every 15 minutes). Logging out turns import off, so the next account must opt in itself.
 
-Union Bank formats are checked against real messages (sender UNIONB; UNION, UNIONBK, UBINET, UBIBNK and UBOIMB are also read); SBI ones are provisional. To try it on the emulator: `adb emu sms send JK-UNIONB-S "Union Bank of India A/c*1111 Dr Rs840.50 on 10-12-26 21:15 by MB 600000000101 Fv.TESTRAIL, Bal Rs12345.67"`.
+Union Bank formats are checked against real messages (sender UNIONB; UNION, UNIONBK, UBINET, UBIBNK and UBOIMB are also read), and so are slice card spends (SLCBNK). For a credit card only spends are imported: its credits ("Repayment of Rs.… received"), and a bank debit paying its bill ("Fv.slice"), are skipped so nothing is counted twice. Both formats are checked against real messages. SBI formats are provisional. To try it on the emulator: `adb emu sms send JK-UNIONB-S "Union Bank of India A/c*1111 Dr Rs840.50 on 10-12-26 21:15 by MB 600000000101 Fv.TESTRAIL, Bal Rs12345.67"`.
 
 ## Release build (Google Play)
 

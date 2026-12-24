@@ -1,5 +1,5 @@
 import { indiaDate, parseBankSms } from "../src/sms/parser";
-import { bankOf } from "../src/sms/senders";
+import { bankList, bankOf } from "../src/sms/senders";
 
 // All messages below are made up, in the general shape of Indian bank alerts.
 // The real SBI / Union Bank formats are checked in M6.
@@ -14,6 +14,10 @@ describe("senders", () => {
     expect(bankOf("UBINET")).toBe("UBI");
     expect(bankOf("HDFCBK")).toBeNull();
     expect(bankOf(undefined)).toBeNull();
+  });
+
+  it("names every source for the consent screen", () => {
+    expect(bankList()).toBe("State Bank of India, Union Bank of India and slice");
   });
 
   it("ignores messages from anyone else, whatever they say", () => {
@@ -61,6 +65,49 @@ describe("Union Bank formats", () => {
 
   it("still skips a real OTP message", () => {
     expect(sms("UNIONB", "123456 is your OTP for a txn of Rs 500.00 on A/c *1111. Do not share it with anyone -Union Bank of India")).toBeNull();
+  });
+});
+
+// slice credit card formats, as checked against real messages; values made up.
+describe("slice credit card", () => {
+  it("reads a card spend with payee and UPI reference", () => {
+    expect(sms("SLCBNK", "Rs. 1,120.40 spent on your credit card xx0000 at Testbus on 24-Dec-26 (UPI Ref: 600000000201). Not you? Call 080-0000-0000 - slice.")).toEqual({
+      reference: "SLICE:600000000201",
+      amount: 1120.4,
+      debited: true,
+      date: "2026-12-24",
+      merchant: "Testbus",
+      upiId: null,
+    });
+  });
+
+  it("keeps multi-word payees", () => {
+    expect(sms("SLCBNK", "Rs. 310.00 spent on your credit card xx0000 at Ticket test on 23-Dec-26 (UPI Ref: 600000000202). Not you? Call 080-0000-0000 - slice").merchant).toBe("Ticket test");
+  });
+
+  it("skips card credits: bill payments and refunds aren't income", () => {
+    expect(sms("SLCBNK", "Payment of Rs. 5,000.00 received on your credit card xx0000. Thank you! - slice")).toBeNull();
+    expect(sms("SLCBNK", "Rs. 99.00 credited to your credit card xx0000 (UPI Ref: 600000000203) - slice")).toBeNull();
+  });
+
+  it("skips the bank debit that pays the card bill, so spends aren't counted twice", () => {
+    expect(sms("UNIONB", "Union Bank of India A/c*1111 Dr Rs5000.00 on 20-12-26 10:00 by MB 600000000204 Fv.slice, Bal Rs1000.00")).toBeNull();
+    expect(sms("SBIUPI", "Dear UPI user A/C X1234 debited by 5000.0 on date 20Dec26 trf to SLICE CARD Refno 600000000205")).toBeNull();
+    expect(sms("SBIINB", "Rs.5000 debited from A/c XX1234 and credited to slicepay@okslice (UPI Ref No 600000000206).")).toBeNull();
+  });
+
+  it("skips a real-format bill repayment pair, and only because of the bill rules", () => {
+    const repayment = "Repayment of Rs.1,500.25 received for the slice credit card. The amount has been credited to your card account - slice";
+    const bankDebit = "Union Bank of India A/c*1111 Dr Rs1500.25 on 24-12-26 16:30 by MB 600000000208 Fv.slice, Bal Rs20000.00 Not U?Call 18000000000/SMS BLOCK 1111 to 9000000000";
+    expect(sms("SLCBNK", repayment)).toBeNull();
+    expect(sms("UNIONB", bankDebit)).toBeNull();
+    // The same messages from an ordinary bank / to an ordinary payee do parse.
+    expect(sms("UNIONB", repayment)).toMatchObject({ amount: 1500.25, debited: false });
+    expect(sms("UNIONB", bankDebit.replace("Fv.slice", "Fv.Testmart"))).toMatchObject({ amount: 1500.25, debited: true, merchant: "Testmart" });
+  });
+
+  it("still imports other bank debits", () => {
+    expect(sms("UNIONB", "Union Bank of India A/c*1111 Dr Rs80.00 on 20-12-26 10:00 by MB 600000000207 Fv.Slicer Pizza, Bal Rs1000.00")).not.toBeNull();
   });
 });
 

@@ -138,8 +138,8 @@ const sections = [
           what is read first.
         </li>
         <li>
-          Only messages from supported bank sender IDs (currently State Bank of
-          India and Union Bank of India) are read. All other messages, including
+          Only messages from supported bank and card sender IDs (currently State
+          Bank of India, Union Bank of India and slice) are read. All other messages, including
           personal ones, are skipped on your phone without being processed,
           stored or sent.
         </li>
