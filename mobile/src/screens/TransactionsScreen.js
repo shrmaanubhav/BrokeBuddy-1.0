@@ -76,7 +76,7 @@ export default function TransactionsScreen({ navigation }) {
           ListEmptyComponent={
             data ? (
               <EmptyState>
-                {filtered ? "No transactions match." : "No transactions yet. Add one, or import them from your bank SMS (coming soon)."}
+                {filtered ? "No transactions match." : "No transactions yet. Add one, or turn on bank SMS import in Account (tap your initial on Home)."}
               </EmptyState>
             ) : null
           }

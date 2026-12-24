@@ -1,0 +1,110 @@
+import { bankOf } from "./senders";
+
+/**
+ * Turns one bank SMS into the fields the server stores, or null.
+ *
+ *   { reference, amount, debited, date: "YYYY-MM-DD", merchant?, upiId? }
+ *
+ * Deliberately strict: a message is skipped unless it clearly reports money
+ * that already moved (an amount and "debited"/"credited" or similar). OTPs,
+ * failed or declined payments, requests, reminders and balance alerts are
+ * skipped. The date is the day the SMS arrived, in India.
+ *
+ * Provisional patterns, to be checked against real SBI and Union Bank
+ * messages (M6). The message text itself is never returned.
+ */
+
+const IST_OFFSET_MS = 330 * 60 * 1000;
+const MAX_REFERENCE = 64;
+
+const SKIP =
+  /\b(otp|one[- ]time password|verification code|will be debited|to be debited|is due|due on|collect request|has requested|requested money|declined|failed|unsuccessful|reversed|reversal|not processed|insufficient|mandate)\b/i;
+
+const DEBIT = /\b(debited|withdrawn|spent|paid|sent|purchase|trf to|transferred to)\b/i;
+const CREDIT = /\b(credited|received|deposited)\b/i;
+
+const NUMBER = "(\\d{1,3}(?:,\\d{2,3})*(?:\\.\\d+)?|\\d+(?:\\.\\d+)?)";
+// "debited by 500.0", "Debited for Rs:500.00", "credited with INR 1,200"
+const BOUND_AMOUNT = new RegExp(`\\b(?:debited|credited|withdrawn|spent|paid|sent|received)\\s+(?:by|with|for|of)?\\s*(?:rs\\.?|inr|₹)?\\s*:?\\s*${NUMBER}`, "i");
+const CURRENCY_AMOUNT = new RegExp(`(?:rs\\.?|inr|₹)\\s*:?\\s*${NUMBER}`, "gi");
+const BALANCE_BEFORE = /(bal|balance|limit|avl|available)\W*$/i;
+
+const REFERENCE =
+  /\b(?:upi\s*ref(?:erence)?(?:\s*no)?|ref(?:erence)?\s*(?:no|number|num|id)?|rrn|utr(?:\s*no)?|txn\s*(?:id|no))\s*[.:#-]?\s*(?:is\s*)?([A-Za-z0-9]{6,30})/i;
+
+const UPI_ID = /\b([a-z0-9][a-z0-9._-]{1,63}@[a-z][a-z0-9]{1,63})\b(?!\.[a-z])/i;
+
+const NAME_END = "(?=\\s+(?:ref|refno|on|via|upi|a\\/c|ac|avl|bal|not|if)\\b|\\s*[(.;,]|\\s*-\\s*[A-Z]|$)";
+const PAYEE_TO = new RegExp(`\\b(?:trf to|transfer(?:red)? to|paid to|sent to)\\s+(.+?)${NAME_END}`, "i");
+const PAYEE_FROM = new RegExp(`\\bfrom\\s+(?!a\\/c|ac\\b|your\\b|ur\\b)(.+?)${NAME_END}`, "i");
+
+/** The SMS time as a calendar date in India. */
+export const indiaDate = (millis) => new Date(Number(millis) + IST_OFFSET_MS).toISOString().slice(0, 10);
+
+const toAmount = (text) => {
+  const value = Number(String(text).replace(/,/g, ""));
+  if (!Number.isFinite(value) || value <= 0) return null;
+  return Math.round(value * 100) / 100;
+};
+
+const findAmount = (body) => {
+  const bound = BOUND_AMOUNT.exec(body);
+  if (bound) return toAmount(bound[1]);
+  for (const match of body.matchAll(CURRENCY_AMOUNT)) {
+    if (BALANCE_BEFORE.test(body.slice(Math.max(0, match.index - 20), match.index))) continue;
+    return toAmount(match[1]);
+  }
+  return null;
+};
+
+/** true = money out, false = money in, null = unclear. Whichever is said first wins. */
+const findDirection = (body) => {
+  const out = DEBIT.exec(body);
+  const inn = CREDIT.exec(body);
+  if (out && inn) return out.index < inn.index;
+  if (out) return true;
+  if (inn) return false;
+  return null;
+};
+
+const findReference = (body) => {
+  const match = REFERENCE.exec(body);
+  return match && /\d/.test(match[1]) ? match[1].toUpperCase() : null;
+};
+
+const cleanName = (raw) => {
+  const name = String(raw || "").replace(/\s+/g, " ").trim().slice(0, 60);
+  return /[A-Za-z]/.test(name) ? name : null;
+};
+
+// FNV-1a, 32 bits, as 8 hex digits: a stable id for an SMS with no reference.
+/* eslint-disable no-bitwise -- a hash is bit arithmetic */
+const fnv1a = (text) => {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i += 1) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash.toString(16).padStart(8, "0");
+};
+/* eslint-enable no-bitwise */
+
+export const parseBankSms = ({ sender, body, date } = {}) => {
+  const bank = bankOf(sender);
+  if (!bank || typeof body !== "string" || !body.trim() || !Number.isFinite(Number(date))) return null;
+  const text = body.replace(/\s+/g, " ").trim();
+  if (SKIP.test(text)) return null;
+
+  const amount = findAmount(text);
+  const debited = findDirection(text);
+  if (amount === null || debited === null) return null;
+
+  const upiId = UPI_ID.exec(text)?.[1]?.toLowerCase() ?? null;
+  const payee = cleanName((debited ? PAYEE_TO : PAYEE_FROM).exec(text)?.[1]);
+  const merchant = payee && !UPI_ID.test(payee) ? payee : null;
+
+  const ref = findReference(text);
+  const reference = `${bank}:${ref ?? `H${fnv1a(`${sender}|${date}|${text}`)}`}`.slice(0, MAX_REFERENCE);
+
+  return { reference, amount, debited, date: indiaDate(date), merchant, upiId };
+};

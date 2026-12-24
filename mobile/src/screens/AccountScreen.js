@@ -6,7 +6,7 @@ import { formatPhone } from "../auth/phone";
 import { Button, Card, Label } from "../components/ui";
 import { colors, spacing } from "../theme";
 
-export default function AccountScreen() {
+export default function AccountScreen({ navigation }) {
   const { user, logout } = useAuth();
   const [leaving, setLeaving] = useState(false);
 
@@ -18,6 +18,7 @@ export default function AccountScreen() {
         <Label>Phone</Label>
         <Text style={styles.value}>{user?.phone ? formatPhone(user.phone) : "—"}</Text>
       </Card>
+      <Button title="Bank SMS import" kind="secondary" onPress={() => navigation.navigate("SmsImport")} />
       <Button
         title="Log out"
         kind="secondary"

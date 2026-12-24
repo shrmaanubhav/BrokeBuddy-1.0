@@ -6,6 +6,10 @@ import { createSession } from "../api/session";
 import { tokenStore } from "../api/tokenStore";
 import { createPhoneLogin } from "./phoneLogin";
 import { firebaseAuth } from "./firebase";
+import { inbox } from "../sms/inbox";
+
+// A different account could log in next on this phone: it must opt in to SMS import itself.
+const resetSmsImport = () => inbox.setState({ enabled: false, lastSyncedAt: 0, lastCheckedAt: 0 }).catch(() => {});
 
 /**
  * Login state for the whole app: "loading" (reading the saved login),
@@ -23,6 +27,7 @@ export const AuthProvider = ({ children }) => {
         http: axios.create({ baseURL: API_URL, timeout: 20000 }),
         tokenStore,
         onLoggedOut: () => {
+          resetSmsImport();
           setUser(null);
           setStatus("loggedOut");
         },
@@ -63,6 +68,7 @@ export const AuthProvider = ({ children }) => {
   );
 
   const logout = useCallback(async () => {
+    await resetSmsImport();
     await session.logout();
     setUser(null);
     setStatus("loggedOut");
