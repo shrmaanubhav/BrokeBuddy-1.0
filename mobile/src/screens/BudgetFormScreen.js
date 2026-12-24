@@ -6,7 +6,7 @@ import { createApi, errorMessage, fieldErrors } from "../api/endpoints";
 import { Body, Button, ChipRow, ErrorText, Input, Label } from "../components/ui";
 import { CATEGORIES, budgetLabel, categoryLabel, formatINR } from "../lib/format";
 import { budgetPayload } from "../lib/transactionForm";
-import { colors, spacing } from "../theme";
+import { colors, spacing, font } from "../theme";
 
 const PERIODS = [
   { value: "MONTHLY", label: "Monthly" },
@@ -120,6 +120,6 @@ export default function BudgetFormScreen({ navigation, route }) {
 const styles = StyleSheet.create({
   scroll: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.lg, paddingBottom: spacing.xl * 2 },
-  note: { color: colors.warning, fontSize: 14 },
+  note: { color: colors.warning, fontFamily: font.regular, fontSize: 14 },
   danger: { marginTop: spacing.lg },
 });

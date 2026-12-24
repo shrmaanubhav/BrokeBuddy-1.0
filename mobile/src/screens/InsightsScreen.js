@@ -6,7 +6,7 @@ import { createApi } from "../api/endpoints";
 import { Body, Card, EmptyState, ErrorText, ProgressBar, Screen, SectionTitle, Title } from "../components/ui";
 import { barWidth, categoryLabel, dayLabel, formatINR, monthLabel, rangeLabel, shiftMonth, shortMonth, spendingChange, todayInIndia } from "../lib/format";
 import { useRemote } from "../lib/useRemote";
-import { colors, spacing } from "../theme";
+import { colors, spacing, font } from "../theme";
 
 const toneStyle = { up: { color: colors.error }, down: { color: colors.success }, flat: {}, none: {} };
 
@@ -139,22 +139,22 @@ export default function InsightsScreen() {
 const styles = StyleSheet.create({
   screen: { paddingBottom: 0 },
   monthRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: spacing.md },
-  month: { color: colors.text, fontSize: 18, fontWeight: "600" },
+  month: { color: colors.text, fontFamily: font.semibold, fontSize: 18 },
   arrow: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.border, alignItems: "center", justifyContent: "center" },
   arrowDisabled: { opacity: 0.3 },
-  arrowText: { color: colors.text, fontSize: 24, lineHeight: 28 },
+  arrowText: { color: colors.text, fontFamily: font.regular, fontSize: 24, lineHeight: 28 },
   content: { paddingBottom: spacing.xl },
-  cardLabel: { color: colors.muted, fontSize: 13 },
-  big: { color: colors.text, fontSize: 32, fontWeight: "700", marginVertical: spacing.xs, fontVariant: ["tabular-nums"] },
-  mid: { color: colors.text, fontSize: 18, fontWeight: "600", fontVariant: ["tabular-nums"] },
-  change: { color: colors.muted, fontSize: 14, marginBottom: spacing.md },
+  cardLabel: { color: colors.muted, fontFamily: font.regular, fontSize: 13 },
+  big: { color: colors.text, fontFamily: font.bold, fontSize: 32, marginVertical: spacing.xs, fontVariant: ["tabular-nums"] },
+  mid: { color: colors.text, fontFamily: font.semibold, fontSize: 18, fontVariant: ["tabular-nums"] },
+  change: { color: colors.muted, fontFamily: font.regular, fontSize: 14, marginBottom: spacing.md },
   split: { flexDirection: "row", justifyContent: "space-between", borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: spacing.md },
   barRow: { marginBottom: spacing.md },
   barTop: { flexDirection: "row", justifyContent: "space-between", gap: spacing.sm },
-  barLabel: { color: colors.text, fontSize: 15, flexShrink: 1 },
-  barValue: { color: colors.text, fontSize: 15, fontWeight: "600", fontVariant: ["tabular-nums"] },
-  barDetail: { color: colors.muted, fontSize: 12 },
-  others: { fontSize: 13 },
+  barLabel: { color: colors.text, fontFamily: font.regular, fontSize: 15, flexShrink: 1 },
+  barValue: { color: colors.text, fontFamily: font.semibold, fontSize: 15, fontVariant: ["tabular-nums"] },
+  barDetail: { color: colors.muted, fontFamily: font.regular, fontSize: 12 },
+  others: { fontFamily: font.regular, fontSize: 13 },
   largest: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.sm },
   flex: { flex: 1 },
 });

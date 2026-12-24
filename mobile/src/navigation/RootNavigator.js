@@ -6,7 +6,8 @@ import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 
 import { useAuth } from "../auth/AuthContext";
 import { Centered } from "../components/ui";
-import { colors } from "../theme";
+import { colors, font } from "../theme";
+import TabBar from "./TabBar";
 import PhoneScreen from "../screens/PhoneScreen";
 import CodeScreen from "../screens/CodeScreen";
 import NameScreen from "../screens/NameScreen";
@@ -25,24 +26,17 @@ import { useSmsAutoSync } from "../sms/useSmsSync";
 const Stack = createNativeStackNavigator();
 const Tabs = createBottomTabNavigator();
 
-// Text-only tabs: no icon font to bundle.
 const tabOptions = {
   headerShown: false,
-  tabBarIcon: () => null,
-  tabBarIconStyle: { display: "none" },
-  tabBarLabelStyle: { fontSize: 12, fontWeight: "600" },
-  tabBarItemStyle: { paddingHorizontal: 0 },
-  tabBarActiveTintColor: colors.primary,
-  tabBarInactiveTintColor: colors.muted,
-  tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
   sceneStyle: { backgroundColor: colors.background },
 };
+const renderTabBar = (props) => <TabBar {...props} />;
 
 const MainTabs = () => {
   // Imports new bank SMS on open and on return to the app, if the user turned it on.
   useSmsAutoSync();
   return (
-    <Tabs.Navigator screenOptions={tabOptions}>
+    <Tabs.Navigator screenOptions={tabOptions} tabBar={renderTabBar}>
       <Tabs.Screen name="Home" component={DashboardScreen} />
       <Tabs.Screen name="Transactions" component={TransactionsScreen} />
       <Tabs.Screen name="Budgets" component={BudgetsScreen} />
@@ -54,8 +48,10 @@ const MainTabs = () => {
 
 const formOptions = {
   headerShown: true,
-  headerStyle: { backgroundColor: colors.surface },
+  headerStyle: { backgroundColor: colors.background },
+  headerShadowVisible: false,
   headerTintColor: colors.text,
+  headerTitleStyle: { fontFamily: font.bold, fontSize: 18 },
 };
 
 const theme = {

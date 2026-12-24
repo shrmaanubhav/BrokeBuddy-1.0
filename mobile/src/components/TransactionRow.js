@@ -1,14 +1,17 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import CategoryIcon from "./CategoryIcon";
 import { categoryLabel, dateOf, formatINR, payeeName, relativeDay, sourceLabel } from "../lib/format";
-import { colors, spacing } from "../theme";
+import { colors, font, radius, spacing } from "../theme";
 
-export default function TransactionRow({ transaction, nicknames, today, onPress }) {
+/** `showDate` false when the list is already grouped by day. */
+export default function TransactionRow({ transaction, nicknames, today, onPress, showDate = true }) {
   const name = payeeName(transaction, nicknames);
   const received = transaction.debited === false;
   const amount = formatINR(received ? transaction.amount : -transaction.amount, { sign: received });
-  const details = [categoryLabel(transaction.category), relativeDay(dateOf(transaction), today), sourceLabel(transaction.source)]
+  const day = relativeDay(dateOf(transaction), today);
+  const details = [received ? "Received" : categoryLabel(transaction.category), showDate ? day : null, sourceLabel(transaction.source)]
     .filter(Boolean)
     .join(" · ");
 
@@ -16,12 +19,17 @@ export default function TransactionRow({ transaction, nicknames, today, onPress 
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${name}, ${received ? "received" : "spent"} ${formatINR(transaction.amount)}, ${details}`}
+      accessibilityLabel={`${name}, ${received ? "received" : "spent"} ${formatINR(transaction.amount)}, ${details}${showDate ? "" : `, ${day}`}`}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
+      <CategoryIcon category={transaction.category} received={received} />
       <View style={styles.main}>
-        <Text style={styles.name} numberOfLines={1}>{name}</Text>
-        <Text style={styles.details} numberOfLines={1}>{details}</Text>
+        <Text style={styles.name} numberOfLines={1}>
+          {name}
+        </Text>
+        <Text style={styles.details} numberOfLines={1}>
+          {details}
+        </Text>
       </View>
       <Text style={[styles.amount, received && styles.received]}>{amount}</Text>
     </Pressable>
@@ -29,19 +37,11 @@ export default function TransactionRow({ transaction, nicknames, today, onPress 
 }
 
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
-    gap: spacing.md,
-    minHeight: 56,
-  },
-  pressed: { opacity: 0.7 },
-  main: { flex: 1 },
-  name: { color: colors.text, fontSize: 16, fontWeight: "500" },
-  details: { color: colors.muted, fontSize: 13, marginTop: 2 },
-  amount: { color: colors.text, fontSize: 16, fontWeight: "600", fontVariant: ["tabular-nums"] },
+  row: { flexDirection: "row", alignItems: "center", paddingVertical: 10, paddingHorizontal: 6, gap: 12, minHeight: 62, borderRadius: radius.md },
+  pressed: { backgroundColor: colors.surfaceRaised },
+  main: { flex: 1, gap: 2 },
+  name: { color: colors.text, fontSize: 15.5, fontFamily: font.semibold },
+  details: { color: colors.muted, fontSize: 12.5, fontFamily: font.regular },
+  amount: { color: colors.text, fontSize: 15.5, fontFamily: font.bold, fontVariant: ["tabular-nums"], marginLeft: spacing.xs },
   received: { color: colors.success },
 });

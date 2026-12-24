@@ -6,7 +6,7 @@ import { createApi, errorMessage, fieldErrors } from "../api/endpoints";
 import { Body, Button, Card, ChipRow, ErrorText, Input, Label } from "../components/ui";
 import { CATEGORIES, categoryLabel, dateOf, formatINR, relativeDay, shiftDay, sourceLabel, todayInIndia } from "../lib/format";
 import { MAX_MERCHANT, MAX_NOTES, createPayload, editPayload, formFor } from "../lib/transactionForm";
-import { colors, spacing } from "../theme";
+import { colors, spacing, font } from "../theme";
 
 const CATEGORY_OPTIONS = CATEGORIES.map((value) => ({ value, label: categoryLabel(value) }));
 const DIRECTIONS = [
@@ -169,9 +169,9 @@ export default function TransactionFormScreen({ navigation, route }) {
 const styles = StyleSheet.create({
   scroll: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.lg, paddingBottom: spacing.xl * 2 },
-  amount: { color: colors.text, fontSize: 28, fontWeight: "700" },
-  payee: { color: colors.text, fontSize: 17, marginTop: spacing.xs, marginBottom: spacing.sm },
-  meta: { marginBottom: spacing.xs, fontSize: 14 },
-  notes: { fontSize: 16, minHeight: 80, textAlignVertical: "top" },
+  amount: { color: colors.text, fontFamily: font.bold, fontSize: 28 },
+  payee: { color: colors.text, fontFamily: font.regular, fontSize: 17, marginTop: spacing.xs, marginBottom: spacing.sm },
+  meta: { marginBottom: spacing.xs, fontFamily: font.regular, fontSize: 14 },
+  notes: { fontFamily: font.regular, fontSize: 16, minHeight: 80, textAlignVertical: "top" },
   danger: { marginTop: spacing.lg },
 });
