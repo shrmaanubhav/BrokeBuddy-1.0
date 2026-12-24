@@ -91,3 +91,13 @@ Release builds talk to production (`src/config.js`), bundle the JavaScript, and 
 5. Raise `versionCode` (and `versionName`) in `android/app/build.gradle` for every upload.
 
 With Play App Signing (the default), Google holds the key that signs the app users install. If the upload key is lost, Play support can reset it.
+
+## App icon
+
+Made from the web logo (`web-app/src/assets/logo.png`) on its own background colour (#060A14):
+
+- **Android 8 and later:** an adaptive icon (`res/mipmap-anydpi-v26/`). The logo sits inside the 66dp safe zone of the 108dp layer, so any launcher mask (circle, squircle and so on) keeps it whole.
+- **Older versions:** square and round PNGs at every density.
+- **Play listing:** `store/play-icon-512.png`, the full square with no mask; Play applies its own.
+
+If the logo changes, regenerate them all from the new one.
