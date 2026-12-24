@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useMemo, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 
 import { useAuth } from "../auth/AuthContext";
@@ -21,7 +21,8 @@ import {
   todayInIndia,
 } from "../lib/format";
 import { MAX_MERCHANT, MAX_NOTES, createPayload, editPayload, formFor } from "../lib/transactionForm";
-import { categoryStyle, colors, font, radius, spacing } from "../theme";
+import { font, radius, spacing } from "../theme";
+import { makeStyles, useTheme } from "../ThemeContext";
 
 const DIRECTIONS = [
   { value: true, label: "Spent" },
@@ -30,6 +31,8 @@ const DIRECTIONS = [
 
 /** Add a manual transaction, or edit one (an imported one: category and notes only). */
 export default function TransactionFormScreen({ navigation, route }) {
+  const { colors, categoryStyle } = useTheme();
+  const styles = useStyles();
   const original = route.params?.transaction ?? null;
   const { api: http } = useAuth();
   const api = useMemo(() => createApi(http), [http]);
@@ -233,7 +236,7 @@ export default function TransactionFormScreen({ navigation, route }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   scroll: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.xl * 2 },
   amountBox: { flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: spacing.md },
@@ -263,4 +266,4 @@ const styles = StyleSheet.create({
   tileTextSelected: { color: colors.text },
   pressed: { opacity: 0.8 },
   danger: { marginTop: spacing.md },
-});
+}));
