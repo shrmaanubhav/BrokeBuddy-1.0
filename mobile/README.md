@@ -32,7 +32,7 @@ Debug builds talk to `http://localhost:4000`, which `adb reverse` forwards to th
 
 ## Test
 ```sh
-npm test     # Jest: session/refresh logic and the phone-login steps
+npm test     # Jest: session/refresh, phone login, formatting, forms and API calls
 npm run lint
 ```
 
@@ -42,3 +42,12 @@ npm run lint
 3. **Storage:** the refresh token is kept in the Android Keystore (`react-native-keychain`), never in AsyncStorage. The access token stays in memory.
 4. **Expiry:** when the server answers `TOKEN_EXPIRED`, the app refreshes once and retries (`src/api/session.js`). Parallel requests share that one refresh, because the server ends the login if a refresh token is used twice.
 5. **Log out:** the server is told to end the login (`/api/auth/token/revoke`), and the phone forgets it.
+
+## Screens
+Four tabs, all on the web app's existing endpoints, so both apps show the same figures. The server computes every total; the app only formats them (`src/lib/format.js`, which mirrors the web app's helpers).
+- **Home:** this month's spending against the same days last month, budgets and recent transactions. The avatar opens Account (name, phone, Log out).
+- **Transactions:** search (payee, UPI ID, notes or nickname), filter by spent or received, add a manual transaction. Tapping one edits it. Imported ones (bank SMS or email) can only change category and notes, and can't be deleted; the server enforces the same.
+- **Budgets:** monthly or weekly (Monday to Sunday), for all spending or one category. A scope has one budget, so adding another for it replaces the limit; the form warns first.
+- **Insights:** any past month: totals, the change from last month, categories, top payees, largest payments and a six-month trend.
+
+Each screen reloads when it comes back into view, and on pull-to-refresh.

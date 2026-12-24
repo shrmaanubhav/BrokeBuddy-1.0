@@ -1,0 +1,53 @@
+/**
+ * The server calls the screens make, on the session's client (which adds the
+ * login token). Every endpoint already exists for the web app; user identity
+ * always comes from the token, never from these arguments.
+ */
+export const createApi = (http) => ({
+  profile: () => http.get("/api/profile/me").then((res) => res.data),
+
+  /** Newest first. With no filters, every transaction. */
+  transactions: ({ query, debited } = {}) => {
+    const params = {};
+    if (query && query.trim()) params.query = query.trim();
+    if (debited === true || debited === false) params.debited = String(debited);
+    return http.get("/api/transactions/search", { params }).then((res) => (Array.isArray(res.data) ? res.data : []));
+  },
+  createTransaction: (payload) => http.post("/api/transactions", payload).then((res) => res.data.transaction),
+  updateTransaction: (id, payload) =>
+    http.patch(`/api/transactions/${encodeURIComponent(id)}`, payload).then((res) => res.data.transaction),
+  deleteTransaction: (id) => http.delete(`/api/transactions/${encodeURIComponent(id)}`).then(() => true),
+
+  /** { upiId: nickname } */
+  nicknames: () => http.get("/api/nicknames").then((res) => res.data ?? {}),
+
+  budgets: () => http.get("/api/budgets").then((res) => res.data?.budgets ?? []),
+  setBudget: (payload) => http.put("/api/budgets", payload).then((res) => res.data.budget),
+  deleteBudget: (id) => http.delete(`/api/budgets/${encodeURIComponent(id)}`).then(() => true),
+
+  /** month: "YYYY-MM", or omitted for this month. */
+  insights: (month) => http.get("/api/insights", { params: month ? { month } : {} }).then((res) => res.data),
+});
+
+/**
+ * A short message for a failed call. Field errors come back separately
+ * (fieldErrors) so a form can show them next to the field.
+ */
+export const errorMessage = (error, fallback = "Something went wrong. Try again.") => {
+  if (!error?.response) {
+    if (error?.name === "LoggedOutError") return "You've been logged out.";
+    return "Can't reach BrokeBuddy. Check your connection and try again.";
+  }
+  const { status, data } = error.response;
+  if (status === 400 && data?.fields) return "Check the highlighted fields.";
+  if (status === 404) return "That item no longer exists. Pull down to refresh.";
+  if (status === 429) return "Too many requests. Wait a minute and try again.";
+  if (status >= 500) return fallback;
+  return typeof data?.message === "string" ? data.message : fallback;
+};
+
+/** { field: message } from a 400 VALIDATION_ERROR, else {}. */
+export const fieldErrors = (error) => {
+  const fields = error?.response?.status === 400 ? error.response.data?.fields : null;
+  return fields && typeof fields === "object" ? fields : {};
+};
