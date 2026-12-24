@@ -1,45 +1,47 @@
 import React, { useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { RefreshControl, ScrollView, Text, View } from "react-native";
 
 import { useAuth } from "../auth/AuthContext";
 import { createApi } from "../api/endpoints";
-import { Body, Card, EmptyState, ErrorText, ProgressBar, Screen, SectionTitle, Title } from "../components/ui";
-import { barWidth, categoryLabel, dayLabel, formatINR, monthLabel, rangeLabel, shiftMonth, shortMonth, spendingChange, todayInIndia } from "../lib/format";
+import CategoryIcon from "../components/CategoryIcon";
+import MonthChart from "../components/MonthChart";
+import { Card, ChangePill, EmptyState, ErrorText, IconButton, ProgressBar, Screen, SectionTitle, Skeleton, Title } from "../components/ui";
+import { barWidth, categoryLabel, dayLabel, formatINR, monthLabel, rangeLabel, shiftMonth, spendingChange, todayInIndia } from "../lib/format";
 import { useRemote } from "../lib/useRemote";
-import { spacing, font } from "../theme";
+import { font, radius, spacing } from "../theme";
 import { makeStyles, useTheme } from "../ThemeContext";
 
-const toneStyle = (colors) => ({ up: { color: colors.error }, down: { color: colors.success }, flat: {}, none: {} });
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-/** A label, a value and a bar of `percent` width: one row of a ranked list. */
-const BarRow = ({ label, value, percent, detail }) => {
+/**
+ * One ranked row: who or what, the amount, and a bar of its share. Every bar is
+ * the same brand fill: the icon and name say which row is which, never colour.
+ */
+const ShareRow = ({ leading, label, value, percent, detail }) => {
   const styles = useStyles();
   return (
-    <View style={styles.barRow} accessible accessibilityLabel={`${label}: ${value}${detail ? `, ${detail}` : ""}`}>
-      <View style={styles.barTop}>
-        <Text style={styles.barLabel} numberOfLines={1}>{label}</Text>
-        <Text style={styles.barValue}>{value}</Text>
+    <View style={styles.shareRow} accessible accessibilityLabel={`${label}: ${value}${detail ? `, ${detail}` : ""}`}>
+      {leading}
+      <View style={styles.flex}>
+        <View style={styles.shareTop}>
+          <Text style={styles.rowLabel} numberOfLines={1}>
+            {label}
+          </Text>
+          <Text style={styles.rowValue}>{value}</Text>
+        </View>
+        <ProgressBar percent={barWidth(percent)} height={6} />
+        {detail ? <Text style={styles.rowDetail}>{detail}</Text> : null}
       </View>
-      <ProgressBar percent={barWidth(percent)} />
-      {detail ? <Text style={styles.barDetail}>{detail}</Text> : null}
     </View>
   );
 };
 
-const Arrow = ({ label, onPress, disabled, hint }) => {
+const Rank = ({ n }) => {
   const styles = useStyles();
   return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      hitSlop={12}
-      accessibilityRole="button"
-      accessibilityLabel={hint}
-      accessibilityState={{ disabled }}
-      style={[styles.arrow, disabled && styles.arrowDisabled]}
-    >
-      <Text style={styles.arrowText}>{label}</Text>
-    </Pressable>
+    <View style={styles.rank}>
+      <Text style={styles.rankText}>{n}</Text>
+    </View>
   );
 };
 
@@ -54,90 +56,136 @@ export default function InsightsScreen() {
 
   const shown = data?.month === month ? data : null;
   const change = shown ? spendingChange(shown) : null;
-  const trendTop = shown ? Math.max(0, ...shown.trend.map((t) => t.spent)) : 0;
+  const summary = shown?.summary;
 
   return (
     <Screen edges={["top"]} style={styles.screen}>
       <Title>Insights</Title>
       <View style={styles.monthRow}>
-        <Arrow label="‹" hint="Previous month" onPress={() => setMonth(shiftMonth(month, -1))} />
-        <Text style={styles.month} accessibilityRole="header">{monthLabel(month)}</Text>
-        <Arrow label="›" hint="Next month" onPress={() => setMonth(shiftMonth(month, 1))} disabled={month >= thisMonth} />
+        <IconButton icon="ChevronLeft" label="Previous month" onPress={() => setMonth(shiftMonth(month, -1))} />
+        <View style={styles.monthTitle}>
+          <Text style={styles.month} accessibilityRole="header">
+            {monthLabel(month)}
+          </Text>
+          {shown?.isCurrent ? <Text style={styles.monthNote}>So far · {rangeLabel(shown.period)}</Text> : null}
+        </View>
+        <IconButton icon="ChevronRight" label="Next month" onPress={() => setMonth(shiftMonth(month, 1))} disabled={month >= thisMonth} />
       </View>
+
       <ScrollView
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} colors={[colors.primary]} />}
+        showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} colors={[colors.primary]} progressBackgroundColor={colors.surface} />}
         contentContainerStyle={styles.content}
       >
         <ErrorText>{error}</ErrorText>
-        {!shown && (loading || !error) ? <ActivityIndicator color={colors.primary} accessibilityLabel="Loading insights" /> : null}
+        {!shown && (loading || !error) ? (
+          <View accessibilityLabel="Loading insights">
+            <Card>
+              <Skeleton width="40%" height={13} />
+              <Skeleton width="60%" height={36} style={styles.gapTop} />
+              <Skeleton width="50%" height={22} radius={11} style={styles.gapTop} />
+            </Card>
+            <Card>
+              <Skeleton height={150} radius={radius.md} />
+            </Card>
+          </View>
+        ) : null}
+
         {shown ? (
           <>
             <Card>
-              <Text style={styles.cardLabel}>Spent {shown.isCurrent ? `so far (${rangeLabel(shown.period)})` : ""}</Text>
-              <Text style={styles.big}>{formatINR(shown.summary.spent, { decimals: 0 })}</Text>
-              <Text style={[styles.change, toneStyle(colors)[change.tone]]}>{change.text}</Text>
-              <View style={styles.split}>
-                <View>
+              <Text style={styles.cardLabel}>Spent</Text>
+              <Text style={styles.big} adjustsFontSizeToFit numberOfLines={1}>
+                {formatINR(summary.spent, { decimals: 0 })}
+              </Text>
+              <ChangePill change={change} />
+              <View style={styles.stats}>
+                <View style={styles.stat}>
                   <Text style={styles.cardLabel}>Received</Text>
-                  <Text style={styles.mid}>{formatINR(shown.summary.received, { decimals: 0 })}</Text>
+                  <Text style={[styles.statValue, styles.received]}>{formatINR(summary.received, { decimals: 0 })}</Text>
                 </View>
-                <View>
+                <View style={styles.stat}>
                   <Text style={styles.cardLabel}>Net</Text>
-                  <Text style={styles.mid}>{formatINR(shown.summary.net, { decimals: 0, sign: true })}</Text>
+                  <Text style={styles.statValue}>{formatINR(summary.net, { decimals: 0, sign: true })}</Text>
                 </View>
+                {summary.averageSpentPerDay !== undefined ? (
+                  <View style={styles.stat}>
+                    <Text style={styles.cardLabel}>Per day</Text>
+                    <Text style={styles.statValue}>{formatINR(summary.averageSpentPerDay, { decimals: 0 })}</Text>
+                  </View>
+                ) : null}
               </View>
             </Card>
 
+            <SectionTitle>Spending by month</SectionTitle>
+            <Card>
+              <MonthChart trend={shown.trend} selected={month} current={thisMonth} onSelect={setMonth} />
+              <Text style={styles.hint}>Tap a month to see it.</Text>
+            </Card>
+
             <SectionTitle>Where it went</SectionTitle>
-            {shown.categories.length === 0 ? <EmptyState>No spending this month.</EmptyState> : null}
-            {shown.categories.map((c) => (
-              <BarRow
-                key={c.category}
-                label={categoryLabel(c.category)}
-                value={formatINR(c.amount, { decimals: 0 })}
-                percent={c.share}
-                detail={`${Math.round(c.share)}% · ${c.transactions} transaction${c.transactions === 1 ? "" : "s"}`}
-              />
-            ))}
+            <Card>
+              {shown.categories.length === 0 ? (
+                <EmptyState icon="ChartPie" title="Nothing spent">
+                  No spending in {monthLabel(month)}.
+                </EmptyState>
+              ) : null}
+              {shown.categories.map((c) => (
+                <ShareRow
+                  key={c.category}
+                  leading={<CategoryIcon category={c.category} size={38} />}
+                  label={categoryLabel(c.category)}
+                  value={formatINR(c.amount, { decimals: 0 })}
+                  percent={c.share}
+                  detail={`${Math.round(c.share)}% · ${plural(c.transactions, "transaction")}`}
+                />
+              ))}
+            </Card>
 
             {shown.payees.list.length ? (
               <>
                 <SectionTitle>Top payees</SectionTitle>
-                {shown.payees.list.map((p) => (
-                  <BarRow key={p.payee} label={p.payee} value={formatINR(p.amount, { decimals: 0 })} percent={p.share} />
-                ))}
-                {shown.payees.others.payees ? (
-                  <Body style={styles.others}>
-                    + {shown.payees.others.payees} more: {formatINR(shown.payees.others.amount, { decimals: 0 })}
-                  </Body>
-                ) : null}
+                <Card>
+                  {shown.payees.list.map((p, i) => (
+                    <ShareRow
+                      key={p.payee}
+                      leading={<Rank n={i + 1} />}
+                      label={p.payee}
+                      value={formatINR(p.amount, { decimals: 0 })}
+                      percent={p.share}
+                      detail={`${Math.round(p.share)}% of spending`}
+                    />
+                  ))}
+                  {shown.payees.others.payees ? (
+                    <Text style={styles.others}>
+                      + {plural(shown.payees.others.payees, "more payee")}: {formatINR(shown.payees.others.amount, { decimals: 0 })}
+                    </Text>
+                  ) : null}
+                </Card>
               </>
             ) : null}
 
             {shown.largest.length ? (
               <>
                 <SectionTitle>Largest payments</SectionTitle>
-                {shown.largest.map((t) => (
-                  <View key={t.id} style={styles.largest}>
-                    <View style={styles.flex}>
-                      <Text style={styles.barLabel} numberOfLines={1}>{t.payee}</Text>
-                      <Text style={styles.barDetail}>{dayLabel(t.date)} · {categoryLabel(t.category)}</Text>
+                <Card style={styles.listCard}>
+                  {shown.largest.map((t) => (
+                    <View key={t.id} style={styles.payment} accessible accessibilityLabel={`${t.payee}, ${formatINR(t.amount)}, ${dayLabel(t.date)}, ${categoryLabel(t.category)}`}>
+                      <CategoryIcon category={t.category} size={38} />
+                      <View style={styles.flex}>
+                        <Text style={styles.rowLabel} numberOfLines={1}>
+                          {t.payee}
+                        </Text>
+                        <Text style={styles.rowDetail}>
+                          {dayLabel(t.date)} · {categoryLabel(t.category)}
+                        </Text>
+                      </View>
+                      <Text style={styles.rowValue}>{formatINR(t.amount)}</Text>
                     </View>
-                    <Text style={styles.barValue}>{formatINR(t.amount)}</Text>
-                  </View>
-                ))}
+                  ))}
+                </Card>
               </>
             ) : null}
-
-            <SectionTitle>Spending by month</SectionTitle>
-            {shown.trend.map((t) => (
-              <BarRow
-                key={t.month}
-                label={`${shortMonth(t.month)} ${t.month.slice(0, 4)}${t.month === thisMonth ? " (so far)" : ""}`}
-                value={formatINR(t.spent, { decimals: 0 })}
-                percent={trendTop ? (t.spent / trendTop) * 100 : 0}
-              />
-            ))}
           </>
         ) : null}
       </ScrollView>
@@ -148,22 +196,28 @@ export default function InsightsScreen() {
 const useStyles = makeStyles((colors) => ({
   screen: { paddingBottom: 0 },
   monthRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: spacing.md },
-  month: { color: colors.text, fontFamily: font.semibold, fontSize: 18 },
-  arrow: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.border, alignItems: "center", justifyContent: "center" },
-  arrowDisabled: { opacity: 0.3 },
-  arrowText: { color: colors.text, fontFamily: font.regular, fontSize: 24, lineHeight: 28 },
+  monthTitle: { alignItems: "center" },
+  month: { color: colors.text, fontFamily: font.bold, fontSize: 18 },
+  monthNote: { color: colors.muted, fontFamily: font.medium, fontSize: 12.5, marginTop: 2 },
   content: { paddingBottom: spacing.xl },
-  cardLabel: { color: colors.muted, fontFamily: font.regular, fontSize: 13 },
-  big: { color: colors.text, fontFamily: font.bold, fontSize: 32, marginVertical: spacing.xs, fontVariant: ["tabular-nums"] },
-  mid: { color: colors.text, fontFamily: font.semibold, fontSize: 18, fontVariant: ["tabular-nums"] },
-  change: { color: colors.muted, fontFamily: font.regular, fontSize: 14, marginBottom: spacing.md },
-  split: { flexDirection: "row", justifyContent: "space-between", borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: spacing.md },
-  barRow: { marginBottom: spacing.md },
-  barTop: { flexDirection: "row", justifyContent: "space-between", gap: spacing.sm },
-  barLabel: { color: colors.text, fontFamily: font.regular, fontSize: 15, flexShrink: 1 },
-  barValue: { color: colors.text, fontFamily: font.semibold, fontSize: 15, fontVariant: ["tabular-nums"] },
-  barDetail: { color: colors.muted, fontFamily: font.regular, fontSize: 12 },
-  others: { fontFamily: font.regular, fontSize: 13 },
-  largest: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.sm },
+  gapTop: { marginTop: 14 },
+  cardLabel: { color: colors.muted, fontFamily: font.medium, fontSize: 13 },
+  // A standalone figure: the font's proportional digits.
+  big: { color: colors.text, fontFamily: font.extrabold, fontSize: 36, letterSpacing: -0.8, marginTop: 2, marginBottom: 10 },
+  stats: { flexDirection: "row", marginTop: spacing.md, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: colors.border },
+  stat: { flex: 1, gap: 2 },
+  statValue: { color: colors.text, fontFamily: font.bold, fontSize: 16 },
+  received: { color: colors.success },
+  hint: { color: colors.faint, fontFamily: font.regular, fontSize: 12, textAlign: "center", marginTop: 10 },
+  shareRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 8 },
+  shareTop: { flexDirection: "row", justifyContent: "space-between", gap: spacing.sm },
   flex: { flex: 1 },
+  rowLabel: { color: colors.text, fontFamily: font.semibold, fontSize: 15, flexShrink: 1 },
+  rowValue: { color: colors.text, fontFamily: font.bold, fontSize: 15, fontVariant: ["tabular-nums"] },
+  rowDetail: { color: colors.muted, fontFamily: font.regular, fontSize: 12 },
+  rank: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center" },
+  rankText: { color: colors.accent, fontFamily: font.bold, fontSize: 14 },
+  others: { color: colors.muted, fontFamily: font.medium, fontSize: 13, marginTop: 4 },
+  listCard: { paddingVertical: 6 },
+  payment: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10 },
 }));

@@ -7,7 +7,7 @@ import BudgetCard from "../components/BudgetCard";
 import Gradient from "../components/Gradient";
 import Icon from "../components/Icon";
 import TransactionRow from "../components/TransactionRow";
-import { Avatar, Card, EmptyState, ErrorText, Pill, Screen, SectionTitle, Skeleton } from "../components/ui";
+import { Avatar, Card, ChangePill, EmptyState, ErrorText, Screen, SectionTitle, Skeleton } from "../components/ui";
 import { formatINR, monthLabel, sortBudgets, spendingChange, todayInIndia } from "../lib/format";
 import { useRemote } from "../lib/useRemote";
 import { font, radius, spacing } from "../theme";
@@ -15,9 +15,6 @@ import { makeStyles, useTheme } from "../ThemeContext";
 
 const RECENT = 5;
 const BUDGETS_SHOWN = 3;
-// spendingChange's ▲/▼ text, as an icon plus the rest.
-const changeIcon = { up: "TrendingUp", down: "TrendingDown" };
-const stripArrow = (text) => text.replace(/^[▲▼]\s*/, "");
 
 const greeting = () => {
   const hour = new Date().getHours();
@@ -102,9 +99,7 @@ export default function DashboardScreen({ navigation }) {
             <Text style={styles.heroAmount} adjustsFontSizeToFit numberOfLines={1}>
               {formatINR(month.summary.spent, { decimals: 0 })}
             </Text>
-            <Pill tone="onBrand" icon={changeIcon[change.tone]}>
-              {stripArrow(change.text)}
-            </Pill>
+            <ChangePill change={change} onBrand />
             <View style={styles.heroStats}>
               <View style={styles.heroStat}>
                 <Text style={styles.heroStatLabel}>Received</Text>
@@ -191,7 +186,7 @@ const useStyles = makeStyles((colors) => ({
   heroGlow: { position: "absolute", width: 220, height: 220, borderRadius: 110, right: -70, top: -90, backgroundColor: "rgba(255,255,255,0.10)" },
   heroTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   heroLabel: { color: "rgba(255,255,255,0.85)", fontSize: 14, fontFamily: font.semibold },
-  heroAmount: { color: "#ffffff", fontSize: 40, fontFamily: font.extrabold, letterSpacing: -1, marginTop: 6, marginBottom: 10, fontVariant: ["tabular-nums"] },
+  heroAmount: { color: "#ffffff", fontSize: 40, fontFamily: font.extrabold, letterSpacing: -1, marginTop: 6, marginBottom: 10 },
   heroStats: { flexDirection: "row", alignItems: "center", marginTop: 18, backgroundColor: colors.scrim, borderRadius: radius.md, paddingVertical: 12 },
   heroStat: { flex: 1, alignItems: "center", gap: 2 },
   heroStatLabel: { color: "rgba(255,255,255,0.75)", fontSize: 12, fontFamily: font.medium },

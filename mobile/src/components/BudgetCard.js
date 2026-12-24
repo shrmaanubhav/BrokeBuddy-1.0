@@ -4,16 +4,20 @@ import { Pressable, Text, View } from "react-native";
 import CategoryIcon from "./CategoryIcon";
 import Icon from "./Icon";
 import { Card, ProgressBar } from "./ui";
-import { barWidth, budgetLabel, budgetStatusText, budgetTone, formatINR } from "../lib/format";
+import { barWidth, budgetLabel, budgetStatusText, budgetTone, categoryLabel, formatINR } from "../lib/format";
 import { font } from "../theme";
 import { makeStyles, useTheme } from "../ThemeContext";
 
-/** One budget with this period's spending (all figures from the server). */
-export default function BudgetCard({ budget, onPress }) {
+/**
+ * One budget with this period's spending (all figures from the server).
+ * `showPeriod` false under a "Monthly" / "Weekly" heading.
+ */
+export default function BudgetCard({ budget, onPress, showPeriod = true }) {
   const { colors } = useTheme();
   const styles = useStyles();
   const tone = budgetTone(budget);
   const label = budgetLabel(budget);
+  const title = showPeriod ? label : categoryLabel(budget.category);
   const status = budgetStatusText(budget);
   const percent = Math.round(budget.percentUsed);
   const body = (
@@ -26,7 +30,7 @@ export default function BudgetCard({ budget, onPress }) {
         )}
         <View style={styles.titles}>
           <Text style={styles.label} numberOfLines={1}>
-            {label}
+            {title}
           </Text>
           <Text style={styles.figures}>
             {formatINR(budget.spent)} <Text style={styles.of}>of {formatINR(budget.amount)}</Text>
