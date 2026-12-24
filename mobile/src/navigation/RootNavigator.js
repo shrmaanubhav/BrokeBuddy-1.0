@@ -17,6 +17,8 @@ import BudgetsScreen from "../screens/BudgetsScreen";
 import BudgetFormScreen from "../screens/BudgetFormScreen";
 import InsightsScreen from "../screens/InsightsScreen";
 import AccountScreen from "../screens/AccountScreen";
+import ChatScreen from "../screens/ChatScreen";
+import ChatHistoryScreen from "../screens/ChatHistoryScreen";
 
 const Stack = createNativeStackNavigator();
 const Tabs = createBottomTabNavigator();
@@ -26,7 +28,8 @@ const tabOptions = {
   headerShown: false,
   tabBarIcon: () => null,
   tabBarIconStyle: { display: "none" },
-  tabBarLabelStyle: { fontSize: 14, fontWeight: "600" },
+  tabBarLabelStyle: { fontSize: 12, fontWeight: "600" },
+  tabBarItemStyle: { paddingHorizontal: 0 },
   tabBarActiveTintColor: colors.primary,
   tabBarInactiveTintColor: colors.muted,
   tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
@@ -39,6 +42,7 @@ const MainTabs = () => (
     <Tabs.Screen name="Transactions" component={TransactionsScreen} />
     <Tabs.Screen name="Budgets" component={BudgetsScreen} />
     <Tabs.Screen name="Insights" component={InsightsScreen} />
+    <Tabs.Screen name="BUD" component={ChatScreen} options={{ tabBarHideOnKeyboard: true }} />
   </Tabs.Navigator>
 );
 
@@ -73,6 +77,7 @@ export default function RootNavigator() {
             <Stack.Screen name="TransactionForm" component={TransactionFormScreen} options={formOptions} />
             <Stack.Screen name="BudgetForm" component={BudgetFormScreen} options={formOptions} />
             <Stack.Screen name="Account" component={AccountScreen} options={{ ...formOptions, title: "Account" }} />
+            <Stack.Screen name="ChatHistory" component={ChatHistoryScreen} options={{ ...formOptions, title: "Chat history" }} />
           </>
         ) : (
           <>
