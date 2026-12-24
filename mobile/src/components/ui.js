@@ -105,7 +105,9 @@ export const Button = ({ title, onPress, disabled, loading, kind = "primary", ic
       ) : (
         <View style={styles.buttonInner}>
           {icon ? <Icon name={icon} size={18} color={textColor} /> : null}
-          <Text style={[styles.buttonText, { color: textColor }]}>{title}</Text>
+          <Text style={[styles.buttonText, { color: textColor }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+            {title}
+          </Text>
         </View>
       )}
     </Pressable>
@@ -372,13 +374,13 @@ const useStyles = makeStyles((colors) => ({
     marginTop: spacing.sm,
     overflow: "hidden",
   },
-  buttonInner: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  buttonInner: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, maxWidth: "100%" },
   secondary: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderStrong },
   ghost: { backgroundColor: "transparent" },
   danger: { backgroundColor: colors.errorSoft, borderWidth: 1, borderColor: `${colors.error}59` },
   disabled: { opacity: 0.45 },
   pressed: { opacity: 0.82, transform: [{ scale: 0.985 }] },
-  buttonText: { fontSize: 16, fontFamily: font.bold, letterSpacing: 0.1 },
+  buttonText: { flexShrink: 1, fontSize: 16, fontFamily: font.bold, letterSpacing: 0.1 },
   iconButton: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   iconButtonPrimary: { borderWidth: 0 },
   avatar: { alignItems: "center", justifyContent: "center", overflow: "hidden" },

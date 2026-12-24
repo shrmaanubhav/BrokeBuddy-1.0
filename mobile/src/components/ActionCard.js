@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 
+import Icon from "./Icon";
 import { Button } from "./ui";
 import { ACTION_STATES, kindText, timeLeft } from "../lib/chat";
 import { radius, spacing, font } from "../theme";
-import { makeStyles } from "../ThemeContext";
+import { makeStyles, useTheme } from "../ThemeContext";
 
+const STATUS_ICON = { [ACTION_STATES.DONE]: "Check", [ACTION_STATES.CANCELLED]: "X", [ACTION_STATES.CLOSED]: "X" };
 const STATUS_TEXT = {
   [ACTION_STATES.DONE]: "Done",
   [ACTION_STATES.CANCELLED]: "Cancelled",
@@ -17,6 +19,7 @@ const STATUS_TEXT = {
  * presses Confirm; the server then reports what happened in the chat.
  */
 export default function ActionCard({ action, onConfirm, onCancel, onExpire }) {
+  const { colors } = useTheme();
   const styles = useStyles();
   const text = kindText(action.kind);
   const waiting = action.state === ACTION_STATES.PENDING || action.state === ACTION_STATES.WORKING;
@@ -40,7 +43,10 @@ export default function ActionCard({ action, onConfirm, onCancel, onExpire }) {
 
   return (
     <View style={[styles.card, text.danger && styles.danger, !waiting && styles.finished]} accessibilityLabel={text.title}>
-      <Text style={styles.title}>{text.title}</Text>
+      <View style={styles.titleRow}>
+        <Icon name={text.danger ? "Trash2" : "ShieldCheck"} size={17} color={text.danger ? colors.error : colors.accent} />
+        <Text style={styles.title}>{text.title}</Text>
+      </View>
       <Text style={styles.summary}>{action.summary}</Text>
       {waiting ? (
         <View style={styles.buttons}>
@@ -54,7 +60,12 @@ export default function ActionCard({ action, onConfirm, onCancel, onExpire }) {
           <Button title="Cancel" kind="secondary" onPress={onCancel} disabled={working} style={styles.button} />
         </View>
       ) : null}
-      <Text style={styles.status} accessibilityLiveRegion="polite">{status}</Text>
+      <View style={styles.statusRow}>
+        {waiting ? null : <Icon name={STATUS_ICON[action.state]} size={14} color={action.state === ACTION_STATES.DONE ? colors.success : colors.muted} />}
+        <Text style={[styles.status, action.state === ACTION_STATES.DONE && styles.done]} accessibilityLiveRegion="polite">
+          {status}
+        </Text>
+      </View>
     </View>
   );
 }
@@ -66,13 +77,16 @@ const useStyles = makeStyles((colors) => ({
     borderRadius: radius.md,
     padding: spacing.md,
     marginTop: spacing.sm,
-    backgroundColor: colors.background,
+    backgroundColor: colors.primarySoft,
   },
-  danger: { borderColor: colors.error },
-  finished: { borderColor: colors.border },
-  title: { color: colors.text, fontFamily: font.bold, fontSize: 15, marginBottom: spacing.xs },
+  danger: { borderColor: colors.error, backgroundColor: colors.errorSoft },
+  finished: { borderColor: colors.border, backgroundColor: colors.background },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: spacing.xs },
+  title: { flex: 1, color: colors.text, fontFamily: font.bold, fontSize: 15 },
   summary: { color: colors.text, fontFamily: font.regular, fontSize: 15, lineHeight: 21 },
   buttons: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.sm },
   button: { flex: 1 },
-  status: { color: colors.muted, fontFamily: font.regular, fontSize: 12, marginTop: spacing.sm },
+  statusRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: spacing.sm },
+  status: { flex: 1, color: colors.muted, fontFamily: font.regular, fontSize: 12 },
+  done: { color: colors.success, fontFamily: font.semibold },
 }));

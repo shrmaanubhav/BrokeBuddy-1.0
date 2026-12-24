@@ -1,11 +1,12 @@
 import React, { useState } from "react";
-import { KeyboardAvoidingView } from "react-native";
+import { KeyboardAvoidingView, View } from "react-native";
 
-import { Body, Button, ErrorText, Input, Screen, Title } from "../components/ui";
+import AuthHeader from "../components/AuthHeader";
+import { Button, ErrorText, Input, Screen } from "../components/ui";
 import { useAuth } from "../auth/AuthContext";
 import { formatPhone, isSixDigitCode } from "../auth/phone";
 import { loginErrorMessage } from "../auth/phoneLogin";
-import { spacing } from "../theme";
+import { font, spacing } from "../theme";
 import { makeStyles } from "../ThemeContext";
 
 export default function CodeScreen({ navigation, route }) {
@@ -50,8 +51,9 @@ export default function CodeScreen({ navigation, route }) {
   return (
     <Screen>
       <KeyboardAvoidingView behavior="padding" style={styles.content}>
-        <Title>Enter the code</Title>
-        <Body>We sent a 6-digit code to {formatPhone(phone)}.</Body>
+        <AuthHeader icon="MessageSquareText" title="Enter the code">
+          We sent a 6-digit code to {formatPhone(phone)}.
+        </AuthHeader>
 
         <Input
           value={code}
@@ -66,18 +68,25 @@ export default function CodeScreen({ navigation, route }) {
           maxLength={6}
           autoFocus
           accessibilityLabel="Code from SMS"
+          inputStyle={styles.code}
           onSubmitEditing={confirm}
         />
         <ErrorText>{error}</ErrorText>
 
         <Button title="Log in" onPress={confirm} loading={checking} disabled={code.length !== 6} />
-        <Button title="Send a new code" kind="secondary" onPress={resend} loading={resending} disabled={checking} />
-        <Button title="Change number" kind="secondary" onPress={() => navigation.goBack()} disabled={checking} />
+        <View style={styles.links}>
+          <Button title="Send a new code" kind="ghost" onPress={resend} loading={resending} disabled={checking} style={styles.link} />
+          <Button title="Change number" kind="ghost" onPress={() => navigation.goBack()} disabled={checking} style={styles.link} />
+        </View>
       </KeyboardAvoidingView>
     </Screen>
   );
 }
 
-const useStyles = makeStyles((colors) => ({
+const useStyles = makeStyles(() => ({
   content: { flex: 1, justifyContent: "center", gap: spacing.xs },
+  // Wide spacing so the six digits read as boxes.
+  code: { fontFamily: font.bold, fontSize: 26, letterSpacing: 12, textAlign: "center" },
+  links: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.xs },
+  link: { flex: 1 },
 }));

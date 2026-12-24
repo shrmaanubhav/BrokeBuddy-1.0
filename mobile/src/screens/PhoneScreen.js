@@ -1,14 +1,17 @@
 import React, { useState } from "react";
 import { KeyboardAvoidingView, Text, View } from "react-native";
 
-import { Body, Button, ErrorText, Input, Screen, Title } from "../components/ui";
+import AuthHeader from "../components/AuthHeader";
+import Icon from "../components/Icon";
+import { Button, ErrorText, Input, Screen } from "../components/ui";
 import { useAuth } from "../auth/AuthContext";
 import { toE164 } from "../auth/phone";
 import { loginErrorMessage } from "../auth/phoneLogin";
-import { spacing, font } from "../theme";
-import { makeStyles } from "../ThemeContext";
+import { font, radius, spacing } from "../theme";
+import { makeStyles, useTheme } from "../ThemeContext";
 
 export default function PhoneScreen({ navigation }) {
+  const { colors } = useTheme();
   const styles = useStyles();
   const { newPhoneLogin } = useAuth();
   const [number, setNumber] = useState("");
@@ -37,11 +40,13 @@ export default function PhoneScreen({ navigation }) {
   return (
     <Screen>
       <KeyboardAvoidingView behavior="padding" style={styles.content}>
-        <Title>Welcome to BrokeBuddy</Title>
-        <Body>Enter your mobile number. We'll text you a code to log in.</Body>
+        <AuthHeader title="Log in with your phone">Enter your mobile number and we'll text you a code.</AuthHeader>
 
         <View style={styles.row}>
-          <Text style={styles.prefix}>+91</Text>
+          <View style={styles.prefix}>
+            <Text style={styles.flag}>🇮🇳</Text>
+            <Text style={styles.prefixText}>+91</Text>
+          </View>
           <Input
             style={styles.input}
             value={number}
@@ -61,7 +66,10 @@ export default function PhoneScreen({ navigation }) {
         <ErrorText>{error}</ErrorText>
 
         <Button title="Send code" onPress={send} loading={sending} disabled={!number.trim()} />
-        <Body style={styles.note}>Standard SMS charges may apply. Only Indian numbers for now.</Body>
+        <View style={styles.note}>
+          <Icon name="ShieldCheck" size={15} color={colors.muted} />
+          <Text style={styles.noteText}>Standard SMS charges may apply. Only Indian numbers for now.</Text>
+        </View>
       </KeyboardAvoidingView>
     </Screen>
   );
@@ -69,8 +77,21 @@ export default function PhoneScreen({ navigation }) {
 
 const useStyles = makeStyles((colors) => ({
   content: { flex: 1, justifyContent: "center" },
-  row: { flexDirection: "row", alignItems: "flex-start" },
-  prefix: { color: colors.text, fontFamily: font.regular, fontSize: 18, paddingVertical: 14, paddingRight: spacing.sm },
+  row: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
+  prefix: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    height: 52,
+    paddingHorizontal: 14,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  flag: { fontSize: 18 },
+  prefixText: { color: colors.text, fontFamily: font.semibold, fontSize: 17 },
   input: { flex: 1 },
-  note: { marginTop: spacing.md, fontFamily: font.regular, fontSize: 13 },
+  note: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginTop: spacing.md },
+  noteText: { flexShrink: 1, color: colors.muted, fontFamily: font.regular, fontSize: 12.5 },
 }));
