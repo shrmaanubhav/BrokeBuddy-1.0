@@ -5,7 +5,7 @@ import { errorMessage } from "../api/endpoints";
 import { useAuth } from "../auth/AuthContext";
 import { formatPhone } from "../auth/phone";
 import { Body, Button, Card, ErrorText, Label } from "../components/ui";
-import { colors, spacing } from "../theme";
+import { colors, spacing, font } from "../theme";
 
 export default function AccountScreen({ navigation }) {
   const { user, logout, deleteAccount } = useAuth();
@@ -67,7 +67,7 @@ export default function AccountScreen({ navigation }) {
 const styles = StyleSheet.create({
   scroll: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.lg, paddingBottom: spacing.xl * 2 },
-  value: { color: colors.text, fontSize: 17, marginBottom: spacing.md },
+  value: { color: colors.text, fontFamily: font.regular, fontSize: 17, marginBottom: spacing.md },
   danger: { marginTop: spacing.xl * 2 },
-  note: { fontSize: 14, marginBottom: spacing.sm },
+  note: { fontFamily: font.regular, fontSize: 14, marginBottom: spacing.sm },
 });

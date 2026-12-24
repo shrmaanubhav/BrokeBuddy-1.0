@@ -16,7 +16,7 @@ import {
   currentConversationId,
   messagesFromTranscript,
 } from "../lib/chat";
-import { colors, radius, spacing } from "../theme";
+import { colors, radius, spacing, font } from "../theme";
 
 let nextId = 0;
 const localId = () => `local-${Date.now()}-${(nextId += 1)}`;
@@ -213,7 +213,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: spacing.lg },
   headerButtons: { flexDirection: "row", gap: spacing.sm },
   headerButton: { borderWidth: 1, borderColor: colors.border, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
-  headerButtonText: { color: colors.text, fontSize: 14, fontWeight: "600" },
+  headerButtonText: { color: colors.text, fontFamily: font.semibold, fontSize: 14 },
   messages: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   row: { flexDirection: "row", marginBottom: spacing.sm },
   rowMine: { justifyContent: "flex-end" },
@@ -221,13 +221,13 @@ const styles = StyleSheet.create({
   mine: { backgroundColor: colors.primary, borderBottomRightRadius: 4 },
   theirs: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderBottomLeftRadius: 4 },
   failed: { borderColor: colors.error },
-  text: { color: colors.text, fontSize: 16, lineHeight: 22 },
+  text: { color: colors.text, fontFamily: font.regular, fontSize: 16, lineHeight: 22 },
   textMine: { color: colors.primaryText },
-  typing: { color: colors.muted, fontSize: 15, fontStyle: "italic" },
+  typing: { color: colors.muted, fontFamily: font.regular, fontSize: 15, fontStyle: "italic" },
   welcome: { flex: 1, paddingHorizontal: spacing.lg, paddingTop: spacing.md, gap: spacing.sm },
-  welcomeText: { color: colors.muted, fontSize: 15, lineHeight: 21, marginBottom: spacing.sm },
+  welcomeText: { color: colors.muted, fontFamily: font.regular, fontSize: 15, lineHeight: 21, marginBottom: spacing.sm },
   prompt: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: 14, backgroundColor: colors.surface },
-  promptText: { color: colors.text, fontSize: 15 },
+  promptText: { color: colors.text, fontFamily: font.regular, fontSize: 15 },
   composer: {
     flexDirection: "row",
     alignItems: "flex-end",
@@ -243,7 +243,7 @@ const styles = StyleSheet.create({
     maxHeight: 120,
     minHeight: 44,
     color: colors.text,
-    fontSize: 16,
+    fontFamily: font.regular, fontSize: 16,
     backgroundColor: colors.surface,
     borderColor: colors.border,
     borderWidth: 1,
@@ -253,5 +253,5 @@ const styles = StyleSheet.create({
   },
   send: { backgroundColor: colors.primary, borderRadius: radius.md, paddingHorizontal: spacing.md, height: 44, justifyContent: "center" },
   sendDisabled: { opacity: 0.4 },
-  sendText: { color: colors.primaryText, fontSize: 15, fontWeight: "600" },
+  sendText: { color: colors.primaryText, fontFamily: font.semibold, fontSize: 15 },
 });

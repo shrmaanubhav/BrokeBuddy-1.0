@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 
 import { Button } from "./ui";
 import { ACTION_STATES, kindText, timeLeft } from "../lib/chat";
-import { colors, radius, spacing } from "../theme";
+import { colors, radius, spacing, font } from "../theme";
 
 const STATUS_TEXT = {
   [ACTION_STATES.DONE]: "Done",
@@ -68,9 +68,9 @@ const styles = StyleSheet.create({
   },
   danger: { borderColor: colors.error },
   finished: { borderColor: colors.border },
-  title: { color: colors.text, fontSize: 15, fontWeight: "700", marginBottom: spacing.xs },
-  summary: { color: colors.text, fontSize: 15, lineHeight: 21 },
+  title: { color: colors.text, fontFamily: font.bold, fontSize: 15, marginBottom: spacing.xs },
+  summary: { color: colors.text, fontFamily: font.regular, fontSize: 15, lineHeight: 21 },
   buttons: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.sm },
   button: { flex: 1 },
-  status: { color: colors.muted, fontSize: 12, marginTop: spacing.sm },
+  status: { color: colors.muted, fontFamily: font.regular, fontSize: 12, marginTop: spacing.sm },
 });
