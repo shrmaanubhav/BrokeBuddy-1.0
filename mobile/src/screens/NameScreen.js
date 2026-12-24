@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import { KeyboardAvoidingView } from "react-native";
 
-import { Body, Button, ErrorText, Input, Screen, Title } from "../components/ui";
+import AuthHeader from "../components/AuthHeader";
+import { Button, ErrorText, Input, Screen } from "../components/ui";
 import { useAuth } from "../auth/AuthContext";
 import { MAX_NAME_LENGTH, cleanName } from "../auth/phone";
 import { loginErrorMessage } from "../auth/phoneLogin";
@@ -36,9 +37,11 @@ export default function NameScreen({ navigation }) {
   return (
     <Screen>
       <KeyboardAvoidingView behavior="padding" style={styles.content}>
-        <Title>What should we call you?</Title>
-        <Body>This is your first time here. BUD will use this name.</Body>
+        <AuthHeader icon="Sparkles" title="What should we call you?">
+          Welcome! This is your first time here. BUD will use this name.
+        </AuthHeader>
         <Input
+          icon="SquarePen"
           value={name}
           onChangeText={(text) => {
             setName(text);
