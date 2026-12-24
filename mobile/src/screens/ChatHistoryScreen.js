@@ -6,7 +6,7 @@ import { createApi, errorMessage } from "../api/endpoints";
 import { EmptyState, ErrorText } from "../components/ui";
 import { groupConversations } from "../lib/chat";
 import { useRemote } from "../lib/useRemote";
-import { colors, spacing } from "../theme";
+import { colors, spacing, font } from "../theme";
 
 /** The user's BUD conversations, newest first. Tap to reopen, Delete to remove. */
 export default function ChatHistoryScreen({ navigation }) {
@@ -68,7 +68,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   spinner: { marginTop: spacing.lg },
   content: { padding: spacing.lg },
-  section: { color: colors.muted, fontSize: 13, fontWeight: "600", textTransform: "uppercase", marginTop: spacing.md, marginBottom: spacing.xs },
+  section: { color: colors.muted, fontFamily: font.semibold, fontSize: 13, textTransform: "uppercase", marginTop: spacing.md, marginBottom: spacing.xs },
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -78,6 +78,6 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
   },
   main: { flex: 1 },
-  title: { color: colors.text, fontSize: 16 },
-  delete: { color: colors.error, fontSize: 14, fontWeight: "600" },
+  title: { color: colors.text, fontFamily: font.regular, fontSize: 16 },
+  delete: { color: colors.error, fontFamily: font.semibold, fontSize: 14 },
 });

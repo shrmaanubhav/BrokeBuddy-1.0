@@ -91,3 +91,13 @@ Release builds talk to production (`src/config.js`), bundle the JavaScript, and 
 5. Raise `versionCode` (and `versionName`) in `android/app/build.gradle` for every upload.
 
 With Play App Signing (the default), Google holds the key that signs the app users install. If the upload key is lost, Play support can reset it.
+
+## Look and feel
+
+The web app's palette, font and icons, so the two feel like one product (`src/theme.js`):
+
+- **Colours:** near-black navy (#070b14), slate surfaces with a hairline border, and the blue → violet brand gradient (#3b82f6 → #8b5cf6).
+- **Font:** Plus Jakarta Sans, bundled in `android/app/src/main/assets/fonts` under the SIL Open Font License (licence file alongside). Styles name a weight file through `font.*`, never `fontWeight`.
+- **Icons:** lucide (`lucide-react-native`, the same set as the web's `lucide-react`), drawn with `react-native-svg`. Only the icons listed in `src/components/Icon.js` are bundled.
+- **Gradients:** `src/components/Gradient.js`, drawn with SVG, so no separate gradient library is needed.
+- **Building blocks:** `src/components/ui.js`. The tab bar (`src/navigation/TabBar.js`) is a floating bar after SplitSync's.

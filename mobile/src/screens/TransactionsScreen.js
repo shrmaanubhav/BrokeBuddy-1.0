@@ -7,7 +7,7 @@ import { Button, ChipRow, EmptyState, ErrorText, Input, Screen, Title } from "..
 import TransactionRow from "../components/TransactionRow";
 import { todayInIndia } from "../lib/format";
 import { useRemote } from "../lib/useRemote";
-import { colors, spacing } from "../theme";
+import { colors, spacing, font } from "../theme";
 
 const FILTERS = [
   { value: "all", label: "All" },
@@ -91,6 +91,6 @@ export default function TransactionsScreen({ navigation }) {
 const styles = StyleSheet.create({
   screen: { paddingBottom: 0 },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  search: { fontSize: 16, marginBottom: spacing.sm },
+  search: { fontFamily: font.regular, fontSize: 16, marginBottom: spacing.sm },
   spinner: { marginTop: spacing.xl },
 });

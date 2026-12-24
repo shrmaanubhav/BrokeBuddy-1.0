@@ -8,7 +8,7 @@ import { inbox, smsSupported } from "../sms/inbox";
 import { bankList } from "../sms/senders";
 import { FIRST_IMPORT_DAYS } from "../sms/sync";
 import { useSmsSync } from "../sms/useSmsSync";
-import { colors, spacing } from "../theme";
+import { colors, spacing, font } from "../theme";
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -194,9 +194,9 @@ const styles = StyleSheet.create({
   scroll: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.lg, paddingBottom: spacing.xl * 2 },
   spinner: { marginTop: spacing.xl },
-  text: { fontSize: 14, marginBottom: spacing.md },
+  text: { fontFamily: font.regular, fontSize: 14, marginBottom: spacing.md },
   last: { marginBottom: 0 },
-  status: { color: colors.success, fontSize: 16, fontWeight: "600", marginBottom: spacing.sm },
-  message: { color: colors.text, fontSize: 14 },
+  status: { color: colors.success, fontFamily: font.semibold, fontSize: 16, marginBottom: spacing.sm },
+  message: { color: colors.text, fontFamily: font.regular, fontSize: 14 },
   danger: { marginTop: spacing.lg },
 });

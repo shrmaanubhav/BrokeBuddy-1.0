@@ -1,0 +1,81 @@
+import React from "react";
+import {
+  ArrowDownLeft,
+  ArrowLeftRight,
+  ArrowUpRight,
+  Bot,
+  Calendar,
+  ChartPie,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  CircleAlert,
+  CircleEllipsis,
+  History,
+  House,
+  LogOut,
+  MessageSquareText,
+  PiggyBank,
+  Plane,
+  Plus,
+  ReceiptText,
+  Repeat,
+  Search,
+  Send,
+  ShieldCheck,
+  ShoppingBag,
+  Smartphone,
+  Sparkles,
+  SquarePen,
+  Trash2,
+  TrendingDown,
+  TrendingUp,
+  UtensilsCrossed,
+  Wallet,
+  X,
+} from "lucide-react-native";
+
+import { colors } from "../theme";
+
+// The lucide icons the app uses (the web uses lucide-react too). Imported one by
+// one so the bundle carries only these.
+const ICONS = {
+  ArrowDownLeft,
+  ArrowLeftRight,
+  ArrowUpRight,
+  Bot,
+  Calendar,
+  ChartPie,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  CircleAlert,
+  CircleEllipsis,
+  History,
+  House,
+  LogOut,
+  MessageSquareText,
+  PiggyBank,
+  Plane,
+  Plus,
+  ReceiptText,
+  Repeat,
+  Search,
+  Send,
+  ShieldCheck,
+  ShoppingBag,
+  Smartphone,
+  Sparkles,
+  SquarePen,
+  Trash2,
+  TrendingDown,
+  TrendingUp,
+  UtensilsCrossed,
+  Wallet,
+  X,
+};
+
+export default function Icon({ name, size = 20, color = colors.text, strokeWidth = 2 }) {
+  const Component = ICONS[name] ?? CircleEllipsis;
+  return <Component size={size} color={color} strokeWidth={strokeWidth} />;
+}

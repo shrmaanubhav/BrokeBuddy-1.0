@@ -5,7 +5,7 @@ import { Body, Button, ErrorText, Input, Screen, Title } from "../components/ui"
 import { useAuth } from "../auth/AuthContext";
 import { toE164 } from "../auth/phone";
 import { loginErrorMessage } from "../auth/phoneLogin";
-import { colors, spacing } from "../theme";
+import { colors, spacing, font } from "../theme";
 
 export default function PhoneScreen({ navigation }) {
   const { newPhoneLogin } = useAuth();
@@ -68,7 +68,7 @@ export default function PhoneScreen({ navigation }) {
 const styles = StyleSheet.create({
   content: { flex: 1, justifyContent: "center" },
   row: { flexDirection: "row", alignItems: "flex-start" },
-  prefix: { color: colors.text, fontSize: 18, paddingVertical: 14, paddingRight: spacing.sm },
+  prefix: { color: colors.text, fontFamily: font.regular, fontSize: 18, paddingVertical: 14, paddingRight: spacing.sm },
   input: { flex: 1 },
-  note: { marginTop: spacing.md, fontSize: 13 },
+  note: { marginTop: spacing.md, fontFamily: font.regular, fontSize: 13 },
 });
