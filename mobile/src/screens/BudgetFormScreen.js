@@ -1,19 +1,21 @@
 import React, { useLayoutEffect, useMemo, useState } from "react";
-import { Alert, ScrollView, View } from "react-native";
+import { Alert, ScrollView, Text, View } from "react-native";
 
 import { useAuth } from "../auth/AuthContext";
 import { createApi, errorMessage, fieldErrors } from "../api/endpoints";
-import { Body, Button, ChipRow, ErrorText, Input, Label } from "../components/ui";
-import { CATEGORIES, budgetLabel, categoryLabel, formatINR } from "../lib/format";
+import AmountInput from "../components/AmountInput";
+import CategoryGrid from "../components/CategoryGrid";
+import Icon from "../components/Icon";
+import { Button, ErrorText, Label, Segmented } from "../components/ui";
+import { budgetLabel, formatINR } from "../lib/format";
 import { budgetPayload } from "../lib/transactionForm";
-import { spacing, font } from "../theme";
-import { makeStyles } from "../ThemeContext";
+import { font, radius, spacing } from "../theme";
+import { makeStyles, useTheme } from "../ThemeContext";
 
 const PERIODS = [
   { value: "MONTHLY", label: "Monthly" },
-  { value: "WEEKLY", label: "Weekly (Mon–Sun)" },
+  { value: "WEEKLY", label: "Weekly" },
 ];
-const SCOPES = [{ value: null, label: "All spending" }, ...CATEGORIES.map((value) => ({ value, label: categoryLabel(value) }))];
 
 /**
  * Add a budget, or change / delete one. A budget is one per period and scope:
@@ -21,6 +23,7 @@ const SCOPES = [{ value: null, label: "All spending" }, ...CATEGORIES.map((value
  * (the server's PUT is create-or-replace), so the form says so first.
  */
 export default function BudgetFormScreen({ navigation, route }) {
+  const { colors } = useTheme();
   const styles = useStyles();
   const original = route.params?.budget ?? null;
   const existing = route.params?.existing ?? [];
@@ -83,29 +86,32 @@ export default function BudgetFormScreen({ navigation, route }) {
     <ScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       {original ? null : (
         <>
-          <Label>Period</Label>
-          <ChipRow options={PERIODS} value={period} onChange={setPeriod} disabled={busy} />
+          <Segmented options={PERIODS} value={period} onChange={busy ? () => {} : setPeriod} />
+          <Text style={styles.periodNote}>
+            {period === "WEEKLY" ? "Runs Monday to Sunday." : "Runs from the 1st to the end of the month."}
+          </Text>
+        </>
+      )}
+
+      <Label style={styles.limitLabel}>Limit</Label>
+      <AmountInput value={amount} onChangeText={setAmount} editable={!busy} autoFocus={!original} label="Budget limit in rupees" />
+      <ErrorText>{errors.amount}</ErrorText>
+
+      {original ? null : (
+        <>
           <Label>For</Label>
-          <ChipRow options={SCOPES} value={category} onChange={setCategory} disabled={busy} />
+          <CategoryGrid value={category} onChange={setCategory} disabled={busy} allLabel="All spending" />
           <ErrorText>{errors.period || errors.category}</ErrorText>
         </>
       )}
 
-      <Label>Limit (₹)</Label>
-      <Input
-        value={amount}
-        onChangeText={setAmount}
-        keyboardType="decimal-pad"
-        placeholder="e.g. 5000"
-        accessibilityLabel="Budget limit in rupees"
-        maxLength={13}
-        editable={!busy}
-      />
-      <ErrorText>{errors.amount}</ErrorText>
       {clash ? (
-        <Body style={styles.note}>
-          You already have a {budgetLabel(clash)} budget of {formatINR(clash.amount)}. Saving replaces its limit.
-        </Body>
+        <View style={styles.note} accessibilityRole="alert">
+          <Icon name="CircleAlert" size={16} color={colors.warning} />
+          <Text style={styles.noteText}>
+            You already have a {budgetLabel(clash)} budget of {formatINR(clash.amount)}. Saving replaces its limit.
+          </Text>
+        </View>
       ) : null}
 
       <ErrorText>{message}</ErrorText>
@@ -121,7 +127,10 @@ export default function BudgetFormScreen({ navigation, route }) {
 
 const useStyles = makeStyles((colors) => ({
   scroll: { flex: 1, backgroundColor: colors.background },
-  content: { padding: spacing.lg, paddingBottom: spacing.xl * 2 },
-  note: { color: colors.warning, fontFamily: font.regular, fontSize: 14 },
-  danger: { marginTop: spacing.lg },
+  content: { padding: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.xl * 2 },
+  periodNote: { color: colors.muted, fontFamily: font.regular, fontSize: 13, textAlign: "center", marginTop: -6 },
+  limitLabel: { textAlign: "center", marginTop: spacing.md, marginBottom: -spacing.sm },
+  note: { flexDirection: "row", gap: 8, backgroundColor: colors.warningSoft, borderRadius: radius.md, padding: 12, marginBottom: spacing.md },
+  noteText: { flex: 1, color: colors.warning, fontFamily: font.medium, fontSize: 13.5, lineHeight: 19 },
+  danger: { marginTop: spacing.md },
 }));
