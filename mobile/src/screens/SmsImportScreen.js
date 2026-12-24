@@ -5,7 +5,7 @@ import { errorMessage } from "../api/endpoints";
 import { Body, Button, Card, ErrorText, Label } from "../components/ui";
 import { dayLabel } from "../lib/format";
 import { inbox, smsSupported } from "../sms/inbox";
-import { BANK_NAMES } from "../sms/senders";
+import { bankList } from "../sms/senders";
 import { FIRST_IMPORT_DAYS } from "../sms/sync";
 import { useSmsSync } from "../sms/useSmsSync";
 import { colors, spacing } from "../theme";
@@ -138,7 +138,7 @@ export default function SmsImportScreen() {
       <Card>
         <Label>What is read</Label>
         <Body style={styles.text}>
-          Only SMS from {BANK_NAMES.SBI} and {BANK_NAMES.UBI}. Every other message is skipped on your phone by its sender ID; it is never stored or sent.
+          Only SMS from {bankList()}. Every other message is skipped on your phone by its sender ID; it is never stored or sent.
         </Body>
         <Label>What is saved to your account</Label>
         <Body style={styles.text}>

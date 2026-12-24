@@ -19,7 +19,7 @@ export const inbox = {
     const result = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.READ_SMS, {
       title: "Allow BrokeBuddy to read bank SMS?",
       message:
-        "Only messages from SBI and Union Bank are read. The amount, date, payee and bank reference are saved to your account; the message text stays on your phone.",
+        "Only messages from SBI, Union Bank and slice are read. The amount, date, payee and bank reference are saved to your account; the message text stays on your phone.",
       buttonPositive: "Continue",
       buttonNegative: "Not now",
     });

@@ -6,14 +6,25 @@
  * Union Bank: real messages come as JK-UNIONB-S, JD-UNIONB-S, JM-UNIONB-S and
  * so on (the prefix varies by operator). The other Union Bank headers are
  * kept in case some alerts come from them.
+ * slice (credit card): real messages come from SLCBNK.
  * SBI: provisional, not yet checked against real messages.
  */
 export const BANK_SENDERS = {
   SBI: ["SBIINB", "SBIUPI", "SBIPSG", "SBIBNK", "ATMSBI", "CBSSBI"],
   UBI: ["UNIONB", "UNION", "UNIONBK", "UBINET", "UBIBNK", "UBOIMB"],
+  SLICE: ["SLCBNK"],
 };
 
-export const BANK_NAMES = { SBI: "State Bank of India", UBI: "Union Bank of India" };
+export const BANK_NAMES = { SBI: "State Bank of India", UBI: "Union Bank of India", SLICE: "slice" };
+
+/** Credit cards: only spends count; their credits are bill repayments, not income. */
+export const CARD_ISSUERS = ["SLICE"];
+
+/** "State Bank of India, Union Bank of India and slice" */
+export const bankList = () => {
+  const names = Object.values(BANK_NAMES);
+  return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0];
+};
 
 export const ALL_SENDERS = Object.values(BANK_SENDERS).flat();
 
