@@ -41,6 +41,11 @@ export const createApi = (http) => ({
     if (method !== "confirm" && method !== "cancel") throw new Error(`Unknown action method: ${method}`);
     return http.post(`/api/chat/actions/${encodeURIComponent(id)}/${method}`).then((res) => res.data);
   },
+  /** Bank SMS import: parsed fields only, never message text. */
+  uploadSms: (transactions) => http.post("/api/ingest/sms", { transactions }).then((res) => res.data),
+  smsSummary: () => http.get("/api/ingest/sms").then((res) => res.data),
+  deleteSmsData: () => http.delete("/api/ingest/sms").then((res) => res.data),
+
   conversations: () => http.get("/api/chat/conversations").then((res) => res.data?.conversations ?? []),
   conversation: (id) => http.get(`/api/chat/conversations/${encodeURIComponent(id)}`).then((res) => res.data.conversation),
   deleteConversation: (id) => http.delete(`/api/chat/conversations/${encodeURIComponent(id)}`).then(() => true),

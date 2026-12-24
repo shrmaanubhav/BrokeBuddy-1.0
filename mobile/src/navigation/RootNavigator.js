@@ -19,6 +19,8 @@ import InsightsScreen from "../screens/InsightsScreen";
 import AccountScreen from "../screens/AccountScreen";
 import ChatScreen from "../screens/ChatScreen";
 import ChatHistoryScreen from "../screens/ChatHistoryScreen";
+import SmsImportScreen from "../screens/SmsImportScreen";
+import { useSmsAutoSync } from "../sms/useSmsSync";
 
 const Stack = createNativeStackNavigator();
 const Tabs = createBottomTabNavigator();
@@ -36,15 +38,19 @@ const tabOptions = {
   sceneStyle: { backgroundColor: colors.background },
 };
 
-const MainTabs = () => (
-  <Tabs.Navigator screenOptions={tabOptions}>
-    <Tabs.Screen name="Home" component={DashboardScreen} />
-    <Tabs.Screen name="Transactions" component={TransactionsScreen} />
-    <Tabs.Screen name="Budgets" component={BudgetsScreen} />
-    <Tabs.Screen name="Insights" component={InsightsScreen} />
-    <Tabs.Screen name="BUD" component={ChatScreen} options={{ tabBarHideOnKeyboard: true }} />
-  </Tabs.Navigator>
-);
+const MainTabs = () => {
+  // Imports new bank SMS on open and on return to the app, if the user turned it on.
+  useSmsAutoSync();
+  return (
+    <Tabs.Navigator screenOptions={tabOptions}>
+      <Tabs.Screen name="Home" component={DashboardScreen} />
+      <Tabs.Screen name="Transactions" component={TransactionsScreen} />
+      <Tabs.Screen name="Budgets" component={BudgetsScreen} />
+      <Tabs.Screen name="Insights" component={InsightsScreen} />
+      <Tabs.Screen name="BUD" component={ChatScreen} options={{ tabBarHideOnKeyboard: true }} />
+    </Tabs.Navigator>
+  );
+};
 
 const formOptions = {
   headerShown: true,
@@ -78,6 +84,7 @@ export default function RootNavigator() {
             <Stack.Screen name="BudgetForm" component={BudgetFormScreen} options={formOptions} />
             <Stack.Screen name="Account" component={AccountScreen} options={{ ...formOptions, title: "Account" }} />
             <Stack.Screen name="ChatHistory" component={ChatHistoryScreen} options={{ ...formOptions, title: "Chat history" }} />
+            <Stack.Screen name="SmsImport" component={SmsImportScreen} options={{ ...formOptions, title: "Bank SMS import" }} />
           </>
         ) : (
           <>

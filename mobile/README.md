@@ -52,3 +52,14 @@ Five tabs, all on the web app's existing endpoints, so both apps show the same f
 - **BUD:** the same assistant as on the web (`/api/chat`). Follow-ups keep their context through the conversation id, and **History** reopens or deletes earlier chats. A change BUD proposes (add, edit or delete a transaction or budget) shows as a card with Confirm and Cancel and a countdown. Nothing changes until Confirm, and the chat then shows the server's own message about what happened (`src/lib/chat.js`).
 
 Each screen reloads when it comes back into view, and on pull-to-refresh.
+
+## Bank SMS import
+
+Off until the user turns it on (Account → Bank SMS import), which explains what is read and saved before Android asks for `READ_SMS`.
+
+- `android/.../sms/SmsInboxModule.kt` reads the inbox, keeping only messages whose sender ID is in the allow-list (`src/sms/senders.js`, SBI and Union Bank; promotional `-P` senders are dropped). It also stores the on/off switch and the import mark on the phone.
+- `src/sms/parser.js` turns a message into `{ reference, amount, debited, date, merchant, upiId }`, or nothing (OTPs, failed or declined payments, future debits, requests). **Message text is never uploaded**, only these fields, to `POST /api/ingest/sms`. The server ignores a reference it already has.
+- `src/sms/sync.js`: the first import covers 90 days; later ones start just before the mark, which only moves after every batch is uploaded.
+- New messages are imported when the app opens or comes back to the foreground (at most every 15 minutes). Logging out turns import off, so the next account must opt in itself.
+
+Sender IDs and message formats are provisional until checked against real SBI/UBI messages. To try it on the emulator: `adb emu sms send VM-SBIUPI "Dear UPI user A/C X1234 debited by 250.0 on date 24Dec26 trf to TEST CAFE Refno 600000000001. -SBI"`.

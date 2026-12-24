@@ -1,0 +1,202 @@
+import React, { useCallback, useEffect, useState } from "react";
+import { ActivityIndicator, Alert, AppState, ScrollView, StyleSheet, Text, View } from "react-native";
+
+import { errorMessage } from "../api/endpoints";
+import { Body, Button, Card, ErrorText, Label } from "../components/ui";
+import { dayLabel } from "../lib/format";
+import { inbox, smsSupported } from "../sms/inbox";
+import { BANK_NAMES } from "../sms/senders";
+import { FIRST_IMPORT_DAYS } from "../sms/sync";
+import { useSmsSync } from "../sms/useSmsSync";
+import { colors, spacing } from "../theme";
+
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+/** "Found 12 transactions in 30 bank SMS: 10 new, 2 already imported." */
+export const resultText = ({ read, found, inserted, duplicates, rejected }) => {
+  if (read === 0) return "No new bank SMS.";
+  if (found === 0) return `Checked ${read} bank SMS; none were completed payments.`;
+  const parts = [`${inserted} new`];
+  if (duplicates) parts.push(`${duplicates} already imported`);
+  if (rejected) parts.push(`${rejected} skipped`);
+  return `Found ${plural(found, "transaction")} in ${read} bank SMS: ${parts.join(", ")}.`;
+};
+
+const when = (millis) => {
+  if (!millis) return "never";
+  const date = new Date(millis);
+  const time = `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+  return date.toDateString() === new Date().toDateString() ? `today at ${time}` : `${date.toDateString().slice(4, 10)} at ${time}`;
+};
+
+/**
+ * Turning bank SMS import on and off. Explains what is read and what is
+ * uploaded before Android asks for the permission.
+ */
+export default function SmsImportScreen() {
+  const { api, syncing, syncNow } = useSmsSync();
+  const [state, setState] = useState(null); // { enabled, lastSyncedAt, permission }
+  const [summary, setSummary] = useState(null);
+  const [message, setMessage] = useState(null);
+  const [error, setError] = useState(null);
+  const [blocked, setBlocked] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const refresh = useCallback(async () => {
+    const [saved, permission] = await Promise.all([inbox.getState(), inbox.hasPermission()]);
+    setState({ ...saved, permission });
+    api.smsSummary().then(setSummary, () => setSummary(null));
+  }, [api]);
+
+  // Also when coming back from Android settings.
+  useEffect(() => {
+    refresh();
+    const subscription = AppState.addEventListener("change", (s) => s === "active" && refresh());
+    return () => subscription.remove();
+  }, [refresh]);
+
+  const importNow = async () => {
+    setError(null);
+    setMessage(null);
+    try {
+      setMessage(resultText(await syncNow()));
+    } catch (err) {
+      setError(err?.code === "NO_PERMISSION" ? "SMS permission is off. Turn it on in Settings." : errorMessage(err, "Couldn't import. Try again."));
+    }
+    refresh();
+  };
+
+  const turnOn = async () => {
+    setError(null);
+    setBlocked(false);
+    const result = await inbox.requestPermission();
+    if (result !== "granted") {
+      setBlocked(result === "blocked");
+      setError(result === "blocked" ? "SMS permission is blocked. Allow it in Settings → Permissions → SMS." : "SMS import stays off.");
+      return;
+    }
+    await inbox.setState({ enabled: true });
+    await refresh();
+    importNow();
+  };
+
+  const deleteData = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const { deleted } = await api.deleteSmsData();
+      setMessage(`Deleted ${plural(deleted, "imported transaction")}.`);
+    } catch (err) {
+      setError(errorMessage(err, "Couldn't delete. Try again."));
+    }
+    setBusy(false);
+    refresh();
+  };
+
+  const turnOff = () => {
+    Alert.alert("Turn off SMS import?", "No more bank SMS will be read. You can also delete what was already imported.", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Turn off",
+        onPress: async () => {
+          await inbox.setState({ enabled: false, lastSyncedAt: 0, lastCheckedAt: 0 });
+          setMessage("SMS import is off. To also remove the permission, use Settings.");
+          refresh();
+        },
+      },
+      {
+        text: "Turn off and delete",
+        style: "destructive",
+        onPress: async () => {
+          await inbox.setState({ enabled: false, lastSyncedAt: 0, lastCheckedAt: 0 });
+          await deleteData();
+        },
+      },
+    ]);
+  };
+
+  const confirmDelete = () =>
+    Alert.alert("Delete imported SMS transactions?", "Transactions you added yourself and Gmail imports aren't affected.", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Delete", style: "destructive", onPress: deleteData },
+    ]);
+
+  if (!smsSupported()) {
+    return (
+      <View style={styles.scroll}>
+        <Body style={styles.content}>SMS import isn't available on this device.</Body>
+      </View>
+    );
+  }
+  if (!state) return <ActivityIndicator color={colors.primary} style={styles.spinner} accessibilityLabel="Loading" />;
+
+  const on = state.enabled && state.permission;
+  const lostPermission = state.enabled && !state.permission;
+
+  return (
+    <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
+      <Card>
+        <Label>What is read</Label>
+        <Body style={styles.text}>
+          Only SMS from {BANK_NAMES.SBI} and {BANK_NAMES.UBI}. Every other message is skipped on your phone by its sender ID; it is never stored or sent.
+        </Body>
+        <Label>What is saved to your account</Label>
+        <Body style={styles.text}>
+          For each completed payment: the amount, whether it was spent or received, the date, the payee or UPI ID, and the bank's
+          reference number (so nothing is imported twice). The SMS text itself never leaves your phone.
+        </Body>
+        <Label>Your control</Label>
+        <Body style={[styles.text, styles.last]}>
+          Turn it off at any time, delete everything imported from SMS, or remove the permission in Android settings.
+          Imported transactions can't be edited apart from category and notes, like Gmail imports.
+        </Body>
+      </Card>
+
+      {on ? (
+        <Card>
+          <Text style={styles.status}>✓ SMS import is on</Text>
+          <Body style={styles.text}>Last checked {when(state.lastCheckedAt)}. New messages are checked when you open the app.</Body>
+          {summary ? (
+            <Body style={[styles.text, styles.last]}>
+              {summary.count
+                ? `${plural(summary.count, "transaction")} imported, ${dayLabel(summary.firstDate)} to ${dayLabel(summary.lastDate)}.`
+                : "Nothing imported yet."}
+            </Body>
+          ) : null}
+        </Card>
+      ) : null}
+
+      {lostPermission ? (
+        <ErrorText>SMS permission was turned off, so nothing new is imported. Allow it again in Settings.</ErrorText>
+      ) : null}
+      <ErrorText>{error}</ErrorText>
+      {message ? <Body style={styles.message} accessibilityLiveRegion="polite">{message}</Body> : null}
+
+      {on ? (
+        <>
+          <Button title="Check for new messages" onPress={importNow} loading={syncing} disabled={busy} />
+          <Button title="Turn off SMS import" kind="secondary" onPress={turnOff} disabled={syncing || busy} />
+        </>
+      ) : (
+        <Button title={`Turn on and import the last ${FIRST_IMPORT_DAYS} days`} onPress={turnOn} loading={syncing} disabled={busy} />
+      )}
+      {blocked || lostPermission ? <Button title="Open Settings" kind="secondary" onPress={inbox.openSettings} /> : null}
+      {!on && summary?.count ? (
+        <View style={styles.danger}>
+          <Button title={`Delete ${plural(summary.count, "imported SMS transaction")}`} kind="danger" onPress={confirmDelete} loading={busy} />
+        </View>
+      ) : null}
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  scroll: { flex: 1, backgroundColor: colors.background },
+  content: { padding: spacing.lg, paddingBottom: spacing.xl * 2 },
+  spinner: { marginTop: spacing.xl },
+  text: { fontSize: 14, marginBottom: spacing.md },
+  last: { marginBottom: 0 },
+  status: { color: colors.success, fontSize: 16, fontWeight: "600", marginBottom: spacing.sm },
+  message: { color: colors.text, fontSize: 14 },
+  danger: { marginTop: spacing.lg },
+});
