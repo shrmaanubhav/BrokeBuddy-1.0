@@ -74,9 +74,18 @@ export const AuthProvider = ({ children }) => {
     setStatus("loggedOut");
   }, [session]);
 
+  /**
+   * Deletes the account and all its data on the server, then logs this phone
+   * out. Throws (and keeps the login) if the server doesn't confirm.
+   */
+  const deleteAccount = useCallback(async () => {
+    await session.http.delete("/api/profile/account");
+    await logout();
+  }, [session, logout]);
+
   const value = useMemo(
-    () => ({ status, user, api: session.http, newPhoneLogin, phoneLogin, completeLogin, logout, reloadProfile: loadProfile }),
-    [status, user, session, newPhoneLogin, completeLogin, logout, loadProfile]
+    () => ({ status, user, api: session.http, newPhoneLogin, phoneLogin, completeLogin, logout, deleteAccount, reloadProfile: loadProfile }),
+    [status, user, session, newPhoneLogin, completeLogin, logout, deleteAccount, loadProfile]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
