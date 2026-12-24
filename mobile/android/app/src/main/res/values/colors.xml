@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Match src/theme.js (light); values-night has the dark ones. -->
+    <color name="app_background">#F3F6FB</color>
+    <color name="brand_primary">#2563EB</color>
+</resources>

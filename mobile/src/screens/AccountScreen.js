@@ -1,14 +1,23 @@
 import React, { useState } from "react";
-import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, ScrollView, Text, View } from "react-native";
 
 import { errorMessage } from "../api/endpoints";
 import { useAuth } from "../auth/AuthContext";
 import { formatPhone } from "../auth/phone";
-import { Body, Button, Card, ErrorText, Label } from "../components/ui";
-import { colors, spacing, font } from "../theme";
+import { Body, Button, Card, ErrorText, Label, Segmented } from "../components/ui";
+import { spacing, font } from "../theme";
+import { makeStyles, useTheme } from "../ThemeContext";
+
+const THEMES = [
+  { value: "system", label: "System", icon: "SunMoon" },
+  { value: "light", label: "Light", icon: "Sun" },
+  { value: "dark", label: "Dark", icon: "Moon" },
+];
 
 export default function AccountScreen({ navigation }) {
+  const styles = useStyles();
   const { user, logout, deleteAccount } = useAuth();
+  const { choice, setChoice } = useTheme();
   const [leaving, setLeaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState(null);
@@ -42,6 +51,8 @@ export default function AccountScreen({ navigation }) {
         <Label>Phone</Label>
         <Text style={styles.value}>{user?.phone ? formatPhone(user.phone) : "—"}</Text>
       </Card>
+      <Label>Appearance</Label>
+      <Segmented options={THEMES} value={choice} onChange={setChoice} />
       <Button title="Bank SMS import" kind="secondary" onPress={() => navigation.navigate("SmsImport")} />
       <Button
         title="Log out"
@@ -64,10 +75,10 @@ export default function AccountScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   scroll: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.lg, paddingBottom: spacing.xl * 2 },
   value: { color: colors.text, fontFamily: font.regular, fontSize: 17, marginBottom: spacing.md },
   danger: { marginTop: spacing.xl * 2 },
   note: { fontFamily: font.regular, fontSize: 14, marginBottom: spacing.sm },
-});
+}));

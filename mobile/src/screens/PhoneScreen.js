@@ -1,13 +1,15 @@
 import React, { useState } from "react";
-import { KeyboardAvoidingView, Text, View, StyleSheet } from "react-native";
+import { KeyboardAvoidingView, Text, View } from "react-native";
 
 import { Body, Button, ErrorText, Input, Screen, Title } from "../components/ui";
 import { useAuth } from "../auth/AuthContext";
 import { toE164 } from "../auth/phone";
 import { loginErrorMessage } from "../auth/phoneLogin";
-import { colors, spacing, font } from "../theme";
+import { spacing, font } from "../theme";
+import { makeStyles } from "../ThemeContext";
 
 export default function PhoneScreen({ navigation }) {
+  const styles = useStyles();
   const { newPhoneLogin } = useAuth();
   const [number, setNumber] = useState("");
   const [error, setError] = useState(null);
@@ -65,10 +67,10 @@ export default function PhoneScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   content: { flex: 1, justifyContent: "center" },
   row: { flexDirection: "row", alignItems: "flex-start" },
   prefix: { color: colors.text, fontFamily: font.regular, fontSize: 18, paddingVertical: 14, paddingRight: spacing.sm },
   input: { flex: 1 },
   note: { marginTop: spacing.md, fontFamily: font.regular, fontSize: 13 },
-});
+}));

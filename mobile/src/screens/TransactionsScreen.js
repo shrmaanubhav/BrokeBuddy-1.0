@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { RefreshControl, SectionList, StyleSheet, Text, View } from "react-native";
+import { RefreshControl, SectionList, Text, View } from "react-native";
 
 import { useAuth } from "../auth/AuthContext";
 import { createApi } from "../api/endpoints";
@@ -7,7 +7,8 @@ import { EmptyState, ErrorText, IconButton, Input, Screen, Segmented, Skeleton, 
 import TransactionRow from "../components/TransactionRow";
 import { formatINR, groupByDay, todayInIndia } from "../lib/format";
 import { useRemote } from "../lib/useRemote";
-import { colors, font, radius, spacing } from "../theme";
+import { font, radius, spacing } from "../theme";
+import { makeStyles, useTheme } from "../ThemeContext";
 
 const FILTERS = [
   { value: "all", label: "All" },
@@ -21,6 +22,8 @@ const dayTotal = ({ spent, received }) =>
   [spent ? `−${formatINR(spent, { decimals: 0 })}` : null, received ? `+${formatINR(received, { decimals: 0 })}` : null].filter(Boolean);
 
 export default function TransactionsScreen({ navigation }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { api: http } = useAuth();
   const api = useMemo(() => createApi(http), [http]);
   const [search, setSearch] = useState("");
@@ -136,7 +139,7 @@ export default function TransactionsScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { paddingBottom: 0 },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: spacing.sm },
   list: { paddingBottom: spacing.lg },
@@ -158,4 +161,4 @@ const styles = StyleSheet.create({
   skeletons: { marginTop: spacing.md, gap: 18 },
   skeletonRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   skeletonText: { flex: 1, gap: 8 },
-});
+}));

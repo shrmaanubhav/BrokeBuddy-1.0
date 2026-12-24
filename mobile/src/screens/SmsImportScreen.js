@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Alert, AppState, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, AppState, ScrollView, Text, View } from "react-native";
 
 import { errorMessage } from "../api/endpoints";
 import { Body, Button, Card, ErrorText, Label } from "../components/ui";
@@ -8,7 +8,8 @@ import { inbox, smsSupported } from "../sms/inbox";
 import { bankList } from "../sms/senders";
 import { FIRST_IMPORT_DAYS } from "../sms/sync";
 import { useSmsSync } from "../sms/useSmsSync";
-import { colors, spacing, font } from "../theme";
+import { spacing, font } from "../theme";
+import { makeStyles, useTheme } from "../ThemeContext";
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -34,6 +35,8 @@ const when = (millis) => {
  * uploaded before Android asks for the permission.
  */
 export default function SmsImportScreen() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { api, syncing, syncNow } = useSmsSync();
   const [state, setState] = useState(null); // { enabled, lastSyncedAt, permission }
   const [summary, setSummary] = useState(null);
@@ -190,7 +193,7 @@ export default function SmsImportScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   scroll: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.lg, paddingBottom: spacing.xl * 2 },
   spinner: { marginTop: spacing.xl },
@@ -199,4 +202,4 @@ const styles = StyleSheet.create({
   status: { color: colors.success, fontFamily: font.semibold, fontSize: 16, marginBottom: spacing.sm },
   message: { color: colors.text, fontFamily: font.regular, fontSize: 14 },
   danger: { marginTop: spacing.lg },
-});
+}));

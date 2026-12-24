@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 
 import { useAuth } from "../auth/AuthContext";
 import { createApi } from "../api/endpoints";
@@ -10,7 +10,8 @@ import TransactionRow from "../components/TransactionRow";
 import { Avatar, Card, EmptyState, ErrorText, Pill, Screen, SectionTitle, Skeleton } from "../components/ui";
 import { formatINR, monthLabel, sortBudgets, spendingChange, todayInIndia } from "../lib/format";
 import { useRemote } from "../lib/useRemote";
-import { colors, font, radius, spacing } from "../theme";
+import { font, radius, spacing } from "../theme";
+import { makeStyles, useTheme } from "../ThemeContext";
 
 const RECENT = 5;
 const BUDGETS_SHOWN = 3;
@@ -24,6 +25,8 @@ const greeting = () => {
 };
 
 export default function DashboardScreen({ navigation }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { api: http, user } = useAuth();
   const api = useMemo(() => createApi(http), [http]);
 
@@ -175,7 +178,7 @@ export default function DashboardScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { paddingBottom: 0, paddingHorizontal: 20 },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: spacing.md },
   hello: { color: colors.muted, fontSize: 14, fontFamily: font.medium },
@@ -189,7 +192,7 @@ const styles = StyleSheet.create({
   heroTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   heroLabel: { color: "rgba(255,255,255,0.85)", fontSize: 14, fontFamily: font.semibold },
   heroAmount: { color: "#ffffff", fontSize: 40, fontFamily: font.extrabold, letterSpacing: -1, marginTop: 6, marginBottom: 10, fontVariant: ["tabular-nums"] },
-  heroStats: { flexDirection: "row", alignItems: "center", marginTop: 18, backgroundColor: "rgba(7, 11, 20, 0.22)", borderRadius: radius.md, paddingVertical: 12 },
+  heroStats: { flexDirection: "row", alignItems: "center", marginTop: 18, backgroundColor: colors.scrim, borderRadius: radius.md, paddingVertical: 12 },
   heroStat: { flex: 1, alignItems: "center", gap: 2 },
   heroStatLabel: { color: "rgba(255,255,255,0.75)", fontSize: 12, fontFamily: font.medium },
   heroStatValue: { color: "#ffffff", fontSize: 16, fontFamily: font.bold, fontVariant: ["tabular-nums"] },
@@ -199,4 +202,4 @@ const styles = StyleSheet.create({
   actionIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center" },
   actionLabel: { color: colors.textSoft, fontSize: 12.5, fontFamily: font.semibold },
   listCard: { paddingVertical: 6, paddingHorizontal: 8 },
-});
+}));

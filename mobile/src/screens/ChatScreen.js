@@ -16,16 +16,20 @@ import {
   currentConversationId,
   messagesFromTranscript,
 } from "../lib/chat";
-import { colors, radius, spacing, font } from "../theme";
+import { radius, spacing, font } from "../theme";
+import { makeStyles, useTheme } from "../ThemeContext";
 
 let nextId = 0;
 const localId = () => `local-${Date.now()}-${(nextId += 1)}`;
 
-const HeaderButton = ({ label, onPress, hint }) => (
-  <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={hint ?? label} hitSlop={10} style={styles.headerButton}>
-    <Text style={styles.headerButtonText}>{label}</Text>
-  </Pressable>
-);
+const HeaderButton = ({ label, onPress, hint }) => {
+  const styles = useStyles();
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={hint ?? label} hitSlop={10} style={styles.headerButton}>
+      <Text style={styles.headerButtonText}>{label}</Text>
+    </Pressable>
+  );
+};
 
 /**
  * BUD. Questions go to POST /api/chat with the conversation id from BUD's
@@ -34,6 +38,8 @@ const HeaderButton = ({ label, onPress, hint }) => (
  * anything changed.
  */
 export default function ChatScreen({ navigation, route }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { api: http } = useAuth();
   const api = useMemo(() => createApi(http), [http]);
   const [messages, setMessages] = useState([]);
@@ -207,7 +213,7 @@ export default function ChatScreen({ navigation, route }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { paddingBottom: 0, paddingHorizontal: 0 },
   flex: { flex: 1 },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: spacing.lg },
@@ -254,4 +260,4 @@ const styles = StyleSheet.create({
   send: { backgroundColor: colors.primary, borderRadius: radius.md, paddingHorizontal: spacing.md, height: 44, justifyContent: "center" },
   sendDisabled: { opacity: 0.4 },
   sendText: { color: colors.primaryText, fontFamily: font.semibold, fontSize: 15 },
-});
+}));

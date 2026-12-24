@@ -6,10 +6,13 @@ import { createApi, errorMessage } from "../api/endpoints";
 import { EmptyState, ErrorText } from "../components/ui";
 import { groupConversations } from "../lib/chat";
 import { useRemote } from "../lib/useRemote";
-import { colors, spacing, font } from "../theme";
+import { spacing, font } from "../theme";
+import { makeStyles, useTheme } from "../ThemeContext";
 
 /** The user's BUD conversations, newest first. Tap to reopen, Delete to remove. */
 export default function ChatHistoryScreen({ navigation }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { api: http } = useAuth();
   const api = useMemo(() => createApi(http), [http]);
   const { data, error, loading, refreshing, refresh, reload } = useRemote(() => api.conversations(), [api]);
@@ -64,7 +67,7 @@ export default function ChatHistoryScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   spinner: { marginTop: spacing.lg },
   content: { padding: spacing.lg },
@@ -80,4 +83,4 @@ const styles = StyleSheet.create({
   main: { flex: 1 },
   title: { color: colors.text, fontFamily: font.regular, fontSize: 16 },
   delete: { color: colors.error, fontFamily: font.semibold, fontSize: 14 },
-});
+}));

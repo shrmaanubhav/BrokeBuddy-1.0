@@ -11,3 +11,4 @@
 
 # Our native modules: React Native looks up their methods by name.
 -keep class app.brokebuddy.sms.** { *; }
+-keep class app.brokebuddy.settings.** { *; }
