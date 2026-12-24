@@ -63,3 +63,31 @@ Off until the user turns it on (Account → Bank SMS import), which explains wha
 - New messages are imported when the app opens or comes back to the foreground (at most every 15 minutes). Logging out turns import off, so the next account must opt in itself.
 
 Sender IDs and message formats are provisional until checked against real SBI/UBI messages. To try it on the emulator: `adb emu sms send VM-SBIUPI "Dear UPI user A/C X1234 debited by 250.0 on date 24Dec26 trf to TEST CAFE Refno 600000000001. -SBI"`.
+
+## Release build (Google Play)
+
+Release builds talk to production (`src/config.js`), bundle the JavaScript, and are shrunk with R8. They are signed with the **upload key**, which never goes in the repo.
+
+1. Create the upload key once, somewhere outside the repo, and back it up (with its password) somewhere safe:
+   ```sh
+   keytool -genkeypair -v -keystore ~/keys/brokebuddy-upload.jks -alias upload \
+     -keyalg RSA -keysize 2048 -validity 10000
+   ```
+2. Add these to `~/.gradle/gradle.properties` (your home folder, not `android/gradle.properties`):
+   ```properties
+   BROKEBUDDY_UPLOAD_STORE_FILE=/home/<you>/keys/brokebuddy-upload.jks
+   BROKEBUDDY_UPLOAD_STORE_PASSWORD=...
+   BROKEBUDDY_UPLOAD_KEY_ALIAS=upload
+   BROKEBUDDY_UPLOAD_KEY_PASSWORD=...
+   ```
+   Without them, release builds are left unsigned, and a warning is printed.
+3. Build:
+   ```sh
+   cd android
+   ./gradlew bundleRelease     # app/build/outputs/bundle/release/app-release.aab, for Play
+   ./gradlew assembleRelease   # app/build/outputs/apk/release/app-release.apk, to install directly
+   ```
+4. **Phone login in release builds** needs the release key fingerprints in Firebase: Project settings → your Android app → Add fingerprint. Add the SHA-1 and SHA-256 of the upload key (`keytool -list -v -keystore ~/keys/brokebuddy-upload.jks -alias upload`). Once the app is on Play, also add the **app signing key** fingerprints from Play Console → Test and release → App integrity. Then download `google-services.json` again.
+5. Raise `versionCode` (and `versionName`) in `android/app/build.gradle` for every upload.
+
+With Play App Signing (the default), Google holds the key that signs the app users install. If the upload key is lost, Play support can reset it.

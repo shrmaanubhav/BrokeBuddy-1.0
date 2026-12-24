@@ -76,3 +76,7 @@ yarn-error.log
 
 # Firebase settings for this app (from the Firebase console). Never commit.
 android/app/google-services.json
+
+# Release signing: the upload key and its passwords stay out of the repo
+*.jks
+keystore.properties

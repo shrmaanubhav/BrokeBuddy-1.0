@@ -8,3 +8,6 @@
 #   http://developer.android.com/guide/developing/tools/proguard.html
 
 # Add any project specific keep options here:
+
+# Our native modules: React Native looks up their methods by name.
+-keep class app.brokebuddy.sms.** { *; }
