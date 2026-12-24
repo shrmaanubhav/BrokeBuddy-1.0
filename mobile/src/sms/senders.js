@@ -3,11 +3,14 @@
  * may read. The native module returns only messages from these; everything
  * else in the inbox is skipped before it reaches JavaScript.
  *
- * Provisional: to be checked against real SBI and Union Bank messages (M6).
+ * Union Bank: real messages come as JK-UNIONB-S, JD-UNIONB-S, JM-UNIONB-S and
+ * so on (the prefix varies by operator). The other Union Bank headers are
+ * kept in case some alerts come from them.
+ * SBI: provisional, not yet checked against real messages.
  */
 export const BANK_SENDERS = {
   SBI: ["SBIINB", "SBIUPI", "SBIPSG", "SBIBNK", "ATMSBI", "CBSSBI"],
-  UBI: ["UNIONB", "UBINET", "UBIBNK", "UBOIMB", "UNIONBK"],
+  UBI: ["UNIONB", "UNION", "UNIONBK", "UBINET", "UBIBNK", "UBOIMB"],
 };
 
 export const BANK_NAMES = { SBI: "State Bank of India", UBI: "Union Bank of India" };

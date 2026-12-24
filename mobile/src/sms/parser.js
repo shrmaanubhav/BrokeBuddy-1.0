@@ -10,24 +10,34 @@ import { bankOf } from "./senders";
  * failed or declined payments, requests, reminders and balance alerts are
  * skipped. The date is the day the SMS arrived, in India.
  *
- * Provisional patterns, to be checked against real SBI and Union Bank
- * messages (M6). The message text itself is never returned.
+ * Union Bank patterns are checked against real messages; SBI ones are still
+ * provisional. The message text itself is never returned.
  */
 
 const IST_OFFSET_MS = 330 * 60 * 1000;
 const MAX_REFERENCE = 64;
 
+// Safety footers ("Never Share PIN/OTP", "Do not share your OTP") are removed
+// before anything else, so the word OTP in them doesn't make a payment look
+// like an OTP message.
+const SAFETY_FOOTER = /\b(?:never|do not|don't|dont|pls do not|please do not)\s+share\b[^.]*/gi;
+
 const SKIP =
   /\b(otp|one[- ]time password|verification code|will be debited|to be debited|is due|due on|collect request|has requested|requested money|declined|failed|unsuccessful|reversed|reversal|not processed|insufficient|mandate)\b/i;
 
-const DEBIT = /\b(debited|withdrawn|spent|paid|sent|purchase|trf to|transferred to)\b/i;
-const CREDIT = /\b(credited|received|deposited)\b/i;
+// "Dr" / "Cr": Union Bank's short form ("A/c*1111 Dr Rs840.50").
+const DEBIT = /\b(debited|withdrawn|spent|paid|sent|purchase|trf to|transferred to|dr)\b/i;
+const CREDIT = /\b(credited|received|deposited|cr)\b/i;
 
-const NUMBER = "(\\d{1,3}(?:,\\d{2,3})*(?:\\.\\d+)?|\\d+(?:\\.\\d+)?)";
+// "8500.00", "1,500.50", "1,00,000": digits, optional comma groups, optional paise.
+const NUMBER = "(\\d+(?:,\\d{2,3})*(?:\\.\\d+)?)";
 // "debited by 500.0", "Debited for Rs:500.00", "credited with INR 1,200"
 const BOUND_AMOUNT = new RegExp(`\\b(?:debited|credited|withdrawn|spent|paid|sent|received)\\s+(?:by|with|for|of)?\\s*(?:rs\\.?|inr|₹)?\\s*:?\\s*${NUMBER}`, "i");
 const CURRENCY_AMOUNT = new RegExp(`(?:rs\\.?|inr|₹)\\s*:?\\s*${NUMBER}`, "gi");
 const BALANCE_BEFORE = /(bal|balance|limit|avl|available)\W*$/i;
+
+// Union Bank debits name the channel and then the reference: "by MB 600000000101".
+const CHANNEL_REFERENCE = /\bby\s+(?:mb|ib|mob\s*bk|upi|imps|neft|rtgs|pos|atm)\s+(\d{8,20})\b/i;
 
 const REFERENCE =
   /\b(?:upi\s*ref(?:erence)?(?:\s*no)?|ref(?:erence)?\s*(?:no|number|num|id)?|rrn|utr(?:\s*no)?|txn\s*(?:id|no))\s*[.:#-]?\s*(?:is\s*)?([A-Za-z0-9]{6,30})/i;
@@ -35,8 +45,17 @@ const REFERENCE =
 const UPI_ID = /\b([a-z0-9][a-z0-9._-]{1,63}@[a-z][a-z0-9]{1,63})\b(?!\.[a-z])/i;
 
 const NAME_END = "(?=\\s+(?:ref|refno|on|via|upi|a\\/c|ac|avl|bal|not|if)\\b|\\s*[(.;,]|\\s*-\\s*[A-Z]|$)";
-const PAYEE_TO = new RegExp(`\\b(?:trf to|transfer(?:red)? to|paid to|sent to)\\s+(.+?)${NAME_END}`, "i");
+// "Fv.TESTRAIL": Union Bank's "in favour of".
+const PAYEE_TO = new RegExp(`(?:\\b(?:trf to|transfer(?:red)? to|paid to|sent to)\\s+|\\bfv\\.\\s*)(.+?)${NAME_END}`, "i");
 const PAYEE_FROM = new RegExp(`\\bfrom\\s+(?!a\\/c|ac\\b|your\\b|ur\\b)(.+?)${NAME_END}`, "i");
+
+// With no payee named, say how the money moved ("by IMPS ref no ..."), not "Unknown".
+const CHANNEL = /\bby\s+(mob\s*bk|mb|ib|imps|neft|rtgs|upi|atm|pos)\b/i;
+const CHANNEL_NAMES = { mobbk: "Mobile banking", mb: "Mobile banking", ib: "Internet banking", imps: "IMPS", neft: "NEFT", rtgs: "RTGS", upi: "UPI", atm: "ATM", pos: "Card" };
+const channelName = (text) => {
+  const match = CHANNEL.exec(text);
+  return match ? CHANNEL_NAMES[match[1].toLowerCase().replace(/\s+/g, "")] : null;
+};
 
 /** The SMS time as a calendar date in India. */
 export const indiaDate = (millis) => new Date(Number(millis) + IST_OFFSET_MS).toISOString().slice(0, 10);
@@ -68,7 +87,7 @@ const findDirection = (body) => {
 };
 
 const findReference = (body) => {
-  const match = REFERENCE.exec(body);
+  const match = REFERENCE.exec(body) ?? CHANNEL_REFERENCE.exec(body);
   return match && /\d/.test(match[1]) ? match[1].toUpperCase() : null;
 };
 
@@ -92,7 +111,7 @@ const fnv1a = (text) => {
 export const parseBankSms = ({ sender, body, date } = {}) => {
   const bank = bankOf(sender);
   if (!bank || typeof body !== "string" || !body.trim() || !Number.isFinite(Number(date))) return null;
-  const text = body.replace(/\s+/g, " ").trim();
+  const text = body.replace(/\s+/g, " ").replace(SAFETY_FOOTER, " ").trim();
   if (SKIP.test(text)) return null;
 
   const amount = findAmount(text);
@@ -101,7 +120,7 @@ export const parseBankSms = ({ sender, body, date } = {}) => {
 
   const upiId = UPI_ID.exec(text)?.[1]?.toLowerCase() ?? null;
   const payee = cleanName((debited ? PAYEE_TO : PAYEE_FROM).exec(text)?.[1]);
-  const merchant = payee && !UPI_ID.test(payee) ? payee : null;
+  const merchant = (payee && !UPI_ID.test(payee) ? payee : null) ?? (upiId ? null : channelName(text));
 
   const ref = findReference(text);
   const reference = `${bank}:${ref ?? `H${fnv1a(`${sender}|${date}|${text}`)}`}`.slice(0, MAX_REFERENCE);

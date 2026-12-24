@@ -10,6 +10,8 @@ describe("senders", () => {
   it("knows only the allowed bank headers", () => {
     expect(bankOf("SBIUPI")).toBe("SBI");
     expect(bankOf("unionb")).toBe("UBI");
+    expect(bankOf("UNION")).toBe("UBI");
+    expect(bankOf("UBINET")).toBe("UBI");
     expect(bankOf("HDFCBK")).toBeNull();
     expect(bankOf(undefined)).toBeNull();
   });
@@ -17,6 +19,48 @@ describe("senders", () => {
   it("ignores messages from anyone else, whatever they say", () => {
     expect(sms("HDFCBK", "Rs 500 debited from a/c XX1234 Ref no 123456789012")).toBeNull();
     expect(sms("+919999900001", "Rs 500 debited from a/c XX1234 Ref no 123456789012")).toBeNull();
+  });
+});
+
+// Union Bank formats, as checked against real messages; every value here is made up.
+describe("Union Bank formats", () => {
+  it("reads a mobile banking debit (Dr ... by MB <ref> Fv.<payee>)", () => {
+    expect(sms("UNIONB", "Union Bank of India A/c*1111 Dr Rs840.50 on 10-12-26 21:15 by MB 600000000101 Fv.TESTRAIL, Bal Rs12345.67 Not U?Call 18000000000/SMS BLOCK 1111 to 9000000000")).toEqual({
+      reference: "UBI:600000000101",
+      amount: 840.5,
+      debited: true,
+      date: "2026-12-24",
+      merchant: "TESTRAIL",
+      upiId: null,
+    });
+  });
+
+  it("reads four-digit amounts in full", () => {
+    expect(sms("UNIONB", "Union Bank of India A/c*1111 Dr Rs2499.00 on 11-12-26 10:00 by MB 600000000102 Fv.Shopx, Bal Rs9999.00 Not U?Call 18000000000").amount).toBe(2499);
+  });
+
+  it("reads an IMPS credit despite the 'Never Share PIN/OTP' footer, and names the channel", () => {
+    expect(sms("UNIONB", "Your SB A/c *1111 Credited for Rs:7200.00 on 12-12-2026 09:10:11 by IMPS ref no 600000000103 Avl Bal Rs:20000.00.Never Share PIN/OTP-Union Bank of India")).toEqual({
+      reference: "UBI:600000000103",
+      amount: 7200,
+      debited: false,
+      date: "2026-12-24",
+      merchant: "IMPS",
+      upiId: null,
+    });
+  });
+
+  it("reads a mobile banking credit", () => {
+    expect(sms("UNIONB", "A/c *1111 Credited for Rs:45.00 on 13-12-2026 14:00:00 by Mob Bk ref no 600000000104 Avl Bal Rs:20045.00.Never Share OTP/PIN/CVV-Union Bank of India")).toMatchObject({
+      reference: "UBI:600000000104",
+      amount: 45,
+      debited: false,
+      merchant: "Mobile banking",
+    });
+  });
+
+  it("still skips a real OTP message", () => {
+    expect(sms("UNIONB", "123456 is your OTP for a txn of Rs 500.00 on A/c *1111. Do not share it with anyone -Union Bank of India")).toBeNull();
   });
 });
 
