@@ -1,10 +1,13 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, Animated, FlatList, KeyboardAvoidingView, Pressable, Text, TextInput, View } from "react-native";
 
 import { useAuth } from "../auth/AuthContext";
 import { createApi } from "../api/endpoints";
 import ActionCard from "../components/ActionCard";
-import { ErrorText, Screen, Title } from "../components/ui";
+import BudAvatar from "../components/BudAvatar";
+import Gradient from "../components/Gradient";
+import Icon from "../components/Icon";
+import { ErrorText, IconButton, Screen } from "../components/ui";
 import {
   ACTION_STATES,
   MAX_QUERY_LENGTH,
@@ -22,12 +25,34 @@ import { makeStyles, useTheme } from "../ThemeContext";
 let nextId = 0;
 const localId = () => `local-${Date.now()}-${(nextId += 1)}`;
 
-const HeaderButton = ({ label, onPress, hint }) => {
+// An icon for each suggested question, in QUICK_PROMPTS order.
+const PROMPT_ICONS = ["ChartPie", "TrendingUp", "PiggyBank", "Sparkles"];
+
+/** Three dots that pulse in turn while BUD answers. */
+const TypingDots = () => {
   const styles = useStyles();
+  const dots = useRef([0, 1, 2].map(() => new Animated.Value(0.3))).current;
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.stagger(
+        160,
+        dots.map((dot) =>
+          Animated.sequence([
+            Animated.timing(dot, { toValue: 1, duration: 300, useNativeDriver: true }),
+            Animated.timing(dot, { toValue: 0.3, duration: 300, useNativeDriver: true }),
+          ])
+        )
+      )
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [dots]);
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={hint ?? label} hitSlop={10} style={styles.headerButton}>
-      <Text style={styles.headerButtonText}>{label}</Text>
-    </Pressable>
+    <View style={styles.dots} accessibilityLabel="BUD is thinking" accessibilityLiveRegion="polite">
+      {dots.map((dot, i) => (
+        <Animated.View key={i} style={[styles.dot, { opacity: dot }]} />
+      ))}
+    </View>
   );
 };
 
@@ -123,8 +148,18 @@ export default function ChatScreen({ navigation, route }) {
     const mine = item.sender === "user";
     return (
       <View style={[styles.row, mine && styles.rowMine]}>
+        {mine ? null : <BudAvatar size={28} />}
         <View style={[styles.bubble, mine ? styles.mine : styles.theirs, item.failed && styles.failed]}>
-          <Text style={[styles.text, mine && styles.textMine]} selectable>{item.text}</Text>
+          {mine ? <Gradient radius={radius.lg} /> : null}
+          {item.failed ? (
+            <View style={styles.failedRow}>
+              <Icon name="CircleAlert" size={15} color={colors.error} />
+              <Text style={styles.failedLabel}>Not answered</Text>
+            </View>
+          ) : null}
+          <Text style={[styles.text, mine && styles.textMine]} selectable>
+            {item.text}
+          </Text>
           {item.pendingAction ? (
             <ActionCard
               action={item.pendingAction}
@@ -144,25 +179,41 @@ export default function ChatScreen({ navigation, route }) {
   return (
     <Screen edges={["top"]} style={styles.screen}>
       <View style={styles.header}>
-        <Title>BUD</Title>
-        <View style={styles.headerButtons}>
-          <HeaderButton label="History" hint="Chat history" onPress={() => navigation.navigate("ChatHistory")} />
-          <HeaderButton label="New" hint="New chat" onPress={startNew} />
+        <BudAvatar size={44} />
+        <View style={styles.flex}>
+          <Text style={styles.title} accessibilityRole="header">
+            BUD
+          </Text>
+          <Text style={styles.subtitle}>Your money assistant</Text>
         </View>
+        <IconButton icon="History" label="Chat history" onPress={() => navigation.navigate("ChatHistory")} />
+        <IconButton icon="SquarePen" label="New chat" onPress={startNew} />
       </View>
       <KeyboardAvoidingView style={styles.flex} behavior="padding">
         <ErrorText>{loadError}</ErrorText>
         {loadingConversation ? <ActivityIndicator color={colors.primary} accessibilityLabel="Loading conversation" /> : null}
         {empty ? (
           <View style={styles.welcome}>
+            <BudAvatar size={64} />
+            <Text style={styles.welcomeTitle}>Hi, I'm BUD</Text>
             <Text style={styles.welcomeText}>
-              Ask about your spending, budgets and transactions. BUD can also prepare changes, which only happen after you confirm them.
+              Ask about your spending, budgets and transactions. I can also prepare changes, and nothing changes until you confirm.
             </Text>
-            {QUICK_PROMPTS.map((prompt) => (
-              <Pressable key={prompt} onPress={() => send(prompt)} accessibilityRole="button" style={styles.prompt}>
-                <Text style={styles.promptText}>{prompt}</Text>
-              </Pressable>
-            ))}
+            <View style={styles.prompts}>
+              {QUICK_PROMPTS.map((prompt, i) => (
+                <Pressable
+                  key={prompt}
+                  onPress={() => send(prompt)}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [styles.prompt, pressed && styles.pressed]}
+                >
+                  <View style={styles.promptIcon}>
+                    <Icon name={PROMPT_ICONS[i] ?? "Sparkles"} size={18} color={colors.accent} />
+                  </View>
+                  <Text style={styles.promptText}>{prompt}</Text>
+                </Pressable>
+              ))}
+            </View>
           </View>
         ) : (
           // Inverted, newest first: the list stays anchored to the latest
@@ -177,8 +228,9 @@ export default function ChatScreen({ navigation, route }) {
             ListHeaderComponent={
               typing ? (
                 <View style={styles.row}>
+                  <BudAvatar size={28} />
                   <View style={[styles.bubble, styles.theirs]}>
-                    <Text style={styles.typing}>BUD is thinking…</Text>
+                    <TypingDots />
                   </View>
                 </View>
               ) : null
@@ -189,24 +241,17 @@ export default function ChatScreen({ navigation, route }) {
           <TextInput
             value={input}
             onChangeText={setInput}
-            placeholder="Ask BUD"
-            placeholderTextColor={colors.muted}
+            placeholder="Ask BUD anything"
+            placeholderTextColor={colors.faint}
+            selectionColor={colors.accent}
+            cursorColor={colors.accent}
             accessibilityLabel="Message to BUD"
             style={styles.input}
             multiline
             maxLength={MAX_QUERY_LENGTH}
             editable={!loadingConversation}
           />
-          <Pressable
-            onPress={() => send(input)}
-            disabled={typing || !input.trim()}
-            accessibilityRole="button"
-            accessibilityLabel="Send"
-            accessibilityState={{ disabled: typing || !input.trim() }}
-            style={[styles.send, (typing || !input.trim()) && styles.sendDisabled]}
-          >
-            <Text style={styles.sendText}>Send</Text>
-          </Pressable>
+          <IconButton icon="Send" tone="primary" label="Send" size={46} onPress={() => send(input)} disabled={typing || !input.trim()} />
         </View>
       </KeyboardAvoidingView>
     </Screen>
@@ -216,48 +261,59 @@ export default function ChatScreen({ navigation, route }) {
 const useStyles = makeStyles((colors) => ({
   screen: { paddingBottom: 0, paddingHorizontal: 0 },
   flex: { flex: 1 },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: spacing.lg },
-  headerButtons: { flexDirection: "row", gap: spacing.sm },
-  headerButton: { borderWidth: 1, borderColor: colors.border, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
-  headerButtonText: { color: colors.text, fontFamily: font.semibold, fontSize: 14 },
+  header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
+  title: { color: colors.text, fontFamily: font.extrabold, fontSize: 22, letterSpacing: -0.3 },
+  subtitle: { color: colors.muted, fontFamily: font.medium, fontSize: 13 },
   messages: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
-  row: { flexDirection: "row", marginBottom: spacing.sm },
+  row: { flexDirection: "row", alignItems: "flex-end", gap: 8, marginBottom: spacing.md },
   rowMine: { justifyContent: "flex-end" },
-  bubble: { maxWidth: "88%", borderRadius: radius.lg, paddingHorizontal: 14, paddingVertical: 10 },
-  mine: { backgroundColor: colors.primary, borderBottomRightRadius: 4 },
-  theirs: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderBottomLeftRadius: 4 },
-  failed: { borderColor: colors.error },
-  text: { color: colors.text, fontFamily: font.regular, fontSize: 16, lineHeight: 22 },
+  bubble: { maxWidth: "82%", borderRadius: radius.lg, paddingHorizontal: 14, paddingVertical: 10, overflow: "hidden" },
+  mine: { borderBottomRightRadius: 6 },
+  theirs: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderBottomLeftRadius: 6 },
+  failed: { borderColor: colors.error, backgroundColor: colors.errorSoft },
+  failedRow: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 4 },
+  failedLabel: { color: colors.error, fontFamily: font.semibold, fontSize: 12.5 },
+  text: { color: colors.text, fontFamily: font.regular, fontSize: 15.5, lineHeight: 22 },
   textMine: { color: colors.primaryText },
-  typing: { color: colors.muted, fontFamily: font.regular, fontSize: 15, fontStyle: "italic" },
-  welcome: { flex: 1, paddingHorizontal: spacing.lg, paddingTop: spacing.md, gap: spacing.sm },
-  welcomeText: { color: colors.muted, fontFamily: font.regular, fontSize: 15, lineHeight: 21, marginBottom: spacing.sm },
-  prompt: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: 14, backgroundColor: colors.surface },
-  promptText: { color: colors.text, fontFamily: font.regular, fontSize: 15 },
+  dots: { flexDirection: "row", gap: 5, paddingVertical: 6, paddingHorizontal: 2 },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.muted },
+  welcome: { flex: 1, paddingHorizontal: spacing.lg, paddingTop: spacing.lg, alignItems: "center" },
+  welcomeTitle: { color: colors.text, fontFamily: font.extrabold, fontSize: 22, marginTop: spacing.md },
+  welcomeText: { color: colors.muted, fontFamily: font.regular, fontSize: 14.5, lineHeight: 21, textAlign: "center", marginTop: 6, marginBottom: spacing.lg },
+  prompts: { flexDirection: "row", flexWrap: "wrap", gap: 10, alignSelf: "stretch" },
+  prompt: {
+    width: "47%",
+    flexGrow: 1,
+    gap: 10,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.lg,
+    padding: 14,
+    backgroundColor: colors.surface,
+  },
+  promptIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center" },
+  promptText: { color: colors.text, fontFamily: font.semibold, fontSize: 14, lineHeight: 19 },
+  pressed: { opacity: 0.85 },
   composer: {
     flexDirection: "row",
     alignItems: "flex-end",
     gap: spacing.sm,
-    padding: spacing.sm,
+    paddingVertical: spacing.sm,
     paddingHorizontal: spacing.md,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
     backgroundColor: colors.background,
   },
   input: {
     flex: 1,
     maxHeight: 120,
-    minHeight: 44,
+    minHeight: 46,
     color: colors.text,
-    fontFamily: font.regular, fontSize: 16,
+    fontFamily: font.regular,
+    fontSize: 15.5,
     backgroundColor: colors.surface,
     borderColor: colors.border,
     borderWidth: 1,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 10,
+    borderRadius: 23,
+    paddingHorizontal: 18,
+    paddingVertical: 11,
   },
-  send: { backgroundColor: colors.primary, borderRadius: radius.md, paddingHorizontal: spacing.md, height: 44, justifyContent: "center" },
-  sendDisabled: { opacity: 0.4 },
-  sendText: { color: colors.primaryText, fontFamily: font.semibold, fontSize: 15 },
 }));
