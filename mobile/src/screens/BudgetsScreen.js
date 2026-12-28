@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, RefreshControl, ScrollView, View } from "react-native";
 
 import { useAuth } from "../auth/AuthContext";
 import { createApi } from "../api/endpoints";
@@ -7,9 +7,12 @@ import BudgetCard from "../components/BudgetCard";
 import { Body, Button, EmptyState, ErrorText, Screen, Title } from "../components/ui";
 import { sortBudgets } from "../lib/format";
 import { useRemote } from "../lib/useRemote";
-import { colors, spacing } from "../theme";
+import { spacing } from "../theme";
+import { makeStyles, useTheme } from "../ThemeContext";
 
 export default function BudgetsScreen({ navigation }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { api: http } = useAuth();
   const api = useMemo(() => createApi(http), [http]);
   const { data, error, loading, refreshing, refresh } = useRemote(() => api.budgets().then(sortBudgets), [api]);
@@ -40,8 +43,8 @@ export default function BudgetsScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { paddingBottom: 0 },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   list: { paddingBottom: spacing.xl },
-});
+}));

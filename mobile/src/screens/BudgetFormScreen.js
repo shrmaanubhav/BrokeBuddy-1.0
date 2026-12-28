@@ -1,12 +1,13 @@
 import React, { useLayoutEffect, useMemo, useState } from "react";
-import { Alert, ScrollView, StyleSheet, View } from "react-native";
+import { Alert, ScrollView, View } from "react-native";
 
 import { useAuth } from "../auth/AuthContext";
 import { createApi, errorMessage, fieldErrors } from "../api/endpoints";
 import { Body, Button, ChipRow, ErrorText, Input, Label } from "../components/ui";
 import { CATEGORIES, budgetLabel, categoryLabel, formatINR } from "../lib/format";
 import { budgetPayload } from "../lib/transactionForm";
-import { colors, spacing, font } from "../theme";
+import { spacing, font } from "../theme";
+import { makeStyles } from "../ThemeContext";
 
 const PERIODS = [
   { value: "MONTHLY", label: "Monthly" },
@@ -20,6 +21,7 @@ const SCOPES = [{ value: null, label: "All spending" }, ...CATEGORIES.map((value
  * (the server's PUT is create-or-replace), so the form says so first.
  */
 export default function BudgetFormScreen({ navigation, route }) {
+  const styles = useStyles();
   const original = route.params?.budget ?? null;
   const existing = route.params?.existing ?? [];
   const { api: http } = useAuth();
@@ -117,9 +119,9 @@ export default function BudgetFormScreen({ navigation, route }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   scroll: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.lg, paddingBottom: spacing.xl * 2 },
   note: { color: colors.warning, fontFamily: font.regular, fontSize: 14 },
   danger: { marginTop: spacing.lg },
-});
+}));

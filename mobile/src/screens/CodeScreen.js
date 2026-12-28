@@ -1,13 +1,15 @@
 import React, { useState } from "react";
-import { KeyboardAvoidingView, StyleSheet } from "react-native";
+import { KeyboardAvoidingView } from "react-native";
 
 import { Body, Button, ErrorText, Input, Screen, Title } from "../components/ui";
 import { useAuth } from "../auth/AuthContext";
 import { formatPhone, isSixDigitCode } from "../auth/phone";
 import { loginErrorMessage } from "../auth/phoneLogin";
 import { spacing } from "../theme";
+import { makeStyles } from "../ThemeContext";
 
 export default function CodeScreen({ navigation, route }) {
+  const styles = useStyles();
   const { phoneLogin, completeLogin } = useAuth();
   const { phone } = route.params;
   const [code, setCode] = useState("");
@@ -76,6 +78,6 @@ export default function CodeScreen({ navigation, route }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   content: { flex: 1, justifyContent: "center", gap: spacing.xs },
-});
+}));

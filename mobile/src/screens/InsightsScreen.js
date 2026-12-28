@@ -6,37 +6,46 @@ import { createApi } from "../api/endpoints";
 import { Body, Card, EmptyState, ErrorText, ProgressBar, Screen, SectionTitle, Title } from "../components/ui";
 import { barWidth, categoryLabel, dayLabel, formatINR, monthLabel, rangeLabel, shiftMonth, shortMonth, spendingChange, todayInIndia } from "../lib/format";
 import { useRemote } from "../lib/useRemote";
-import { colors, spacing, font } from "../theme";
+import { spacing, font } from "../theme";
+import { makeStyles, useTheme } from "../ThemeContext";
 
-const toneStyle = { up: { color: colors.error }, down: { color: colors.success }, flat: {}, none: {} };
+const toneStyle = (colors) => ({ up: { color: colors.error }, down: { color: colors.success }, flat: {}, none: {} });
 
 /** A label, a value and a bar of `percent` width: one row of a ranked list. */
-const BarRow = ({ label, value, percent, detail }) => (
-  <View style={styles.barRow} accessible accessibilityLabel={`${label}: ${value}${detail ? `, ${detail}` : ""}`}>
-    <View style={styles.barTop}>
-      <Text style={styles.barLabel} numberOfLines={1}>{label}</Text>
-      <Text style={styles.barValue}>{value}</Text>
+const BarRow = ({ label, value, percent, detail }) => {
+  const styles = useStyles();
+  return (
+    <View style={styles.barRow} accessible accessibilityLabel={`${label}: ${value}${detail ? `, ${detail}` : ""}`}>
+      <View style={styles.barTop}>
+        <Text style={styles.barLabel} numberOfLines={1}>{label}</Text>
+        <Text style={styles.barValue}>{value}</Text>
+      </View>
+      <ProgressBar percent={barWidth(percent)} />
+      {detail ? <Text style={styles.barDetail}>{detail}</Text> : null}
     </View>
-    <ProgressBar percent={barWidth(percent)} />
-    {detail ? <Text style={styles.barDetail}>{detail}</Text> : null}
-  </View>
-);
+  );
+};
 
-const Arrow = ({ label, onPress, disabled, hint }) => (
-  <Pressable
-    onPress={onPress}
-    disabled={disabled}
-    hitSlop={12}
-    accessibilityRole="button"
-    accessibilityLabel={hint}
-    accessibilityState={{ disabled }}
-    style={[styles.arrow, disabled && styles.arrowDisabled]}
-  >
-    <Text style={styles.arrowText}>{label}</Text>
-  </Pressable>
-);
+const Arrow = ({ label, onPress, disabled, hint }) => {
+  const styles = useStyles();
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      hitSlop={12}
+      accessibilityRole="button"
+      accessibilityLabel={hint}
+      accessibilityState={{ disabled }}
+      style={[styles.arrow, disabled && styles.arrowDisabled]}
+    >
+      <Text style={styles.arrowText}>{label}</Text>
+    </Pressable>
+  );
+};
 
 export default function InsightsScreen() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { api: http } = useAuth();
   const api = useMemo(() => createApi(http), [http]);
   const thisMonth = todayInIndia().slice(0, 7);
@@ -66,7 +75,7 @@ export default function InsightsScreen() {
             <Card>
               <Text style={styles.cardLabel}>Spent {shown.isCurrent ? `so far (${rangeLabel(shown.period)})` : ""}</Text>
               <Text style={styles.big}>{formatINR(shown.summary.spent, { decimals: 0 })}</Text>
-              <Text style={[styles.change, toneStyle[change.tone]]}>{change.text}</Text>
+              <Text style={[styles.change, toneStyle(colors)[change.tone]]}>{change.text}</Text>
               <View style={styles.split}>
                 <View>
                   <Text style={styles.cardLabel}>Received</Text>
@@ -136,7 +145,7 @@ export default function InsightsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { paddingBottom: 0 },
   monthRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: spacing.md },
   month: { color: colors.text, fontFamily: font.semibold, fontSize: 18 },
@@ -157,4 +166,4 @@ const styles = StyleSheet.create({
   others: { fontFamily: font.regular, fontSize: 13 },
   largest: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.sm },
   flex: { flex: 1 },
-});
+}));

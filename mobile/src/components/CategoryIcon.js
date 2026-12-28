@@ -1,11 +1,13 @@
 import React from "react";
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 
 import Icon from "./Icon";
-import { categoryStyle } from "../theme";
+import { makeStyles, useTheme } from "../ThemeContext";
 
 /** A category's icon in a tinted circle. `category` null/undefined → "Other". */
 export default function CategoryIcon({ category, received = false, size = 42 }) {
+  const { categoryStyle } = useTheme();
+  const styles = useStyles();
   const style = categoryStyle[received ? "INCOME" : category] ?? categoryStyle.OTHER;
   return (
     <View style={[styles.circle, { width: size, height: size, borderRadius: size / 2, backgroundColor: `${style.color}1f` }]}>
@@ -14,6 +16,6 @@ export default function CategoryIcon({ category, received = false, size = 42 }) 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   circle: { alignItems: "center", justifyContent: "center" },
-});
+}));

@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from "react";
-import { Keyboard, Pressable, StyleSheet, Text, View } from "react-native";
+import { Keyboard, Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import Gradient from "../components/Gradient";
 import Icon from "../components/Icon";
-import { colors, font, radius } from "../theme";
+import { font, radius } from "../theme";
+import { makeStyles, useTheme } from "../ThemeContext";
 
 const ICONS = { Home: "House", Transactions: "ArrowLeftRight", Budgets: "PiggyBank", Insights: "ChartPie", BUD: "Sparkles" };
 const LABELS = { Transactions: "Activity" };
@@ -15,6 +16,8 @@ const LABELS = { Transactions: "Activity" };
  * them, so no screen needs extra bottom padding.
  */
 export default function TabBar({ state, descriptors, navigation }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const [keyboardOpen, setKeyboardOpen] = useState(false);
 
@@ -52,7 +55,7 @@ export default function TabBar({ state, descriptors, navigation }) {
             >
               <View style={[styles.iconWrap, selected && styles.iconWrapSelected]}>
                 {selected ? <Gradient radius={radius.pill} /> : null}
-                <Icon name={ICONS[route.name]} size={20} color={selected ? colors.primaryText : colors.muted} strokeWidth={selected ? 2.4 : 2} />
+                <Icon name={ICONS[route.name]} size={22} color={selected ? colors.primaryText : colors.muted} strokeWidth={selected ? 2.4 : 2} />
               </View>
               <Text style={[styles.label, selected && styles.labelSelected]} numberOfLines={1}>
                 {label}
@@ -65,7 +68,7 @@ export default function TabBar({ state, descriptors, navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   outer: { backgroundColor: colors.background, paddingHorizontal: 12, paddingTop: 6 },
   bar: {
     flexDirection: "row",
@@ -73,12 +76,12 @@ const styles = StyleSheet.create({
     borderRadius: radius.xl,
     borderWidth: 1,
     borderColor: colors.border,
-    paddingVertical: 8,
+    paddingVertical: 12,
     paddingHorizontal: 4,
   },
-  tab: { flex: 1, alignItems: "center", gap: 4, minHeight: 52, justifyContent: "center" },
-  iconWrap: { width: 48, height: 30, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  tab: { flex: 1, alignItems: "center", gap: 6, minHeight: 62, justifyContent: "center" },
+  iconWrap: { width: 56, height: 34, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   iconWrapSelected: {},
-  label: { color: colors.muted, fontSize: 11, fontFamily: font.semibold },
+  label: { color: colors.muted, fontSize: 12, fontFamily: font.semibold },
   labelSelected: { color: colors.text },
-});
+}));

@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { Button } from "./ui";
 import { ACTION_STATES, kindText, timeLeft } from "../lib/chat";
-import { colors, radius, spacing, font } from "../theme";
+import { radius, spacing, font } from "../theme";
+import { makeStyles } from "../ThemeContext";
 
 const STATUS_TEXT = {
   [ACTION_STATES.DONE]: "Done",
@@ -16,6 +17,7 @@ const STATUS_TEXT = {
  * presses Confirm; the server then reports what happened in the chat.
  */
 export default function ActionCard({ action, onConfirm, onCancel, onExpire }) {
+  const styles = useStyles();
   const text = kindText(action.kind);
   const waiting = action.state === ACTION_STATES.PENDING || action.state === ACTION_STATES.WORKING;
   const working = action.state === ACTION_STATES.WORKING;
@@ -57,7 +59,7 @@ export default function ActionCard({ action, onConfirm, onCancel, onExpire }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: {
     borderWidth: 1,
     borderColor: colors.primary,
@@ -73,4 +75,4 @@ const styles = StyleSheet.create({
   buttons: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.sm },
   button: { flex: 1 },
   status: { color: colors.muted, fontFamily: font.regular, fontSize: 12, marginTop: spacing.sm },
-});
+}));

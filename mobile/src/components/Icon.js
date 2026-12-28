@@ -25,6 +25,9 @@ import {
   ShieldCheck,
   ShoppingBag,
   Smartphone,
+  Moon,
+  Sun,
+  SunMoon,
   Sparkles,
   SquarePen,
   Trash2,
@@ -35,7 +38,7 @@ import {
   X,
 } from "lucide-react-native";
 
-import { colors } from "../theme";
+import { useTheme } from "../ThemeContext";
 
 // The lucide icons the app uses (the web uses lucide-react too). Imported one by
 // one so the bundle carries only these.
@@ -65,6 +68,9 @@ const ICONS = {
   ShieldCheck,
   ShoppingBag,
   Smartphone,
+  Moon,
+  Sun,
+  SunMoon,
   Sparkles,
   SquarePen,
   Trash2,
@@ -75,7 +81,8 @@ const ICONS = {
   X,
 };
 
-export default function Icon({ name, size = 20, color = colors.text, strokeWidth = 2 }) {
+export default function Icon({ name, size = 20, color, strokeWidth = 2 }) {
+  const { colors } = useTheme();
   const Component = ICONS[name] ?? CircleEllipsis;
-  return <Component size={size} color={color} strokeWidth={strokeWidth} />;
+  return <Component size={size} color={color ?? colors.text} strokeWidth={strokeWidth} />;
 }

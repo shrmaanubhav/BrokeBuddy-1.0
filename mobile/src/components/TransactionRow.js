@@ -1,12 +1,14 @@
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import CategoryIcon from "./CategoryIcon";
 import { categoryLabel, dateOf, formatINR, payeeName, relativeDay, sourceLabel } from "../lib/format";
-import { colors, font, radius, spacing } from "../theme";
+import { font, radius, spacing } from "../theme";
+import { makeStyles } from "../ThemeContext";
 
 /** `showDate` false when the list is already grouped by day. */
 export default function TransactionRow({ transaction, nicknames, today, onPress, showDate = true }) {
+  const styles = useStyles();
   const name = payeeName(transaction, nicknames);
   const received = transaction.debited === false;
   const amount = formatINR(received ? transaction.amount : -transaction.amount, { sign: received });
@@ -36,7 +38,7 @@ export default function TransactionRow({ transaction, nicknames, today, onPress,
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   row: { flexDirection: "row", alignItems: "center", paddingVertical: 10, paddingHorizontal: 6, gap: 12, minHeight: 62, borderRadius: radius.md },
   pressed: { backgroundColor: colors.surfaceRaised },
   main: { flex: 1, gap: 2 },
@@ -44,4 +46,4 @@ const styles = StyleSheet.create({
   details: { color: colors.muted, fontSize: 12.5, fontFamily: font.regular },
   amount: { color: colors.text, fontSize: 15.5, fontFamily: font.bold, fontVariant: ["tabular-nums"], marginLeft: spacing.xs },
   received: { color: colors.success },
-});
+}));

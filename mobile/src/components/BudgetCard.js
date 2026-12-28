@@ -1,14 +1,17 @@
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import CategoryIcon from "./CategoryIcon";
 import Icon from "./Icon";
 import { Card, ProgressBar } from "./ui";
 import { barWidth, budgetLabel, budgetStatusText, budgetTone, formatINR } from "../lib/format";
-import { colors, font } from "../theme";
+import { font } from "../theme";
+import { makeStyles, useTheme } from "../ThemeContext";
 
 /** One budget with this period's spending (all figures from the server). */
 export default function BudgetCard({ budget, onPress }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const tone = budgetTone(budget);
   const label = budgetLabel(budget);
   const status = budgetStatusText(budget);
@@ -43,7 +46,7 @@ export default function BudgetCard({ budget, onPress }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   top: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 2 },
   allIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center" },
   titles: { flex: 1, gap: 2 },
@@ -55,4 +58,4 @@ const styles = StyleSheet.create({
   warning: { color: colors.warning },
   over: { color: colors.error },
   pressed: { opacity: 0.85 },
-});
+}));

@@ -1,38 +1,54 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Animated, Pressable, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import Gradient from "./Gradient";
 import Icon from "./Icon";
-import { colors, font, gradients, radius, spacing } from "../theme";
+import { font, gradients, radius, spacing } from "../theme";
+import { makeStyles, useTheme } from "../ThemeContext";
 
 /*
  * The app's building blocks, styled after the web app: navy surfaces with a
  * hairline border, Plus Jakarta Sans, and the blue → violet brand gradient.
  */
 
-export const Screen = ({ children, style, edges = ["top", "bottom"] }) => (
-  <SafeAreaView style={[styles.screen, style]} edges={edges}>
-    {children}
-  </SafeAreaView>
-);
+export const Screen = ({ children, style, edges = ["top", "bottom"] }) => {
+  const styles = useStyles();
+  return (
+    <SafeAreaView style={[styles.screen, style]} edges={edges}>
+      {children}
+    </SafeAreaView>
+  );
+};
 
-export const Title = ({ children, style }) => (
-  <Text style={[styles.title, style]} accessibilityRole="header">
-    {children}
-  </Text>
-);
-export const Body = ({ children, style }) => <Text style={[styles.body, style]}>{children}</Text>;
-export const ErrorText = ({ children }) =>
-  children ? (
+export const Title = ({ children, style }) => {
+  const styles = useStyles();
+  return (
+    <Text style={[styles.title, style]} accessibilityRole="header">
+      {children}
+    </Text>
+  );
+};
+export const Body = ({ children, style }) => {
+  const styles = useStyles();
+  return <Text style={[styles.body, style]}>{children}</Text>;
+};
+export const ErrorText = ({ children }) => {
+  const { colors } = useTheme();
+  const styles = useStyles();
+  if (!children) return null;
+  return (
     <View style={styles.errorBox} accessibilityRole="alert">
       <Icon name="CircleAlert" size={16} color={colors.error} />
       <Text style={styles.errorText}>{children}</Text>
     </View>
-  ) : null;
+  );
+};
 
 /** `style` is for the box (e.g. flex), `inputStyle` for the text. */
 export const Input = ({ icon, style, inputStyle, onFocus, onBlur, ...props }) => {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const [focused, setFocused] = useState(false);
   return (
     <View style={[styles.inputWrap, focused && styles.inputFocused, props.multiline && styles.inputMultiline, style]}>
@@ -62,6 +78,8 @@ export const Input = ({ icon, style, inputStyle, onFocus, onBlur, ...props }) =>
 
 /** kind: primary (brand gradient), secondary, ghost or danger. */
 export const Button = ({ title, onPress, disabled, loading, kind = "primary", icon, style, accessibilityLabel }) => {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const primary = kind === "primary";
   const textColor = primary ? colors.primaryText : kind === "danger" ? colors.error : colors.text;
   return (
@@ -95,57 +113,80 @@ export const Button = ({ title, onPress, disabled, loading, kind = "primary", ic
 };
 
 /** A round icon-only button, e.g. in a header. */
-export const IconButton = ({ icon, onPress, label, size = 40, tone = "surface", disabled }) => (
-  <Pressable
-    onPress={onPress}
-    disabled={disabled}
-    accessibilityRole="button"
-    accessibilityLabel={label}
-    hitSlop={6}
-    style={({ pressed }) => [
-      styles.iconButton,
-      { width: size, height: size, borderRadius: size / 2 },
-      tone === "primary" && styles.iconButtonPrimary,
-      disabled && styles.disabled,
-      pressed && styles.pressed,
-    ]}
-  >
-    {tone === "primary" ? <Gradient radius={size / 2} /> : null}
-    <Icon name={icon} size={Math.round(size * 0.48)} color={tone === "primary" ? colors.primaryText : colors.text} />
-  </Pressable>
-);
+export const IconButton = ({ icon, onPress, label, size = 40, tone = "surface", disabled }) => {
+  const { colors } = useTheme();
+  const styles = useStyles();
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={6}
+      style={({ pressed }) => [
+        styles.iconButton,
+        { width: size, height: size, borderRadius: size / 2 },
+        tone === "primary" && styles.iconButtonPrimary,
+        disabled && styles.disabled,
+        pressed && styles.pressed,
+      ]}
+    >
+      {tone === "primary" ? <Gradient radius={size / 2} /> : null}
+      <Icon name={icon} size={Math.round(size * 0.48)} color={tone === "primary" ? colors.primaryText : colors.text} />
+    </Pressable>
+  );
+};
 
 /** The user's initial on the brand gradient. */
-export const Avatar = ({ name, size = 40 }) => (
-  <View style={[styles.avatar, { width: size, height: size, borderRadius: size / 2 }]}>
-    <Gradient radius={size / 2} />
-    <Text style={[styles.avatarText, { fontSize: size * 0.42 }]}>{(name || "?").trim().charAt(0).toUpperCase() || "?"}</Text>
-  </View>
-);
+export const Avatar = ({ name, size = 40 }) => {
+  const styles = useStyles();
+  return (
+    <View style={[styles.avatar, { width: size, height: size, borderRadius: size / 2 }]}>
+      <Gradient radius={size / 2} />
+      <Text style={[styles.avatarText, { fontSize: size * 0.42 }]}>{(name || "?").trim().charAt(0).toUpperCase() || "?"}</Text>
+    </View>
+  );
+};
 
-export const Centered = ({ children }) => <View style={styles.centered}>{children}</View>;
+export const Centered = ({ children }) => {
+  const styles = useStyles();
+  return <View style={styles.centered}>{children}</View>;
+};
 
-export const Card = ({ children, style, raised }) => <View style={[styles.card, raised && styles.cardRaised, style]}>{children}</View>;
+export const Card = ({ children, style, raised }) => {
+  const styles = useStyles();
+  return <View style={[styles.card, raised && styles.cardRaised, style]}>{children}</View>;
+};
 
-export const SectionTitle = ({ children, action, onAction }) => (
-  <View style={styles.sectionRow}>
-    <Text style={styles.sectionTitle} accessibilityRole="header">
-      {children}
-    </Text>
-    {action ? (
-      <Pressable onPress={onAction} accessibilityRole="button" hitSlop={12} style={styles.linkRow}>
-        <Text style={styles.link}>{action}</Text>
-        <Icon name="ChevronRight" size={16} color={colors.accent} />
-      </Pressable>
-    ) : null}
-  </View>
-);
+export const SectionTitle = ({ children, action, onAction }) => {
+  const { colors } = useTheme();
+  const styles = useStyles();
+  return (
+    <View style={styles.sectionRow}>
+      <Text style={styles.sectionTitle} accessibilityRole="header">
+        {children}
+      </Text>
+      {action ? (
+        <Pressable onPress={onAction} accessibilityRole="button" hitSlop={12} style={styles.linkRow}>
+          <Text style={styles.link}>{action}</Text>
+          <Icon name="ChevronRight" size={16} color={colors.accent} />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+};
 
-export const Label = ({ children, style }) => <Text style={[styles.label, style]}>{children}</Text>;
+export const Label = ({ children, style }) => {
+  const styles = useStyles();
+  return <Text style={[styles.label, style]}>{children}</Text>;
+};
 
 /** A small coloured badge: tone ok / up / down / warning / over / neutral. */
 export const Pill = ({ children, tone = "neutral", icon }) => {
-  const palette = PILL_TONES[tone] ?? PILL_TONES.neutral;
+  const { colors } = useTheme();
+  const styles = useStyles();
+  const tones = pillTones(colors);
+  const palette = tones[tone] ?? tones.neutral;
   return (
     <View style={[styles.pill, { backgroundColor: palette.bg }]}>
       {icon ? <Icon name={icon} size={13} color={palette.fg} strokeWidth={2.4} /> : null}
@@ -153,97 +194,116 @@ export const Pill = ({ children, tone = "neutral", icon }) => {
     </View>
   );
 };
-const PILL_TONES = {
-  neutral: { bg: "rgba(148, 163, 184, 0.14)", fg: colors.textSoft },
+const pillTones = (colors) => ({
+  neutral: { bg: colors.surfaceRaised, fg: colors.textSoft },
   ok: { bg: colors.primarySoft, fg: colors.accent },
   down: { bg: colors.successSoft, fg: colors.success },
   up: { bg: colors.errorSoft, fg: colors.error },
   warning: { bg: colors.warningSoft, fg: colors.warning },
   over: { bg: colors.errorSoft, fg: colors.error },
   onBrand: { bg: "rgba(255, 255, 255, 0.18)", fg: "#ffffff" },
-};
+});
 
 /** One choice of several, e.g. a category. */
-export const Chip = ({ label, selected, onPress, disabled, icon, color }) => (
-  <Pressable
-    accessibilityRole="radio"
-    accessibilityState={{ selected: !!selected, disabled: !!disabled }}
-    onPress={onPress}
-    disabled={disabled}
-    hitSlop={4}
-    style={[styles.chip, selected && styles.chipSelected, selected && color && { borderColor: color, backgroundColor: `${color}22` }, disabled && styles.disabled]}
-  >
-    {icon ? <Icon name={icon} size={15} color={selected ? color ?? colors.text : colors.muted} /> : null}
-    <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{label}</Text>
-  </Pressable>
-);
+export const Chip = ({ label, selected, onPress, disabled, icon, color }) => {
+  const { colors } = useTheme();
+  const styles = useStyles();
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ selected: !!selected, disabled: !!disabled }}
+      onPress={onPress}
+      disabled={disabled}
+      hitSlop={4}
+      style={[styles.chip, selected && styles.chipSelected, selected && color && { borderColor: color, backgroundColor: `${color}22` }, disabled && styles.disabled]}
+    >
+      {icon ? <Icon name={icon} size={15} color={selected ? color ?? colors.text : colors.muted} /> : null}
+      <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{label}</Text>
+    </Pressable>
+  );
+};
 
 /** options: [{ value, label, icon?, color? }] */
-export const ChipRow = ({ options, value, onChange, disabled }) => (
-  <View style={styles.chipRow} accessibilityRole="radiogroup">
-    {options.map((option) => (
-      <Chip
-        key={String(option.value)}
-        label={option.label}
-        icon={option.icon}
-        color={option.color}
-        selected={option.value === value}
-        disabled={disabled}
-        onPress={() => onChange(option.value)}
-      />
-    ))}
-  </View>
-);
-
-/** A segmented switch, e.g. All / Spent / Received. options: [{ value, label }] */
-export const Segmented = ({ options, value, onChange }) => (
-  <View style={styles.segmented} accessibilityRole="radiogroup">
-    {options.map((option) => {
-      const selected = option.value === value;
-      return (
-        <Pressable
+export const ChipRow = ({ options, value, onChange, disabled }) => {
+  const styles = useStyles();
+  return (
+    <View style={styles.chipRow} accessibilityRole="radiogroup">
+      {options.map((option) => (
+        <Chip
           key={String(option.value)}
+          label={option.label}
+          icon={option.icon}
+          color={option.color}
+          selected={option.value === value}
+          disabled={disabled}
           onPress={() => onChange(option.value)}
-          accessibilityRole="radio"
-          accessibilityState={{ selected }}
-          style={[styles.segment, selected && styles.segmentSelected]}
-        >
+        />
+      ))}
+    </View>
+  );
+};
+
+/** A segmented switch, e.g. All / Spent / Received. options: [{ value, label, icon? }] */
+export const Segmented = ({ options, value, onChange }) => {
+  const { colors } = useTheme();
+  const styles = useStyles();
+  return (
+    <View style={styles.segmented} accessibilityRole="radiogroup">
+      {options.map((option) => {
+        const selected = option.value === value;
+        return (
+          <Pressable
+            key={String(option.value)}
+            onPress={() => onChange(option.value)}
+            accessibilityRole="radio"
+            accessibilityState={{ selected }}
+            style={[styles.segment, selected && styles.segmentSelected]}
+          >
+            {option.icon ? <Icon name={option.icon} size={16} color={selected ? colors.text : colors.muted} /> : null}
           <Text style={[styles.segmentText, selected && styles.segmentTextSelected]}>{option.label}</Text>
-        </Pressable>
-      );
-    })}
-  </View>
-);
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+};
 
 /** A thin bar, `percent` 0–100: brand gradient when fine, amber near the limit, red over. */
-export const ProgressBar = ({ percent, tone = "ok", label, height = 8 }) => (
-  <View
-    style={[styles.track, { height, borderRadius: height / 2 }]}
-    accessibilityRole="progressbar"
-    accessibilityLabel={label}
-    accessibilityValue={{ min: 0, max: 100, now: Math.round(percent) }}
-  >
-    <View style={[styles.fill, { width: `${percent}%`, borderRadius: height / 2 }, tone !== "ok" && { backgroundColor: toneColor[tone] }]}>
-      {tone === "ok" ? <Gradient colors={gradients.bar} horizontal radius={height / 2} /> : null}
+export const ProgressBar = ({ percent, tone = "ok", label, height = 8 }) => {
+  const { colors } = useTheme();
+  const styles = useStyles();
+  return (
+    <View
+      style={[styles.track, { height, borderRadius: height / 2 }]}
+      accessibilityRole="progressbar"
+      accessibilityLabel={label}
+      accessibilityValue={{ min: 0, max: 100, now: Math.round(percent) }}
+    >
+      <View style={[styles.fill, { width: `${percent}%`, borderRadius: height / 2 }, tone !== "ok" && { backgroundColor: tone === "warning" ? colors.warning : colors.error }]}>
+        {tone === "ok" ? <Gradient colors={gradients.bar} horizontal radius={height / 2} /> : null}
+      </View>
     </View>
-  </View>
-);
-
-export const toneColor = { ok: colors.primary, warning: colors.warning, over: colors.error };
+  );
+};
 
 /** Shown when a list is empty. */
-export const EmptyState = ({ children, icon = "Sparkles", title }) => (
-  <View style={styles.empty}>
-    <View style={styles.emptyIcon}>
-      <Icon name={icon} size={22} color={colors.accent} />
+export const EmptyState = ({ children, icon = "Sparkles", title }) => {
+  const { colors } = useTheme();
+  const styles = useStyles();
+  return (
+    <View style={styles.empty}>
+      <View style={styles.emptyIcon}>
+        <Icon name={icon} size={22} color={colors.accent} />
+      </View>
+      {title ? <Text style={styles.emptyTitle}>{title}</Text> : null}
+      <Text style={styles.emptyText}>{children}</Text>
     </View>
-    {title ? <Text style={styles.emptyTitle}>{title}</Text> : null}
-    <Text style={styles.emptyText}>{children}</Text>
-  </View>
-);
+  );
+};
 
 /** A pulsing placeholder while something loads. */
 export const Skeleton = ({ height = 16, width = "100%", radius: r = radius.sm, style }) => {
+  const { colors } = useTheme();
   const pulse = useRef(new Animated.Value(0.4)).current;
   useEffect(() => {
     const loop = Animated.loop(
@@ -258,7 +318,7 @@ export const Skeleton = ({ height = 16, width = "100%", radius: r = radius.sm, s
   return <Animated.View style={[{ height, width, borderRadius: r, backgroundColor: colors.surfaceRaised, opacity: pulse }, style]} />;
 };
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background, padding: spacing.lg },
   title: { color: colors.text, fontSize: 28, fontFamily: font.extrabold, letterSpacing: -0.5, marginBottom: spacing.sm },
   body: { color: colors.muted, fontSize: 15, lineHeight: 22, fontFamily: font.regular, marginBottom: spacing.lg },
@@ -301,7 +361,7 @@ const styles = StyleSheet.create({
   buttonInner: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   secondary: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderStrong },
   ghost: { backgroundColor: "transparent" },
-  danger: { backgroundColor: colors.errorSoft, borderWidth: 1, borderColor: "rgba(248, 113, 113, 0.35)" },
+  danger: { backgroundColor: colors.errorSoft, borderWidth: 1, borderColor: `${colors.error}59` },
   disabled: { opacity: 0.45 },
   pressed: { opacity: 0.82, transform: [{ scale: 0.985 }] },
   buttonText: { fontSize: 16, fontFamily: font.bold, letterSpacing: 0.1 },
@@ -335,15 +395,15 @@ const styles = StyleSheet.create({
   chipText: { color: colors.textSoft, fontSize: 14, fontFamily: font.medium },
   chipTextSelected: { color: colors.text, fontFamily: font.semibold },
   segmented: { flexDirection: "row", backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 4, marginBottom: spacing.md },
-  segment: { flex: 1, minHeight: 38, borderRadius: radius.sm, alignItems: "center", justifyContent: "center" },
+  segment: { flex: 1, minHeight: 38, borderRadius: radius.sm, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6 },
   segmentSelected: { backgroundColor: colors.surfaceRaised, borderWidth: 1, borderColor: colors.borderStrong },
   segmentText: { color: colors.muted, fontSize: 14, fontFamily: font.semibold },
   segmentTextSelected: { color: colors.text },
-  track: { backgroundColor: "rgba(148, 163, 184, 0.14)", overflow: "hidden", marginVertical: spacing.sm },
+  track: { backgroundColor: colors.surfaceRaised, overflow: "hidden", marginVertical: spacing.sm },
   fill: { height: "100%", overflow: "hidden" },
   empty: { alignItems: "center", paddingVertical: spacing.lg, paddingHorizontal: spacing.md, gap: 6 },
   emptyIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center", marginBottom: 4 },
   emptyTitle: { color: colors.text, fontSize: 16, fontFamily: font.bold },
   emptyText: { color: colors.muted, fontSize: 14, lineHeight: 20, fontFamily: font.regular, textAlign: "center" },
   centered: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.background },
-});
+}));

@@ -97,6 +97,7 @@ With Play App Signing (the default), Google holds the key that signs the app use
 The web app's palette, font and icons, so the two feel like one product (`src/theme.js`):
 
 - **Colours:** near-black navy (#070b14), slate surfaces with a hairline border, and the blue → violet brand gradient (#3b82f6 → #8b5cf6).
+- **Light and dark:** Account → Appearance offers System, Light or Dark. The web has no light theme, so the light palette keeps the brand colours on white with deeper text and icon tones. Styles come from `makeStyles((colors) => …)` in `src/ThemeContext.js` (one StyleSheet per theme), and components read `useTheme()`; don't import colours directly. The choice is saved natively (`settings/ThemeSettingModule.kt`) and applied before the first screen draws, so there's no flash, and native dialogs follow it.
 - **Font:** Plus Jakarta Sans, bundled in `android/app/src/main/assets/fonts` under the SIL Open Font License (licence file alongside). Styles name a weight file through `font.*`, never `fontWeight`.
 - **Icons:** lucide (`lucide-react-native`, the same set as the web's `lucide-react`), drawn with `react-native-svg`. Only the icons listed in `src/components/Icon.js` are bundled.
 - **Gradients:** `src/components/Gradient.js`, drawn with SVG, so no separate gradient library is needed.
