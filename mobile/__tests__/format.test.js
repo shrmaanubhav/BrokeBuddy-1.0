@@ -99,3 +99,38 @@ describe("spendingChange", () => {
     expect(spendingChange({ previous, change: { spent: { amount: 300, percent: null } } }).text).toBe("Nothing spent 1–21 Nov");
   });
 });
+
+describe("groupByDay", () => {
+  const { groupByDay, dayHeading } = require("../src/lib/format");
+  const tx = (id, date, amount, debited = true) => ({ id, transactionDate: `${date}T00:00:00.000Z`, amount, debited });
+
+  it("names days relative to today, with the weekday otherwise", () => {
+    expect(dayHeading("2026-12-24", "2026-12-24")).toBe("Today");
+    expect(dayHeading("2026-12-23", "2026-12-24")).toBe("Yesterday");
+    expect(dayHeading("2026-12-21", "2026-12-24")).toBe("Mon, 21 Dec");
+    expect(dayHeading("2025-12-21", "2026-12-24")).toBe("Sun, 21 Dec 2025");
+  });
+
+  it("groups consecutive days and totals spent and received", () => {
+    const sections = groupByDay([tx("a", "2026-12-24", 100.1), tx("b", "2026-12-24", 50.2, false), tx("c", "2026-12-24", 0.2), tx("d", "2026-12-20", 9)], "2026-12-24");
+    expect(sections.map((s) => [s.key, s.title, s.spent, s.received, s.data.map((t) => t.id)])).toEqual([
+      ["2026-12-24", "Today", 100.3, 50.2, ["a", "b", "c"]],
+      ["2026-12-20", "Sun, 20 Dec", 9, 0, ["d"]],
+    ]);
+  });
+
+  it("handles nothing", () => {
+    expect(groupByDay(undefined, "2026-12-24")).toEqual([]);
+  });
+});
+
+
+describe("picker dates", () => {
+  const { isoToPickerDate, pickerDateToIso } = require("../src/lib/format");
+  it("round-trips a calendar date", () => {
+    for (const iso of ["2026-12-24", "2026-01-01", "2024-02-29"]) expect(pickerDateToIso(isoToPickerDate(iso))).toBe(iso);
+  });
+  it("reads the picked day in local time", () => {
+    expect(pickerDateToIso(new Date(2026, 11, 5, 23, 59))).toBe("2026-12-05");
+  });
+});
