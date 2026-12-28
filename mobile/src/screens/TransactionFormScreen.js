@@ -1,15 +1,15 @@
 import React, { useLayoutEffect, useMemo, useState } from "react";
-import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Alert, ScrollView, Text, View } from "react-native";
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 
 import { useAuth } from "../auth/AuthContext";
 import { createApi, errorMessage, fieldErrors } from "../api/endpoints";
+import AmountInput from "../components/AmountInput";
+import CategoryGrid from "../components/CategoryGrid";
 import CategoryIcon from "../components/CategoryIcon";
 import Icon from "../components/Icon";
 import { Button, Card, Chip, ErrorText, Input, Label, Segmented } from "../components/ui";
 import {
-  CATEGORIES,
-  categoryLabel,
   dateOf,
   dayHeading,
   formatINR,
@@ -31,7 +31,7 @@ const DIRECTIONS = [
 
 /** Add a manual transaction, or edit one (an imported one: category and notes only). */
 export default function TransactionFormScreen({ navigation, route }) {
-  const { colors, categoryStyle } = useTheme();
+  const { colors } = useTheme();
   const styles = useStyles();
   const original = route.params?.transaction ?? null;
   const { api: http } = useAuth();
@@ -113,21 +113,7 @@ export default function TransactionFormScreen({ navigation, route }) {
         <>
           <Segmented options={DIRECTIONS} value={form.debited} onChange={busy ? () => {} : set("debited")} />
 
-          <View style={styles.amountBox}>
-            <Text style={[styles.rupee, !form.debited && styles.receivedText]}>₹</Text>
-            <TextInput
-              value={form.amount}
-              onChangeText={set("amount")}
-              keyboardType="decimal-pad"
-              placeholder="0"
-              placeholderTextColor={colors.faint}
-              accessibilityLabel="Amount in rupees"
-              maxLength={13}
-              editable={!busy}
-              autoFocus={!original}
-              style={[styles.amountInput, !form.debited && styles.receivedText]}
-            />
-          </View>
+          <AmountInput value={form.amount} onChangeText={set("amount")} positive={!form.debited} editable={!busy} autoFocus={!original} />
           <ErrorText>{errors.amount}</ErrorText>
 
           <Label>{form.debited ? "Paid to" : "Received from"}</Label>
@@ -169,7 +155,7 @@ export default function TransactionFormScreen({ navigation, route }) {
       ) : (
         <Card style={styles.imported}>
           <CategoryIcon category={form.category} received={original.debited === false} size={52} />
-          <Text style={[styles.importedAmount, original.debited === false && styles.receivedText]}>
+          <Text style={[styles.importedAmount, original.debited === false && styles.received]}>
             {formatINR(original.debited === false ? original.amount : -original.amount, { sign: original.debited === false })}
           </Text>
           <Text style={styles.payee}>{original.merchant || original.upiId || "Unknown"}</Text>
@@ -185,31 +171,7 @@ export default function TransactionFormScreen({ navigation, route }) {
       )}
 
       <Label>Category</Label>
-      <View style={styles.grid} accessibilityRole="radiogroup">
-        {CATEGORIES.map((value) => {
-          const selected = form.category === value;
-          return (
-            <Pressable
-              key={value}
-              onPress={() => set("category")(value)}
-              disabled={busy}
-              accessibilityRole="radio"
-              accessibilityState={{ selected, disabled: busy }}
-              accessibilityLabel={categoryLabel(value)}
-              style={({ pressed }) => [
-                styles.tile,
-                selected && { borderColor: categoryStyle[value].color, backgroundColor: `${categoryStyle[value].color}14` },
-                pressed && styles.pressed,
-              ]}
-            >
-              <CategoryIcon category={value} size={38} />
-              <Text style={[styles.tileText, selected && styles.tileTextSelected]} numberOfLines={1}>
-                {categoryLabel(value)}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <CategoryGrid value={form.category} onChange={set("category")} disabled={busy} />
       <ErrorText>{errors.category}</ErrorText>
 
       <Label>Notes</Label>
@@ -239,31 +201,14 @@ export default function TransactionFormScreen({ navigation, route }) {
 const useStyles = makeStyles((colors) => ({
   scroll: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.xl * 2 },
-  amountBox: { flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: spacing.md },
-  rupee: { color: colors.muted, fontSize: 34, fontFamily: font.bold, marginRight: 4 },
-  amountInput: { color: colors.text, fontSize: 48, fontFamily: font.extrabold, minWidth: 80, padding: 0, letterSpacing: -1, fontVariant: ["tabular-nums"] },
-  receivedText: { color: colors.success },
   dates: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: spacing.sm },
   imported: { alignItems: "center", paddingVertical: spacing.lg, gap: 4 },
+  received: { color: colors.success },
   importedAmount: { color: colors.text, fontFamily: font.extrabold, fontSize: 32, marginTop: spacing.sm, fontVariant: ["tabular-nums"] },
   payee: { color: colors.text, fontFamily: font.semibold, fontSize: 17 },
   meta: { color: colors.muted, fontFamily: font.regular, fontSize: 13.5 },
   lockNote: { flexDirection: "row", gap: 8, marginTop: spacing.md, backgroundColor: colors.background, borderRadius: radius.md, padding: 12 },
   lockText: { flex: 1, color: colors.muted, fontFamily: font.regular, fontSize: 12.5, lineHeight: 18 },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginBottom: spacing.sm },
-  tile: {
-    width: "31%",
-    flexGrow: 1,
-    alignItems: "center",
-    gap: 8,
-    paddingVertical: 14,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  tileText: { color: colors.muted, fontFamily: font.semibold, fontSize: 12.5 },
-  tileTextSelected: { color: colors.text },
   pressed: { opacity: 0.8 },
   danger: { marginTop: spacing.md },
 }));

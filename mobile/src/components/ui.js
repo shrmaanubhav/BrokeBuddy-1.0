@@ -204,6 +204,20 @@ const pillTones = (colors) => ({
   onBrand: { bg: "rgba(255, 255, 255, 0.18)", fg: "#ffffff" },
 });
 
+/**
+ * spendingChange()'s result as a pill: an arrow icon instead of ▲/▼, red when
+ * spending went up, green when it went down. `onBrand` on the gradient card.
+ */
+export const ChangePill = ({ change, onBrand }) => {
+  const icon = { up: "TrendingUp", down: "TrendingDown" }[change.tone];
+  const tone = onBrand ? "onBrand" : { up: "up", down: "down" }[change.tone] ?? "neutral";
+  return (
+    <Pill tone={tone} icon={icon}>
+      {change.text.replace(/^[▲▼]\s*/, "")}
+    </Pill>
+  );
+};
+
 /** One choice of several, e.g. a category. */
 export const Chip = ({ label, selected, onPress, disabled, icon, color }) => {
   const { colors } = useTheme();
