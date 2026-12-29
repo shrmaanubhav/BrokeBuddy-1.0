@@ -88,12 +88,6 @@ const Calendar = ({ start, end, hover, onDayClick, onDayHover }) => {
   for (let i = 0; i < padStart; i++) days.push(null);
   for (let d = 1; d <= last.getDate(); d++) days.push(new Date(year, month, d));
 
-  const inRange = (d, s, e) => {
-    if (!d) return false;
-    const t = d.setHours(0,0,0,0);
-    if (s && e) return t >= s.setHours(0,0,0,0) && t <= e.setHours(0,0,0,0);
-    return false;
-  };
 
   const previewRange = (d) => {
     if (!start || end) return false;
@@ -186,13 +180,12 @@ const ExpensesPage = () => {
   const [nicknames, setNicknames] = useState({});
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [editingIndex, setEditingIndex] = useState(null);
   const [inlineInputValue, setInlineInputValue] = useState("");
   const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
   const [searchStartDate, setSearchStartDate] = useState("");
   const [searchEndDate, setSearchEndDate] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
-  const [isSearchActive, setIsSearchActive] = useState(false);
+  const [, setIsSearchActive] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [newExpenseData, setNewExpenseData] = useState({
     merchant: "",
@@ -584,20 +577,6 @@ const ExpensesPage = () => {
     } finally {
       setIsLoading(false);
     }
-  };
-
-  const handleClearSearch = () => {
-    setSearchStartDate("");
-    setSearchEndDate("");
-    setSearchQuery("");
-    setIsSearchActive(false);
-    invalidateCache();
-    fetchRecentData();
-  };
-
-  const handleStartEditing = (index, currentNickname) => {
-    // legacy - not used; use openNicknameEditor instead
-    setInlineInputValue(currentNickname || "");
   };
 
   const handleSaveNickname = async (upiId) => {
@@ -1143,7 +1122,7 @@ const ExpensesPage = () => {
               Object.entries(groupedTransactions).map(([dayKey, items]) => (
                 <div key={dayKey} className="transactions-day-group">
                   <div className="transactions-day-header">{formatDateLabel(dayKey)}</div>
-                  {items.map((transaction, txIndex) => {
+                  {items.map((transaction) => {
                     const displayName =
                       transaction.upiId && nicknames?.[transaction.upiId]
                         ? nicknames[transaction.upiId]
@@ -1153,8 +1132,6 @@ const ExpensesPage = () => {
                     const amount = Number(transaction.amount || 0);
                     const isExpense = !!transaction.debited;
                     const signature = isExpense ? "-" : "+";
-                    const identifyingValue = transaction.upiId || transaction.merchant || "Manual";
-                    const menuKey = `${transaction.id}__${dayKey}__${txIndex}`;
 
                     return (
                       <div key={transaction.id} className="transaction-row">
