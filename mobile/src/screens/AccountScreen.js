@@ -3,6 +3,7 @@ import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from "rea
 
 import { errorMessage } from "../api/endpoints";
 import { useAuth } from "../auth/AuthContext";
+import { useAppLock } from "../security/AppLockContext";
 import { formatPhone } from "../auth/phone";
 import Icon from "../components/Icon";
 import { Avatar, Button, Card, ErrorText, Label, Segmented } from "../components/ui";
@@ -43,6 +44,7 @@ export default function AccountScreen({ navigation }) {
   const styles = useStyles();
   const { user, logout, deleteAccount } = useAuth();
   const { choice, setChoice } = useTheme();
+  const lock = useAppLock();
   const [leaving, setLeaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState(null);
@@ -85,6 +87,13 @@ export default function AccountScreen({ navigation }) {
 
       <Label>Settings</Label>
       <Card style={styles.group}>
+        <Row
+          icon="LockKeyhole"
+          title="App lock"
+          detail={lock.biometric ? "Passcode and fingerprint / face" : "Passcode"}
+          onPress={() => navigation.navigate("AppLock")}
+          disabled={deleting}
+        />
         <Row icon="Smartphone" title="Bank SMS import" detail="Bring in transactions from your bank's texts" onPress={() => navigation.navigate("SmsImport")} disabled={deleting} />
         <Row
           icon="LogOut"

@@ -64,6 +64,18 @@ Off until the user turns it on (Account → Bank SMS import), which explains wha
 
 Union Bank formats are checked against real messages (sender UNIONB; UNION, UNIONBK, UBINET, UBIBNK and UBOIMB are also read), and so are slice card spends (SLCBNK). For a credit card only spends are imported: its credits ("Repayment of Rs.… received"), and a bank debit paying its bill ("Fv.slice"), are skipped so nothing is counted twice. Both formats are checked against real messages. SBI formats are provisional. To try it on the emulator: `adb emu sms send JK-UNIONB-S "Union Bank of India A/c*1111 Dr Rs840.50 on 10-12-26 21:15 by MB 600000000101 Fv.TESTRAIL, Bal Rs12345.67"`.
 
+## App lock
+
+Required: after logging in, the user sets a 4-digit passcode before seeing the app, and can add fingerprint / face unlock (Account → App lock also changes them; the lock can't be turned off). All JavaScript, using `react-native-keychain` (Android keystore) and `@noble/hashes`; no code of our own in Kotlin.
+
+- `src/security/passcode.js`: only a salted PBKDF2-SHA256 hash of the passcode is kept, never the digits. After 5 wrong tries in a row, tries pause for 30 s, then 1 min, 2 min… up to 15 min. The count is stored, so closing the app doesn't reset it.
+- `src/security/appLockStore.js`: the hash and that count are saved with the keychain, encrypted by a keystore key. Fingerprint / face unlock saves a value behind biometric access control; reading it shows Android's prompt and only succeeds for an enrolled fingerprint or face.
+- `src/security/AppLockContext.js`: the app opens locked, and locks again after 30 s in the background. `LockScreen` covers the app (screens stay as they were underneath, hidden from screen readers).
+- Someone else on the phone: "Not you? Use another number" on the lock screen logs this account out (after a confirmation), so they can log in with their own number by SMS code. Nothing is deleted.
+- Forgot the passcode: "Forgot passcode?" logs out; logging in again by SMS code then asks for a new passcode. Logging out (or deleting the account) removes the lock, so it never carries over to another account.
+
+To try fingerprint unlock on the emulator: set a screen lock and enrol a fingerprint in Settings (touch the sensor with `adb emu finger touch 1`), then use the same command at the prompt.
+
 ## Release build (Google Play)
 
 Release builds talk to production (`src/config.js`), bundle the JavaScript, and are shrunk with R8. They are signed with the **upload key**, which never goes in the repo.
