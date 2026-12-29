@@ -170,6 +170,20 @@ The evaluation tools may propose changes, but nothing confirms them, so the data
 
 Python unit tests live in `python/tests/unit/`. Other scripts directly in `python/tests/` call the live Gmail API with real credentials, stay out of git, and are not collected by `pytest`. Test files are excluded from both Docker images.
 
+## Branches and production deploys
+
+- `dev` is development (run it locally); `main` is production. Changes go into `dev` through pull requests; a release is a pull request `dev → main` ("Release vX.Y.Z"), merged with a merge commit and tagged.
+- CI (`.github/workflows/ci.yml`) runs the server, database, Python, web and mobile tests, plus both Docker builds, on every pull request into `dev` and `main`.
+- Merging into `main` runs `.github/workflows/deploy.yml`. It waits for approval in the GitHub `production` environment, then builds the images and runs `scripts/deploy/remote-deploy.sh` on the EC2 box over SSM. That script:
+  1. installs the repo's `docker-compose.yml` and `docker-compose.prod.yml` (the previous ones are kept in `/root/bb-deploys/`)
+  2. applies migrations with the new image **before** swapping, and stops with nothing changed if they fail
+  3. swaps the containers and health-checks them, rolling back to the previous images if that fails
+
+  The workflow then smoke-tests `https://api.brokebuddy.app`.
+- **Migrations must keep the running code working** (add tables or columns; rename or drop only in a later release), because a rollback restores code, not the database.
+- **After a failed migration,** Prisma blocks further migrations until it is resolved. Fix the database by hand if part of it applied, then mark it rolled back with `npx prisma migrate resolve --rolled-back <migration_name>` (same connection as the deploy: `DATABASE_URL`, Supabase's session pooler), and deploy again.
+- Production secrets stay on the box (`server/.env.docker`, `python/.env`), never in the repo.
+
 ## Gmail Parser Smoke Test
 `test.py` fetches Gmail API messages using the same sender filter as the production parser.
 

@@ -19,6 +19,11 @@ jobs:
   build-and-deploy:
     name: Build, Push and Deploy Backend
     runs-on: ubuntu-latest
+    # Waits for approval when the "production" environment has required
+    # reviewers (GitHub → Settings → Environments → production).
+    environment:
+      name: production
+      url: https://api.brokebuddy.app
 
     env:
       AWS_REGION: ${{ secrets.AWS_REGION }}
@@ -65,124 +70,17 @@ jobs:
         run: |
           set -euo pipefail
 
-          REMOTE_COMMAND=$(cat <<EOF
-          set -eu
-          cd /home/ssm-user/BrokeBuddy-1.0
+          # The box runs scripts/deploy/remote-deploy.sh with the repo's
+          # compose files: it checks and installs them, pulls this commit's
+          # images, applies migrations, swaps, health-checks, and rolls back
+          # on failure. Everything is sent as base64, so no quoting issues.
+          SCRIPT_B64=$(base64 -w0 scripts/deploy/remote-deploy.sh)
+          COMPOSE_B64=$(base64 -w0 docker-compose.yml)
+          COMPOSE_PROD_B64=$(base64 -w0 docker-compose.prod.yml)
 
-          REGISTRY="${ECR_REGISTRY}"
-          SERVER_CONTAINER="brokebuddy-server"
-          PYTHON_CONTAINER="brokebuddy-python"
-
-          # Record the currently deployed image references for rollback.
-          PREVIOUS_SERVER_IMAGE=\$(sudo docker inspect -f '{{.Config.Image}}' "\$SERVER_CONTAINER")
-          PREVIOUS_PYTHON_IMAGE=\$(sudo docker inspect -f '{{.Config.Image}}' "\$PYTHON_CONTAINER")
-
-          echo "Previous server image: \$PREVIOUS_SERVER_IMAGE"
-          echo "Previous Python image: \$PREVIOUS_PYTHON_IMAGE"
-
-          # Authenticate Docker with ECR.
-          aws ecr get-login-password --region "${AWS_REGION}" |
-            sudo docker login --username AWS --password-stdin "\$REGISTRY"
-
-          health_check() {
-            for i in \$(seq 1 36); do
-              SERVER_STATUS=\$(sudo docker inspect -f '{{.State.Health.Status}}' "\$SERVER_CONTAINER" 2>/dev/null || true)
-              PYTHON_STATUS=\$(sudo docker inspect -f '{{.State.Health.Status}}' "\$PYTHON_CONTAINER" 2>/dev/null || true)
-
-              echo "Health check \$i/36: server=\$SERVER_STATUS, python=\$PYTHON_STATUS"
-
-              if [ "\$SERVER_STATUS" = "healthy" ] && [ "\$PYTHON_STATUS" = "healthy" ]; then
-                echo "Both backend containers are healthy."
-                return 0
-              fi
-
-              sleep 5
-            done
-
-            return 1
-          }
-
-          rollback() {
-            echo "ROLLBACK_STARTED: restoring previous images"
-
-            export SERVER_IMAGE="\$PREVIOUS_SERVER_IMAGE"
-            export PYTHON_IMAGE="\$PREVIOUS_PYTHON_IMAGE"
-
-            if sudo --preserve-env=SERVER_IMAGE,PYTHON_IMAGE docker compose \
-              -f docker-compose.yml -f docker-compose.prod.yml pull &&
-               sudo --preserve-env=SERVER_IMAGE,PYTHON_IMAGE docker compose \
-              -f docker-compose.yml -f docker-compose.prod.yml \
-              up -d --no-build --remove-orphans &&
-               health_check; then
-              echo "ROLLBACK_RESULT=SUCCESS"
-              return 0
-            fi
-
-            echo "ROLLBACK_RESULT=FAILED"
-            sudo docker ps -a || true
-            sudo docker logs --tail 80 "\$SERVER_CONTAINER" || true
-            sudo docker logs --tail 80 "\$PYTHON_CONTAINER" || true
-            return 1
-          }
-
-          # Use the current commit's immutable image tags.
-          export SERVER_IMAGE="\${REGISTRY}/brokebuddy-server:${IMAGE_TAG}"
-          export PYTHON_IMAGE="\${REGISTRY}/brokebuddy-python:${IMAGE_TAG}"
-
-          echo "Pulling new images..."
-          if ! sudo --preserve-env=SERVER_IMAGE,PYTHON_IMAGE docker compose \
-            -f docker-compose.yml -f docker-compose.prod.yml pull; then
-            echo "DEPLOYMENT_RESULT=FAILED_PULL"
-            exit 1
-          fi
-
-          echo "Starting new deployment..."
-          if ! sudo --preserve-env=SERVER_IMAGE,PYTHON_IMAGE docker compose \
-            -f docker-compose.yml -f docker-compose.prod.yml \
-            up -d --no-build --remove-orphans; then
-            echo "DEPLOYMENT_RESULT=FAILED_START"
-            echo "New deployment failed. Rolling back..."
-
-            if rollback; then
-              echo "Previous deployment restored successfully."
-            else
-              echo "CRITICAL: deployment and rollback both failed."
-            fi
-
-            exit 1
-          fi
-
-          echo "Waiting for both containers to become healthy..."
-          if health_check; then
-            echo "DEPLOYMENT_RESULT=SUCCESS"
-
-            # Remove unused local images only after successful deployment.
-            echo "Removing unused local Docker images..."
-            sudo docker image prune -af
-
-            echo "Final disk usage:"
-            df -h /
-            sudo docker system df
-            exit 0
-          fi
-
-          echo "DEPLOYMENT_RESULT=FAILED_HEALTH_CHECK"
-          echo "Deployment failed health checks. Rolling back now..."
-
-          sudo docker ps -a || true
-          sudo docker logs --tail 80 "\$SERVER_CONTAINER" || true
-          sudo docker logs --tail 80 "\$PYTHON_CONTAINER" || true
-
-          if rollback; then
-            echo "Previous deployment restored successfully."
-          else
-            echo "CRITICAL: deployment and rollback both failed."
-          fi
-
-          # Keep unused images for diagnosis and recovery after failure.
-          exit 1
-          EOF
-          )
+          REMOTE_COMMAND="set -eu
+          echo '${SCRIPT_B64}' | base64 -d > /root/bb-remote-deploy.sh
+          REGISTRY='${ECR_REGISTRY}' IMAGE_TAG='${IMAGE_TAG}' AWS_REGION='${AWS_REGION}' COMPOSE_B64='${COMPOSE_B64}' COMPOSE_PROD_B64='${COMPOSE_PROD_B64}' bash /root/bb-remote-deploy.sh"
 
           PARAMETERS=$(jq -n --arg command "$REMOTE_COMMAND" '{commands: [$command]}')
 
@@ -198,7 +96,8 @@ jobs:
 
           STATUS="Pending"
 
-          for i in $(seq 1 60); do
+          # Up to 15 minutes: migrations fetch the Prisma CLI first.
+          for _ in $(seq 1 90); do
             STATUS=$(aws ssm get-command-invocation \
               --command-id "$COMMAND_ID" \
               --instance-id "$EC2_INSTANCE_ID" \
@@ -224,3 +123,21 @@ jobs:
             echo "Deployment failed or timed out. SSM status: $STATUS"
             exit 1
           fi
+
+      - name: Smoke test the public API
+        shell: bash
+        run: |
+          set -euo pipefail
+          API=https://api.brokebuddy.app
+          for i in $(seq 1 12); do
+            HEALTH=$(curl -s -o /dev/null -w '%{http_code}' "$API/health" || true)
+            LOCKED=$(curl -s -o /dev/null -w '%{http_code}' "$API/api/transactions" || true)
+            echo "Try $i: /health=$HEALTH, /api/transactions without login=$LOCKED"
+            if [ "$HEALTH" = "200" ] && [ "$LOCKED" = "401" ]; then
+              echo "Smoke test passed."
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "Smoke test failed: the containers are healthy but the public API isn't answering as expected (check nginx)."
+          exit 1
