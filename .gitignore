@@ -13,3 +13,6 @@ llm/agents/__pycache__
 llm/intent_classifier_model
 # Node.js dependencies (if you have them)
 node_modules/
+
+# ./rundevmode state and logs
+.devmode/
