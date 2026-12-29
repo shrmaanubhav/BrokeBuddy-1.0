@@ -1,6 +1,7 @@
 import { TransactionSource } from "@prisma/client";
 
 import prisma from "../lib/prisma.js";
+import { createCategorySuggester } from "./categorySuggest.service.js";
 import { ValidationError, parseIsoDate, validateTransactionInput } from "./transaction.validation.js";
 
 /**
@@ -36,7 +37,8 @@ const istToday = (now) => {
 
 /**
  * One SMS item -> { row } ready for Prisma, or { errors } (field -> problem).
- * Category and notes are never taken from the phone: they're the user's.
+ * Category and notes are never taken from the phone: they're the user's (the
+ * server may suggest a category, see categorySuggest.service.js).
  */
 export const toSmsTransaction = (item, userId, now = new Date()) => {
   if (item === null || typeof item !== "object" || Array.isArray(item)) {
@@ -96,7 +98,7 @@ export const toSmsTransaction = (item, userId, now = new Date()) => {
   };
 };
 
-export const createSmsIngestService = ({ db = prisma, now = () => new Date() } = {}) => ({
+export const createSmsIngestService = ({ db = prisma, now = () => new Date(), categories = createCategorySuggester({ db }) } = {}) => ({
   /**
    * Store a batch. Returns which references are safely on the server
    * (`accepted`: new or already there), which were new (`inserted`), and
@@ -115,7 +117,8 @@ export const createSmsIngestService = ({ db = prisma, now = () => new Date() } =
 
     let inserted = 0;
     if (rows.length > 0) {
-      const result = await db.transaction.createMany({ data: rows, skipDuplicates: true });
+      const data = await categories.suggest(userId, rows);
+      const result = await db.transaction.createMany({ data, skipDuplicates: true });
       inserted = result.count ?? 0;
     }
 

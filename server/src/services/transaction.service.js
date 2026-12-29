@@ -161,6 +161,9 @@ export const getTransactionById = async (
 // (category and notes) may change. Amount, date, direction and payee stay.
 export const EMAIL_EDITABLE_FIELDS = Object.freeze(["category", "notes"]);
 
+/** A category the user sets is theirs: no longer the app's guess. */
+const withUserCategory = (fields) => (fields.category !== undefined ? { ...fields, categoryAuto: false } : fields);
+
 /** Throws if `fields` can't be applied to this transaction. */
 const assertEditable = (transaction, fields) => {
   if (!transaction) {
@@ -199,7 +202,7 @@ export const updateTransaction = async (
     where: {
       id: transactionId,
     },
-    data: fields,
+    data: withUserCategory(fields),
   });
 };
 
@@ -226,7 +229,7 @@ export const updateTransactions = async (userId, targets, data) => {
         userId,
         OR: targets.map((target) => ({ id: target.id, updatedAt: new Date(target.updatedAt) })),
       },
-      data: fields,
+      data: withUserCategory(fields),
     });
     if (updated.count !== targets.length) {
       throw new Error("TRANSACTION_CHANGED");
