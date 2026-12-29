@@ -1,7 +1,7 @@
 /**
  * The server calls the screens make, on the session's client (which adds the
- * login token). Every endpoint already exists for the web app; user identity
- * always comes from the token, never from these arguments.
+ * login token). User identity always comes from the token, never from these
+ * arguments.
  */
 export const createApi = (http) => ({
   profile: () => http.get("/api/profile/me").then((res) => res.data),
@@ -17,6 +17,12 @@ export const createApi = (http) => ({
   updateTransaction: (id, payload) =>
     http.patch(`/api/transactions/${encodeURIComponent(id)}`, payload).then((res) => res.data.transaction),
   deleteTransaction: (id) => http.delete(`/api/transactions/${encodeURIComponent(id)}`).then(() => true),
+  /** After the user sets a category: { category, count } of the payee's other unsorted or suggested spends. */
+  samePayee: (id) => http.get(`/api/transactions/${encodeURIComponent(id)}/same-payee`).then((res) => res.data),
+  /** Give them that category: { category, updated }. */
+  applyToSamePayee: (id) => http.post(`/api/transactions/${encodeURIComponent(id)}/same-payee`).then((res) => res.data),
+  /** Suggest categories for imported spends still marked Other: { checked, updated }. */
+  suggestCategories: () => http.post("/api/transactions/suggest-categories").then((res) => res.data),
 
   /** { upiId: nickname } */
   nicknames: () => http.get("/api/nicknames").then((res) => res.data ?? {}),

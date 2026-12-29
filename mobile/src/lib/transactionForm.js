@@ -42,6 +42,8 @@ export const formFor = (transaction, today) =>
         transactionDate: dateOf(transaction),
         merchant: transaction.merchant || "",
         category: transaction.category || "OTHER",
+        // true once the user taps a category (even the suggested one, to confirm it)
+        categoryChosen: false,
         notes: transaction.notes || "",
       }
     : { manual: true, amount: "", debited: true, transactionDate: today, merchant: "", category: "OTHER", notes: "" };
@@ -79,7 +81,9 @@ export const editPayload = (original, form, today) => {
   const payload = {};
   const notes = notesOf(form, errors);
 
-  if (form.category !== (original.category || "OTHER")) payload.category = form.category;
+  // A suggested category the user taps (even unchanged) becomes their choice.
+  const confirmsSuggestion = original.categoryAuto === true && form.categoryChosen === true;
+  if (form.category !== (original.category || "OTHER") || confirmsSuggestion) payload.category = form.category;
   if (notes !== (original.notes || null)) payload.notes = notes;
 
   if (isManual(original)) {

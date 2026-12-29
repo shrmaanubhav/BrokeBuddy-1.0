@@ -53,6 +53,19 @@ describe("editPayload", () => {
     expect(editPayload(sms, form, TODAY)).toEqual({ payload: { category: "BILLS" }, errors: {} });
   });
 
+  it("tapping a suggested category confirms it, even unchanged", () => {
+    const suggested = { ...sms, category: "DINING", categoryAuto: true };
+    const untouched = { ...formFor(suggested, TODAY), notes: "dinner" };
+    expect(editPayload(suggested, untouched, TODAY).payload).toEqual({ notes: "dinner" });
+    const confirmed = { ...formFor(suggested, TODAY), categoryChosen: true };
+    expect(editPayload(suggested, confirmed, TODAY).payload).toEqual({ category: "DINING" });
+  });
+
+  it("re-tapping a category the user already chose sends nothing", () => {
+    const chosen = { ...sms, category: "DINING", categoryAuto: false };
+    expect(editPayload(chosen, { ...formFor(chosen, TODAY), categoryChosen: true }, TODAY).payload).toEqual({});
+  });
+
   it("clears notes with null", () => {
     const withNotes = { ...manual, notes: "old" };
     expect(editPayload(withNotes, { ...formFor(withNotes, TODAY), notes: "" }, TODAY).payload).toEqual({ notes: null });

@@ -43,6 +43,9 @@ model Transaction {
   debited         Boolean
   transactionDate DateTime
   category        ExpenseCategory   @default(OTHER)
+  // true while the category is the app's guess for an import (see
+  // categorySuggest.service.js); false once the user picks one.
+  categoryAuto    Boolean           @default(false)
   merchant        String?
   notes           String?
   

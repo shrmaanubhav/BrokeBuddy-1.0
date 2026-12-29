@@ -1,16 +1,25 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Alert, AppState, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, AppState, ScrollView, Text, View } from "react-native";
 
 import { errorMessage } from "../api/endpoints";
-import { Body, Button, Card, ErrorText, Label } from "../components/ui";
+import Icon from "../components/Icon";
+import { Body, Button, Card, ErrorText, Pill } from "../components/ui";
 import { dayLabel } from "../lib/format";
 import { inbox, smsSupported } from "../sms/inbox";
 import { bankList } from "../sms/senders";
 import { FIRST_IMPORT_DAYS } from "../sms/sync";
 import { useSmsSync } from "../sms/useSmsSync";
-import { colors, spacing } from "../theme";
+import { font, radius, spacing } from "../theme";
+import { makeStyles, useTheme } from "../ThemeContext";
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+/** The "Suggest categories" result, from { checked, updated }. */
+export const suggestResultText = ({ checked, updated }) => {
+  if (updated > 0) return `Suggested categories for ${plural(updated, "payment")}. They show as "(suggested)" until you confirm or change them.`;
+  if (checked === 0) return "Every imported payment already has a category.";
+  return `No suggestions for the ${plural(checked, "payment")} still marked Other: none matched a payee you've given a category or a well-known merchant.`;
+};
 
 /** "Found 12 transactions in 30 bank SMS: 10 new, 2 already imported." */
 export const resultText = ({ read, found, inserted, duplicates, rejected }) => {
@@ -33,7 +42,26 @@ const when = (millis) => {
  * Turning bank SMS import on and off. Explains what is read and what is
  * uploaded before Android asks for the permission.
  */
+/** One point of the privacy summary: an icon, a title and the detail. */
+const Point = ({ icon, title, children }) => {
+  const { colors } = useTheme();
+  const styles = useStyles();
+  return (
+    <View style={styles.point}>
+      <View style={styles.pointIcon}>
+        <Icon name={icon} size={17} color={colors.accent} />
+      </View>
+      <View style={styles.flex}>
+        <Text style={styles.pointTitle}>{title}</Text>
+        <Text style={styles.pointText}>{children}</Text>
+      </View>
+    </View>
+  );
+};
+
 export default function SmsImportScreen() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { api, syncing, syncNow } = useSmsSync();
   const [state, setState] = useState(null); // { enabled, lastSyncedAt, permission }
   const [summary, setSummary] = useState(null);
@@ -41,6 +69,7 @@ export default function SmsImportScreen() {
   const [error, setError] = useState(null);
   const [blocked, setBlocked] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [suggesting, setSuggesting] = useState(false);
 
   const refresh = useCallback(async () => {
     const [saved, permission] = await Promise.all([inbox.getState(), inbox.hasPermission()]);
@@ -78,6 +107,18 @@ export default function SmsImportScreen() {
     await inbox.setState({ enabled: true });
     await refresh();
     importNow();
+  };
+
+  const suggestCategories = async () => {
+    setError(null);
+    setMessage(null);
+    setSuggesting(true);
+    try {
+      setMessage(suggestResultText(await api.suggestCategories()));
+    } catch (err) {
+      setError(errorMessage(err, "Couldn't suggest categories. Try again."));
+    }
+    setSuggesting(false);
   };
 
   const deleteData = async () => {
@@ -135,68 +176,124 @@ export default function SmsImportScreen() {
 
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
-      <Card>
-        <Label>What is read</Label>
-        <Body style={styles.text}>
-          Only SMS from {bankList()}. Every other message is skipped on your phone by its sender ID; it is never stored or sent.
-        </Body>
-        <Label>What is saved to your account</Label>
-        <Body style={styles.text}>
-          For each completed payment: the amount, whether it was spent or received, the date, the payee or UPI ID, and the bank's
-          reference number (so nothing is imported twice). The SMS text itself never leaves your phone.
-        </Body>
-        <Label>Your control</Label>
-        <Body style={[styles.text, styles.last]}>
-          Turn it off at any time, delete everything imported from SMS, or remove the permission in Android settings.
-          Imported transactions can't be edited apart from category and notes, like Gmail imports.
-        </Body>
+      <Card style={styles.statusCard}>
+        <View style={[styles.statusIcon, on && styles.statusIconOn]}>
+          <Icon name="Smartphone" size={24} color={on ? colors.success : colors.accent} />
+        </View>
+        <View style={styles.flex}>
+          <View style={styles.statusTop}>
+            <Text style={styles.statusTitle}>Bank SMS import</Text>
+            <Pill tone={on ? "down" : "neutral"} icon={on ? "Check" : undefined}>
+              {on ? "On" : "Off"}
+            </Pill>
+          </View>
+          {on ? (
+            <>
+              <Text style={styles.statusText}>Last checked {when(state.lastCheckedAt)}. New messages are checked when you open the app.</Text>
+              {summary ? (
+                <Text style={styles.statusText}>
+                  {summary.count
+                    ? `${plural(summary.count, "transaction")} imported, ${dayLabel(summary.firstDate)} to ${dayLabel(summary.lastDate)}.`
+                    : "Nothing imported yet."}
+                </Text>
+              ) : null}
+            </>
+          ) : (
+            <Text style={styles.statusText}>Add transactions from your bank's texts automatically.</Text>
+          )}
+        </View>
       </Card>
-
-      {on ? (
-        <Card>
-          <Text style={styles.status}>✓ SMS import is on</Text>
-          <Body style={styles.text}>Last checked {when(state.lastCheckedAt)}. New messages are checked when you open the app.</Body>
-          {summary ? (
-            <Body style={[styles.text, styles.last]}>
-              {summary.count
-                ? `${plural(summary.count, "transaction")} imported, ${dayLabel(summary.firstDate)} to ${dayLabel(summary.lastDate)}.`
-                : "Nothing imported yet."}
-            </Body>
-          ) : null}
-        </Card>
-      ) : null}
 
       {lostPermission ? (
         <ErrorText>SMS permission was turned off, so nothing new is imported. Allow it again in Settings.</ErrorText>
       ) : null}
       <ErrorText>{error}</ErrorText>
-      {message ? <Body style={styles.message} accessibilityLiveRegion="polite">{message}</Body> : null}
+      {message ? (
+        <View style={styles.message} accessibilityLiveRegion="polite">
+          <Icon name="Check" size={16} color={colors.success} />
+          <Text style={styles.messageText}>{message}</Text>
+        </View>
+      ) : null}
 
       {on ? (
         <>
-          <Button title="Check for new messages" onPress={importNow} loading={syncing} disabled={busy} />
+          <Button title="Check for new messages" icon="Repeat" onPress={importNow} loading={syncing} disabled={busy} />
           <Button title="Turn off SMS import" kind="secondary" onPress={turnOff} disabled={syncing || busy} />
         </>
       ) : (
         <Button title={`Turn on and import the last ${FIRST_IMPORT_DAYS} days`} onPress={turnOn} loading={syncing} disabled={busy} />
       )}
       {blocked || lostPermission ? <Button title="Open Settings" kind="secondary" onPress={inbox.openSettings} /> : null}
+
+      {summary?.count ? (
+        <Card style={styles.suggestCard}>
+          <View style={styles.suggestTop}>
+            <View style={styles.pointIcon}>
+              <Icon name="Sparkles" size={17} color={colors.accent} />
+            </View>
+            <View style={styles.flex}>
+              <Text style={styles.pointTitle}>Sort imported payments</Text>
+              <Text style={styles.pointText}>
+                Suggests a category for payments still marked Other: from categories you gave the same payee, or well-known merchants
+                (Swiggy → Dining, IRCTC → Travel). You can confirm or change each one.
+              </Text>
+            </View>
+          </View>
+          <Button
+            title="Suggest categories"
+            kind="secondary"
+            icon="Sparkles"
+            onPress={suggestCategories}
+            loading={suggesting}
+            disabled={syncing || busy}
+          />
+        </Card>
+      ) : null}
+
+      <Text style={styles.sectionTitle}>Your privacy</Text>
+      <Card>
+        <Point icon="MessageSquareText" title="What is read">
+          Only SMS from {bankList()}. Every other message is skipped on your phone by its sender ID; it is never stored or sent.
+        </Point>
+        <Point icon="ShieldCheck" title="What is saved to your account">
+          For each completed payment: the amount, whether it was spent or received, the date, the payee or UPI ID, and the bank's
+          reference number (so nothing is imported twice). The SMS text itself never leaves your phone.
+        </Point>
+        <Point icon="Check" title="Your control">
+          Turn it off at any time, delete everything imported from SMS, or remove the permission in Android settings. Imported
+          transactions can't be edited apart from category and notes, like Gmail imports.
+        </Point>
+      </Card>
+
       {!on && summary?.count ? (
         <View style={styles.danger}>
-          <Button title={`Delete ${plural(summary.count, "imported SMS transaction")}`} kind="danger" onPress={confirmDelete} loading={busy} />
+          <Button title={`Delete ${plural(summary.count, "imported SMS transaction")}`} kind="danger" icon="Trash2" onPress={confirmDelete} loading={busy} />
         </View>
       ) : null}
     </ScrollView>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   scroll: { flex: 1, backgroundColor: colors.background },
-  content: { padding: spacing.lg, paddingBottom: spacing.xl * 2 },
+  content: { padding: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.xl * 2 },
   spinner: { marginTop: spacing.xl },
-  text: { fontSize: 14, marginBottom: spacing.md },
-  last: { marginBottom: 0 },
-  status: { color: colors.success, fontSize: 16, fontWeight: "600", marginBottom: spacing.sm },
-  message: { color: colors.text, fontSize: 14 },
+  flex: { flex: 1 },
+  text: { fontFamily: font.regular, fontSize: 14 },
+  statusCard: { flexDirection: "row", gap: spacing.md, alignItems: "flex-start" },
+  statusIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center" },
+  statusIconOn: { backgroundColor: colors.successSoft },
+  statusTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm, marginBottom: 4 },
+  statusTitle: { color: colors.text, fontFamily: font.bold, fontSize: 17 },
+  statusText: { color: colors.muted, fontFamily: font.regular, fontSize: 13.5, lineHeight: 19, marginTop: 2 },
+  message: { flexDirection: "row", gap: 8, backgroundColor: colors.successSoft, borderRadius: radius.md, padding: 12, marginBottom: spacing.md },
+  messageText: { flex: 1, color: colors.text, fontFamily: font.medium, fontSize: 13.5, lineHeight: 19 },
+  sectionTitle: { color: colors.text, fontFamily: font.bold, fontSize: 18, marginTop: spacing.lg, marginBottom: spacing.sm },
+  point: { flexDirection: "row", gap: 12, paddingVertical: 10 },
+  pointIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center" },
+  pointTitle: { color: colors.text, fontFamily: font.semibold, fontSize: 14.5, marginBottom: 2 },
+  pointText: { color: colors.muted, fontFamily: font.regular, fontSize: 13, lineHeight: 19 },
   danger: { marginTop: spacing.lg },
-});
+  suggestCard: { marginTop: spacing.sm, gap: spacing.sm },
+  suggestTop: { flexDirection: "row", gap: 12 },
+}));

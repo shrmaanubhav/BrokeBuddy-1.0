@@ -1,13 +1,17 @@
 import React, { useState } from "react";
-import { KeyboardAvoidingView, StyleSheet } from "react-native";
+import { View } from "react-native";
 
-import { Body, Button, ErrorText, Input, Screen, Title } from "../components/ui";
+import AuthHeader from "../components/AuthHeader";
+import AuthLayout from "../components/AuthLayout";
+import { Button, ErrorText, Input } from "../components/ui";
 import { useAuth } from "../auth/AuthContext";
 import { formatPhone, isSixDigitCode } from "../auth/phone";
 import { loginErrorMessage } from "../auth/phoneLogin";
-import { spacing } from "../theme";
+import { font, spacing } from "../theme";
+import { makeStyles } from "../ThemeContext";
 
 export default function CodeScreen({ navigation, route }) {
+  const styles = useStyles();
   const { phoneLogin, completeLogin } = useAuth();
   const { phone } = route.params;
   const [code, setCode] = useState("");
@@ -46,36 +50,42 @@ export default function CodeScreen({ navigation, route }) {
   };
 
   return (
-    <Screen>
-      <KeyboardAvoidingView behavior="padding" style={styles.content}>
-        <Title>Enter the code</Title>
-        <Body>We sent a 6-digit code to {formatPhone(phone)}.</Body>
+    <AuthLayout style={styles.content}>
+      <AuthHeader icon="MessageSquareText" title="Enter the code">
+        We sent a 6-digit code to {formatPhone(phone)}.
+      </AuthHeader>
 
-        <Input
-          value={code}
-          onChangeText={(text) => {
-            setCode(text.replace(/\D/g, "").slice(0, 6));
-            setError(null);
-          }}
-          placeholder="123456"
-          keyboardType="number-pad"
-          autoComplete="sms-otp"
-          textContentType="oneTimeCode"
-          maxLength={6}
-          autoFocus
-          accessibilityLabel="Code from SMS"
-          onSubmitEditing={confirm}
-        />
-        <ErrorText>{error}</ErrorText>
+      <Input
+        value={code}
+        onChangeText={(text) => {
+          setCode(text.replace(/\D/g, "").slice(0, 6));
+          setError(null);
+        }}
+        placeholder="123456"
+        keyboardType="number-pad"
+        autoComplete="sms-otp"
+        textContentType="oneTimeCode"
+        maxLength={6}
+        autoFocus
+        accessibilityLabel="Code from SMS"
+        inputStyle={styles.code}
+        onSubmitEditing={confirm}
+      />
+      <ErrorText>{error}</ErrorText>
 
-        <Button title="Log in" onPress={confirm} loading={checking} disabled={code.length !== 6} />
-        <Button title="Send a new code" kind="secondary" onPress={resend} loading={resending} disabled={checking} />
-        <Button title="Change number" kind="secondary" onPress={() => navigation.goBack()} disabled={checking} />
-      </KeyboardAvoidingView>
-    </Screen>
+      <Button title="Log in" onPress={confirm} loading={checking} disabled={code.length !== 6} />
+      <View style={styles.links}>
+        <Button title="Send a new code" kind="ghost" onPress={resend} loading={resending} disabled={checking} style={styles.link} />
+        <Button title="Change number" kind="ghost" onPress={() => navigation.goBack()} disabled={checking} style={styles.link} />
+      </View>
+    </AuthLayout>
   );
 }
 
-const styles = StyleSheet.create({
-  content: { flex: 1, justifyContent: "center", gap: spacing.xs },
-});
+const useStyles = makeStyles(() => ({
+  content: { gap: spacing.xs },
+  // Wide spacing so the six digits read as boxes.
+  code: { fontFamily: font.bold, fontSize: 26, letterSpacing: 12, textAlign: "center" },
+  links: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.xs },
+  link: { flex: 1 },
+}));

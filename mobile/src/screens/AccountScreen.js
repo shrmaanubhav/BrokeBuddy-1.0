@@ -1,14 +1,48 @@
 import React, { useState } from "react";
-import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from "react-native";
 
 import { errorMessage } from "../api/endpoints";
 import { useAuth } from "../auth/AuthContext";
 import { formatPhone } from "../auth/phone";
-import { Body, Button, Card, ErrorText, Label } from "../components/ui";
-import { colors, spacing } from "../theme";
+import Icon from "../components/Icon";
+import { Avatar, Button, Card, ErrorText, Label, Segmented } from "../components/ui";
+import { font, radius, spacing } from "../theme";
+import { makeStyles, useTheme } from "../ThemeContext";
+
+const THEMES = [
+  { value: "system", label: "System", icon: "SunMoon" },
+  { value: "light", label: "Light", icon: "Sun" },
+  { value: "dark", label: "Dark", icon: "Moon" },
+];
+
+/** A tappable settings row: icon, title, an optional line under it, a chevron. */
+const Row = ({ icon, title, detail, onPress, busy, disabled, last }) => {
+  const { colors } = useTheme();
+  const styles = useStyles();
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={busy || disabled}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !!(busy || disabled), busy: !!busy }}
+      style={({ pressed }) => [styles.row, !last && styles.rowDivider, pressed && styles.pressed, disabled && styles.disabled]}
+    >
+      <View style={styles.rowIcon}>
+        <Icon name={icon} size={18} color={colors.accent} />
+      </View>
+      <View style={styles.flex}>
+        <Text style={styles.rowTitle}>{title}</Text>
+        {detail ? <Text style={styles.rowDetail}>{detail}</Text> : null}
+      </View>
+      {busy ? <ActivityIndicator color={colors.muted} /> : <Icon name="ChevronRight" size={18} color={colors.faint} />}
+    </Pressable>
+  );
+};
 
 export default function AccountScreen({ navigation }) {
+  const styles = useStyles();
   const { user, logout, deleteAccount } = useAuth();
+  const { choice, setChoice } = useTheme();
   const [leaving, setLeaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState(null);
@@ -36,38 +70,60 @@ export default function AccountScreen({ navigation }) {
 
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
-      <Card>
-        <Label>Name</Label>
-        <Text style={styles.value}>{user?.name || "—"}</Text>
-        <Label>Phone</Label>
-        <Text style={styles.value}>{user?.phone ? formatPhone(user.phone) : "—"}</Text>
+      <Card style={styles.profile}>
+        <Avatar name={user?.name} size={64} />
+        <View style={styles.flex}>
+          <Text style={styles.name} numberOfLines={1}>
+            {user?.name || "—"}
+          </Text>
+          <Text style={styles.phone}>{user?.phone ? formatPhone(user.phone) : "—"}</Text>
+        </View>
       </Card>
-      <Button title="Bank SMS import" kind="secondary" onPress={() => navigation.navigate("SmsImport")} />
-      <Button
-        title="Log out"
-        kind="secondary"
-        loading={leaving}
-        disabled={deleting}
-        onPress={async () => {
-          setLeaving(true);
-          await logout();
-        }}
-      />
+
+      <Label>Appearance</Label>
+      <Segmented options={THEMES} value={choice} onChange={setChoice} />
+
+      <Label>Settings</Label>
+      <Card style={styles.group}>
+        <Row icon="Smartphone" title="Bank SMS import" detail="Bring in transactions from your bank's texts" onPress={() => navigation.navigate("SmsImport")} disabled={deleting} />
+        <Row
+          icon="LogOut"
+          title="Log out"
+          busy={leaving}
+          disabled={deleting}
+          last
+          onPress={async () => {
+            setLeaving(true);
+            await logout();
+          }}
+        />
+      </Card>
 
       <View style={styles.danger}>
         <Label>Delete account</Label>
-        <Body style={styles.note}>Removes your account and all its data from BrokeBuddy for good.</Body>
+        <Text style={styles.note}>Removes your account and all its data from BrokeBuddy for good.</Text>
         <ErrorText>{error}</ErrorText>
-        <Button title="Delete account" kind="danger" loading={deleting} disabled={leaving} onPress={confirmDelete} />
+        <Button title="Delete account" kind="danger" icon="Trash2" loading={deleting} disabled={leaving} onPress={confirmDelete} />
       </View>
     </ScrollView>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   scroll: { flex: 1, backgroundColor: colors.background },
-  content: { padding: spacing.lg, paddingBottom: spacing.xl * 2 },
-  value: { color: colors.text, fontSize: 17, marginBottom: spacing.md },
-  danger: { marginTop: spacing.xl * 2 },
-  note: { fontSize: 14, marginBottom: spacing.sm },
-});
+  content: { padding: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.xl * 2 },
+  flex: { flex: 1 },
+  profile: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginBottom: spacing.lg },
+  name: { color: colors.text, fontFamily: font.extrabold, fontSize: 20 },
+  phone: { color: colors.muted, fontFamily: font.medium, fontSize: 14.5, marginTop: 2 },
+  group: { padding: 0, overflow: "hidden" },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: spacing.md, paddingVertical: 14, minHeight: 64 },
+  rowDivider: { borderBottomWidth: 1, borderBottomColor: colors.border },
+  rowIcon: { width: 36, height: 36, borderRadius: radius.md, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center" },
+  rowTitle: { color: colors.text, fontFamily: font.semibold, fontSize: 15.5 },
+  rowDetail: { color: colors.muted, fontFamily: font.regular, fontSize: 12.5, marginTop: 1 },
+  pressed: { backgroundColor: colors.surfaceRaised },
+  disabled: { opacity: 0.5 },
+  danger: { marginTop: spacing.xl },
+  note: { color: colors.muted, fontFamily: font.regular, fontSize: 14, lineHeight: 20, marginBottom: spacing.sm },
+}));

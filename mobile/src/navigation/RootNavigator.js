@@ -1,12 +1,14 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { ActivityIndicator } from "react-native";
-import { NavigationContainer, DarkTheme } from "@react-navigation/native";
+import { NavigationContainer, DarkTheme, DefaultTheme } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 
 import { useAuth } from "../auth/AuthContext";
 import { Centered } from "../components/ui";
-import { colors } from "../theme";
+import { font } from "../theme";
+import { useTheme } from "../ThemeContext";
+import TabBar from "./TabBar";
 import PhoneScreen from "../screens/PhoneScreen";
 import CodeScreen from "../screens/CodeScreen";
 import NameScreen from "../screens/NameScreen";
@@ -25,24 +27,15 @@ import { useSmsAutoSync } from "../sms/useSmsSync";
 const Stack = createNativeStackNavigator();
 const Tabs = createBottomTabNavigator();
 
-// Text-only tabs: no icon font to bundle.
-const tabOptions = {
-  headerShown: false,
-  tabBarIcon: () => null,
-  tabBarIconStyle: { display: "none" },
-  tabBarLabelStyle: { fontSize: 12, fontWeight: "600" },
-  tabBarItemStyle: { paddingHorizontal: 0 },
-  tabBarActiveTintColor: colors.primary,
-  tabBarInactiveTintColor: colors.muted,
-  tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
-  sceneStyle: { backgroundColor: colors.background },
-};
+const renderTabBar = (props) => <TabBar {...props} />;
 
 const MainTabs = () => {
+  const { colors } = useTheme();
+  const tabOptions = useMemo(() => ({ headerShown: false, sceneStyle: { backgroundColor: colors.background } }), [colors]);
   // Imports new bank SMS on open and on return to the app, if the user turned it on.
   useSmsAutoSync();
   return (
-    <Tabs.Navigator screenOptions={tabOptions}>
+    <Tabs.Navigator screenOptions={tabOptions} tabBar={renderTabBar}>
       <Tabs.Screen name="Home" component={DashboardScreen} />
       <Tabs.Screen name="Transactions" component={TransactionsScreen} />
       <Tabs.Screen name="Budgets" component={BudgetsScreen} />
@@ -52,18 +45,26 @@ const MainTabs = () => {
   );
 };
 
-const formOptions = {
+// React Navigation's own theme and the stack headers, from ours.
+const navigationThemeFor = (scheme, colors) => {
+  const base = scheme === "light" ? DefaultTheme : DarkTheme;
+  return {
+    ...base,
+    colors: { ...base.colors, background: colors.background, card: colors.surface, text: colors.text, primary: colors.primary, border: colors.border },
+  };
+};
+const formOptionsFor = (colors) => ({
   headerShown: true,
-  headerStyle: { backgroundColor: colors.surface },
+  headerStyle: { backgroundColor: colors.background },
+  headerShadowVisible: false,
   headerTintColor: colors.text,
-};
-
-const theme = {
-  ...DarkTheme,
-  colors: { ...DarkTheme.colors, background: colors.background, card: colors.surface, text: colors.text, primary: colors.primary, border: colors.border },
-};
+  headerTitleStyle: { fontFamily: font.bold, fontSize: 18 },
+});
 
 export default function RootNavigator() {
+  const { colors, scheme } = useTheme();
+  const theme = useMemo(() => navigationThemeFor(scheme, colors), [scheme, colors]);
+  const formOptions = useMemo(() => formOptionsFor(colors), [colors]);
   const { status } = useAuth();
 
   if (status === "loading") {
