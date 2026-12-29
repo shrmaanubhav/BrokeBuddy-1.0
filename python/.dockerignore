@@ -19,3 +19,6 @@ tests
 pytest.ini
 requirements-dev.txt
 evals
+experiments
+*.ipynb
+*.bak

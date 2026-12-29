@@ -1,7 +1,8 @@
 name: CI
 
-# Every pull request into dev or main runs all the tests. Each job is meant to
-# be a required check in the branch rules. No real secrets are used: every
+# Every pull request into dev or main runs all the tests, and so does every
+# production deploy before it builds (deploy.yml). Each job is a required
+# check in the branch rules. No real secrets are used: every
 # test sets its own dummy values, and the database tests use a throwaway
 # PostgreSQL container with made-up data.
 
@@ -10,6 +11,8 @@ on:
     branches:
       - dev
       - main
+  # The production deploy runs these same tests on the commit it deploys.
+  workflow_call:
   workflow_dispatch:
 
 permissions:

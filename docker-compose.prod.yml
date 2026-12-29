@@ -1,0 +1,20 @@
+# Production overrides, used with docker-compose.yml on the EC2 box:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml ...
+# The deploy workflow (.github/workflows/deploy.yml) copies both files to the
+# box on every deploy, so what runs there is what is in the repo.
+# No secrets here: they stay in server/.env.docker and python/.env on the box.
+
+services:
+  server:
+    # The image built for this commit (set by the deploy).
+    image: ${SERVER_IMAGE}
+    pull_policy: always
+    build: null
+    # Only nginx on the same box talks to Express; it adds HTTPS.
+    ports: !override
+      - "127.0.0.1:4000:4000"
+
+  python:
+    image: ${PYTHON_IMAGE}
+    pull_policy: always
+    build: null
