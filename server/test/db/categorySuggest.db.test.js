@@ -5,7 +5,12 @@ import assert from "node:assert/strict";
 
 import prisma from "../../src/lib/prisma.js";
 import { createSmsIngestService } from "../../src/services/smsIngest.service.js";
-import { updateTransaction, updateTransactions } from "../../src/services/transaction.service.js";
+import {
+  applyCategoryToSamePayee,
+  countSamePayee,
+  updateTransaction,
+  updateTransactions,
+} from "../../src/services/transaction.service.js";
 
 let meera;
 let arjun;
@@ -103,5 +108,69 @@ describe("editing makes the category the user's", () => {
     await ingest(meera, [sms("r3", "Ramesh Tea Stall"), sms("r4", "ZOMATO")]);
     assert.deepEqual(await stored(meera, "r3"), { category: "SHOPPING", categoryAuto: true });
     assert.deepEqual(await stored(meera, "r4"), { category: "SHOPPING", categoryAuto: true });
+  });
+});
+
+describe("the same payee's other spends", () => {
+  const rowOf = (user, reference) => prisma.transaction.findFirst({ where: { userId: user.id, upiReference: reference } });
+
+  test("after the user picks a category, the payee's unsorted and suggested spends can take it", async () => {
+    await ingest(meera, [
+      sms("r1", "Ramesh Tea Stall"),
+      sms("r2", "RAMESH TEA STALL"),
+      sms("r3", "Ramesh Tea Stall", { debited: false }), // money received: left alone
+      sms("r4", "Another Shop"),
+    ]);
+    const first = await rowOf(meera, "r1");
+    const second = await rowOf(meera, "r2");
+    // r2 has a (wrong) suggestion; r1 is still Other.
+    await prisma.transaction.update({ where: { id: second.id }, data: { category: "BILLS", categoryAuto: true } });
+    await updateTransaction(meera.id, first.id, { category: "DINING" });
+
+    assert.deepEqual(await countSamePayee(meera.id, first.id), { category: "DINING", count: 1 });
+    assert.deepEqual(await applyCategoryToSamePayee(meera.id, first.id), { category: "DINING", updated: 1 });
+    assert.deepEqual(await stored(meera, "r2"), { category: "DINING", categoryAuto: false });
+    assert.deepEqual(await stored(meera, "r3"), { category: "OTHER", categoryAuto: false });
+    assert.deepEqual(await stored(meera, "r4"), { category: "OTHER", categoryAuto: false });
+    assert.deepEqual(await countSamePayee(meera.id, first.id), { category: "DINING", count: 0 });
+  });
+
+  test("a category the user already chose for another spend is never overwritten", async () => {
+    await ingest(meera, [sms("r1", "Ramesh Tea Stall"), sms("r2", "Ramesh Tea Stall")]);
+    const first = await rowOf(meera, "r1");
+    const second = await rowOf(meera, "r2");
+    await updateTransaction(meera.id, second.id, { category: "BILLS" });
+    await updateTransaction(meera.id, first.id, { category: "DINING" });
+
+    assert.deepEqual(await countSamePayee(meera.id, first.id), { category: "DINING", count: 0 });
+    assert.deepEqual(await applyCategoryToSamePayee(meera.id, first.id), { category: "DINING", updated: 0 });
+    assert.deepEqual(await stored(meera, "r2"), { category: "BILLS", categoryAuto: false });
+  });
+
+  test("nothing is offered from a suggestion, from Other, or from money received", async () => {
+    await ingest(meera, [sms("r1", "Zomato"), sms("r2", "Zomato"), sms("r3", "Asha Verma"), sms("r4", "Asha Verma")]);
+    const suggested = await rowOf(meera, "r1");
+    assert.equal(suggested.categoryAuto, true);
+    assert.equal((await countSamePayee(meera.id, suggested.id)).count, 0);
+
+    const other = await rowOf(meera, "r3");
+    assert.equal((await countSamePayee(meera.id, other.id)).count, 0);
+    assert.equal((await applyCategoryToSamePayee(meera.id, other.id)).updated, 0);
+  });
+
+  test("only the user's own transactions, by UPI ID when there is one", async () => {
+    await ingest(meera, [sms("r1", "Asha", { upiId: "asha@okaxis" }), sms("r2", "Someone Else", { upiId: "ASHA@okaxis" }), sms("r3", "Asha")]);
+    await ingest(arjun, [sms("a1", "Asha", { upiId: "asha@okaxis" })]);
+    const first = await rowOf(meera, "r1");
+    await updateTransaction(meera.id, first.id, { category: "SHOPPING" });
+
+    assert.deepEqual(await applyCategoryToSamePayee(meera.id, first.id), { category: "SHOPPING", updated: 1 });
+    assert.equal((await stored(meera, "r2")).category, "SHOPPING");
+    assert.equal((await stored(meera, "r3")).category, "OTHER"); // same name, no UPI ID: not this payee
+    assert.equal((await stored(arjun, "a1")).category, "OTHER");
+
+    // Someone else's transaction id is simply not found.
+    await assert.rejects(countSamePayee(arjun.id, first.id), /TRANSACTION_NOT_FOUND/);
+    await assert.rejects(applyCategoryToSamePayee(arjun.id, first.id), /TRANSACTION_NOT_FOUND/);
   });
 });
