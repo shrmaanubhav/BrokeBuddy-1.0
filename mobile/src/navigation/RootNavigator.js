@@ -22,6 +22,7 @@ import AccountScreen from "../screens/AccountScreen";
 import ChatScreen from "../screens/ChatScreen";
 import ChatHistoryScreen from "../screens/ChatHistoryScreen";
 import SmsImportScreen from "../screens/SmsImportScreen";
+import AppLockScreen from "../screens/AppLockScreen";
 import { useSmsAutoSync } from "../sms/useSmsSync";
 
 const Stack = createNativeStackNavigator();
@@ -86,6 +87,7 @@ export default function RootNavigator() {
             <Stack.Screen name="Account" component={AccountScreen} options={{ ...formOptions, title: "Account" }} />
             <Stack.Screen name="ChatHistory" component={ChatHistoryScreen} options={{ ...formOptions, title: "Chat history" }} />
             <Stack.Screen name="SmsImport" component={SmsImportScreen} options={{ ...formOptions, title: "Bank SMS import" }} />
+            <Stack.Screen name="AppLock" component={AppLockScreen} options={{ ...formOptions, title: "App lock" }} />
           </>
         ) : (
           <>
