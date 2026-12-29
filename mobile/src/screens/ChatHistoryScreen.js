@@ -79,7 +79,7 @@ export default function ChatHistoryScreen({ navigation }) {
         ListEmptyComponent={
           data ? (
             <EmptyState icon="MessageSquareText" title="No chats yet">
-              Your conversations with BUD will show up here.
+              Your chats with BUD show here.
             </EmptyState>
           ) : null
         }

@@ -71,7 +71,7 @@ export default function SetupLockScreen() {
             <ChoosePasscode
               onChosen={chosen}
               title="Set your app passcode"
-              hint="BrokeBuddy asks for it each time it opens, so no one else using your phone can see your money."
+              hint="You'll need it to open BrokeBuddy."
             />
             <ErrorText>{error}</ErrorText>
           </>
@@ -83,7 +83,7 @@ export default function SetupLockScreen() {
             <Text style={styles.title} accessibilityRole="header">
               Unlock with your {words}?
             </Text>
-            <Text style={styles.hint}>Quicker than typing the passcode, which still works. You can change this in Account → App lock.</Text>
+            <Text style={styles.hint}>You can change this in Account.</Text>
             <ErrorText>{error}</ErrorText>
             <Button title={`Use ${words}`} icon="Fingerprint" onPress={() => finish(true)} loading={busy} disabled={busy} style={styles.button} />
             <Button title="Not now" kind="ghost" onPress={() => finish(false)} disabled={busy} style={styles.button} />

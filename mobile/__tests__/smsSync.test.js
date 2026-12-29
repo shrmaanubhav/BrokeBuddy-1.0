@@ -74,18 +74,17 @@ describe("createSmsSync", () => {
 describe("resultText", () => {
   it("says what happened", () => {
     expect(resultText({ read: 0, found: 0 })).toBe("No new bank SMS.");
-    expect(resultText({ read: 4, found: 0 })).toMatch(/none were completed payments/);
-    expect(resultText({ read: 30, found: 12, inserted: 10, duplicates: 2, rejected: 0 })).toBe(
-      "Found 12 transactions in 30 bank SMS: 10 new, 2 already imported."
-    );
+    expect(resultText({ read: 4, found: 0 })).toBe("No new payments.");
+    expect(resultText({ read: 30, found: 12, inserted: 10, duplicates: 2, rejected: 0 })).toBe("10 new, 2 already imported.");
+    expect(resultText({ read: 30, found: 3, inserted: 0, duplicates: 3, rejected: 0 })).toBe("0 new, 3 already imported.");
   });
 });
 
 describe("suggestResultText", () => {
   it("says how many got a suggestion, or why none did", () => {
-    expect(suggestResultText({ checked: 40, updated: 12 })).toBe('Suggested categories for 12 payments. They show as "(suggested)" until you confirm or change them.');
-    expect(suggestResultText({ checked: 1, updated: 1 })).toMatch(/^Suggested categories for 1 payment\./);
-    expect(suggestResultText({ checked: 0, updated: 0 })).toBe("Every imported payment already has a category.");
-    expect(suggestResultText({ checked: 5, updated: 0 })).toMatch(/^No suggestions for the 5 payments still marked Other/);
+    expect(suggestResultText({ checked: 40, updated: 12 })).toBe("Suggested categories for 12 payments.");
+    expect(suggestResultText({ checked: 1, updated: 1 })).toBe("Suggested categories for 1 payment.");
+    expect(suggestResultText({ checked: 0, updated: 0 })).toBe("Every payment has a category.");
+    expect(suggestResultText({ checked: 5, updated: 0 })).toBe("No suggestions found.");
   });
 });

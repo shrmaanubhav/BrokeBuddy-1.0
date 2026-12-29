@@ -40,7 +40,7 @@ export default function PhoneScreen({ navigation }) {
 
   return (
     <AuthLayout>
-      <AuthHeader title="Log in with your phone">Enter your mobile number and we'll text you a code.</AuthHeader>
+      <AuthHeader title="Log in with your phone">We'll text you a code.</AuthHeader>
 
       <View style={styles.row}>
         <View style={styles.prefix}>
@@ -68,7 +68,7 @@ export default function PhoneScreen({ navigation }) {
       <Button title="Send code" onPress={send} loading={sending} disabled={!number.trim()} />
       <View style={styles.note}>
         <Icon name="ShieldCheck" size={15} color={colors.muted} />
-        <Text style={styles.noteText}>Standard SMS charges may apply. Only Indian numbers for now.</Text>
+        <Text style={styles.noteText}>Indian numbers only. SMS charges may apply.</Text>
       </View>
     </AuthLayout>
   );

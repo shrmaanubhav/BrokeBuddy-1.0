@@ -124,7 +124,7 @@ export default function TransactionsScreen({ navigation }) {
                 </EmptyState>
               ) : (
                 <EmptyState icon="ReceiptText" title="No transactions yet">
-                  Tap + to add one, or turn on bank SMS import from Home.
+                  Tap + to add one.
                 </EmptyState>
               )
             ) : null

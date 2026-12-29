@@ -35,7 +35,7 @@ export default function NameScreen({ navigation }) {
   return (
     <AuthLayout>
       <AuthHeader icon="Sparkles" title="What should we call you?">
-        Welcome! This is your first time here. BUD will use this name.
+        BUD will call you this.
       </AuthHeader>
       <Input
         icon="SquarePen"

@@ -63,7 +63,7 @@ export default function AccountScreen({ navigation }) {
   const confirmDelete = () =>
     Alert.alert(
       "Delete your account?",
-      "This permanently deletes your BrokeBuddy account and everything in it: transactions (including imported SMS), budgets, nicknames and BUD chats. It can't be undone.",
+      "All your transactions, budgets and chats are deleted for good.",
       [
         { text: "Cancel", style: "cancel" },
         { text: "Delete account", style: "destructive", onPress: remove },
@@ -94,7 +94,7 @@ export default function AccountScreen({ navigation }) {
           onPress={() => navigation.navigate("AppLock")}
           disabled={deleting}
         />
-        <Row icon="Smartphone" title="Bank SMS import" detail="Bring in transactions from your bank's texts" onPress={() => navigation.navigate("SmsImport")} disabled={deleting} />
+        <Row icon="Smartphone" title="Bank SMS import" detail="Import from bank texts" onPress={() => navigation.navigate("SmsImport")} disabled={deleting} />
         <Row
           icon="LogOut"
           title="Log out"
@@ -109,8 +109,6 @@ export default function AccountScreen({ navigation }) {
       </Card>
 
       <View style={styles.danger}>
-        <Label>Delete account</Label>
-        <Text style={styles.note}>Removes your account and all its data from BrokeBuddy for good.</Text>
         <ErrorText>{error}</ErrorText>
         <Button title="Delete account" kind="danger" icon="Trash2" loading={deleting} disabled={leaving} onPress={confirmDelete} />
       </View>
@@ -134,5 +132,4 @@ const useStyles = makeStyles((colors) => ({
   pressed: { backgroundColor: colors.surfaceRaised },
   disabled: { opacity: 0.5 },
   danger: { marginTop: spacing.xl },
-  note: { color: colors.muted, fontFamily: font.regular, fontSize: 14, lineHeight: 20, marginBottom: spacing.sm },
 }));

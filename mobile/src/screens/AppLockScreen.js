@@ -5,7 +5,7 @@ import ChoosePasscode from "../components/ChoosePasscode";
 import Icon from "../components/Icon";
 import PasscodePad from "../components/PasscodePad";
 import { Button, Card, ErrorText } from "../components/ui";
-import { biometryWords, LOCK_AFTER_MS, useAppLock } from "../security/AppLockContext";
+import { biometryWords, useAppLock } from "../security/AppLockContext";
 import { font, radius, spacing } from "../theme";
 import { makeStyles, useTheme } from "../ThemeContext";
 
@@ -77,8 +77,6 @@ export default function AppLockScreen() {
     );
   }
 
-  const seconds = Math.round(LOCK_AFTER_MS / 1000);
-
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
       <Card style={styles.status}>
@@ -87,10 +85,7 @@ export default function AppLockScreen() {
         </View>
         <View style={styles.flex}>
           <Text style={styles.statusTitle}>App lock is on</Text>
-          <Text style={styles.statusText}>
-            BrokeBuddy asks for your passcode when it opens, and when you come back after {seconds} seconds away. It's always on, to keep
-            your money private.
-          </Text>
+          <Text style={styles.statusText}>Asks for your passcode when you open the app.</Text>
         </View>
       </Card>
 
@@ -109,11 +104,7 @@ export default function AppLockScreen() {
           </View>
           <View style={styles.flex}>
             <Text style={styles.rowTitle}>Unlock with {biometryType ? words : "fingerprint or face"}</Text>
-            <Text style={styles.rowDetail}>
-              {biometryType === null
-                ? "Set up a fingerprint or face unlock in your phone's settings to use it here."
-                : "Instead of typing the passcode. The passcode still works."}
-            </Text>
+            {biometryType === null ? <Text style={styles.rowDetail}>Set one up in phone settings first</Text> : null}
           </View>
           <Switch
             value={lock.biometric}
@@ -126,9 +117,6 @@ export default function AppLockScreen() {
         </View>
       </Card>
       <Button title="Change passcode" kind="secondary" icon="SquarePen" onPress={() => go("verify")} disabled={busy} />
-      <Text style={styles.note}>
-        Forgot it? On the lock screen, tap "Forgot passcode?" to log out, then log in again with a code by SMS and set a new one.
-      </Text>
     </ScrollView>
   );
 }
@@ -149,7 +137,6 @@ const useStyles = makeStyles((colors) => ({
   rowIcon: { width: 36, height: 36, borderRadius: radius.md, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center" },
   rowTitle: { color: colors.text, fontFamily: font.semibold, fontSize: 15.5 },
   rowDetail: { color: colors.muted, fontFamily: font.regular, fontSize: 12.5, marginTop: 1, lineHeight: 17 },
-  note: { color: colors.muted, fontFamily: font.regular, fontSize: 13, lineHeight: 19, marginTop: spacing.md },
   stepTitle: { color: colors.text, fontFamily: font.extrabold, fontSize: 22, textAlign: "center" },
   cancel: { marginTop: spacing.md, alignSelf: "stretch" },
 }));

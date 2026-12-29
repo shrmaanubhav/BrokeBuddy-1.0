@@ -11,8 +11,7 @@ import { makeStyles } from "../ThemeContext";
 
 const LOGO = require("../assets/logo.png");
 
-const waitText = (seconds) =>
-  seconds >= 60 ? `Too many wrong tries. Try again in ${Math.ceil(seconds / 60)} min.` : `Too many wrong tries. Try again in ${seconds} s.`;
+const waitText = (seconds) => `Too many tries. Wait ${seconds >= 60 ? `${Math.ceil(seconds / 60)} min` : `${seconds} s`}.`;
 
 /**
  * Covers the app while it is locked: the passcode pad, and fingerprint / face
@@ -71,14 +70,14 @@ export default function LockScreen() {
       setError("Couldn't check the passcode. Try again.");
     } else {
       const left = FREE_TRIES - (result.failures ?? 0);
-      setError(left > 0 && left <= 2 ? `Wrong passcode. ${left} ${left === 1 ? "try" : "tries"} left before a wait.` : "Wrong passcode. Try again.");
+      setError(left > 0 && left <= 2 ? `Wrong passcode. ${left} ${left === 1 ? "try" : "tries"} left.` : "Wrong passcode. Try again.");
     }
   };
 
   const forgot = () =>
     Alert.alert(
       "Forgot your passcode?",
-      "Log out, then log in again with a code by SMS. That also turns the app lock off, and you can set a new passcode. Your data stays in your account.",
+      "Log out and log in again with an SMS code to set a new one. Your data is kept.",
       [
         { text: "Cancel", style: "cancel" },
         { text: "Log out", style: "destructive", onPress: () => logout() },
@@ -91,7 +90,7 @@ export default function LockScreen() {
   const notYou = () =>
     Alert.alert(
       firstName ? `Not ${firstName}?` : "Use another number?",
-      `This logs ${firstName ? `${firstName}'s account` : "this account"} out on this phone, so you can log in with your own number. Nothing in the account is deleted.`,
+      "This account will be logged out on this phone. Nothing is deleted.",
       [
         { text: "Cancel", style: "cancel" },
         { text: "Use another number", style: "destructive", onPress: () => logout() },
@@ -105,7 +104,7 @@ export default function LockScreen() {
         <Text style={styles.title} accessibilityRole="header">
           {firstName ? `Welcome back, ${firstName}` : "BrokeBuddy is locked"}
         </Text>
-        <Text style={styles.subtitle}>{lock.biometric ? `Enter your passcode or use your ${words}.` : "Enter your passcode."}</Text>
+        <Text style={styles.subtitle}>Enter your passcode</Text>
       </View>
 
       <PasscodePad
