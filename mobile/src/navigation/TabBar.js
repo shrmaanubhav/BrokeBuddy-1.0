@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from "react";
-import { Keyboard, Pressable, Text, View } from "react-native";
+import React from "react";
+import { Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import Gradient from "../components/Gradient";
 import Icon from "../components/Icon";
+import { useKeyboardOpen } from "../lib/useKeyboard";
 import { font, radius } from "../theme";
 import { makeStyles, useTheme } from "../ThemeContext";
 
@@ -19,16 +20,7 @@ export default function TabBar({ state, descriptors, navigation }) {
   const { colors } = useTheme();
   const styles = useStyles();
   const insets = useSafeAreaInsets();
-  const [keyboardOpen, setKeyboardOpen] = useState(false);
-
-  useEffect(() => {
-    const show = Keyboard.addListener("keyboardDidShow", () => setKeyboardOpen(true));
-    const hide = Keyboard.addListener("keyboardDidHide", () => setKeyboardOpen(false));
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, []);
+  const keyboardOpen = useKeyboardOpen();
 
   const focused = state.routes[state.index];
   if (keyboardOpen && descriptors[focused.key].options.tabBarHideOnKeyboard) return null;

@@ -1,15 +1,13 @@
 import React, { useState } from "react";
-import { KeyboardAvoidingView } from "react-native";
 
 import AuthHeader from "../components/AuthHeader";
-import { Button, ErrorText, Input, Screen } from "../components/ui";
+import AuthLayout from "../components/AuthLayout";
+import { Button, ErrorText, Input } from "../components/ui";
 import { useAuth } from "../auth/AuthContext";
 import { MAX_NAME_LENGTH, cleanName } from "../auth/phone";
 import { loginErrorMessage } from "../auth/phoneLogin";
-import { makeStyles } from "../ThemeContext";
 
 export default function NameScreen({ navigation }) {
-  const styles = useStyles();
   const { phoneLogin, completeLogin } = useAuth();
   const [name, setName] = useState("");
   const [error, setError] = useState(null);
@@ -35,34 +33,28 @@ export default function NameScreen({ navigation }) {
   };
 
   return (
-    <Screen>
-      <KeyboardAvoidingView behavior="padding" style={styles.content}>
-        <AuthHeader icon="Sparkles" title="What should we call you?">
-          Welcome! This is your first time here. BUD will use this name.
-        </AuthHeader>
-        <Input
-          icon="SquarePen"
-          value={name}
-          onChangeText={(text) => {
-            setName(text);
-            setError(null);
-          }}
-          placeholder="Your name"
-          autoComplete="name"
-          textContentType="name"
-          autoCapitalize="words"
-          maxLength={MAX_NAME_LENGTH + 10}
-          autoFocus
-          accessibilityLabel="Your name"
-          onSubmitEditing={finish}
-        />
-        <ErrorText>{error}</ErrorText>
-        <Button title="Create my account" onPress={finish} loading={saving} disabled={!name.trim()} />
-      </KeyboardAvoidingView>
-    </Screen>
+    <AuthLayout>
+      <AuthHeader icon="Sparkles" title="What should we call you?">
+        Welcome! This is your first time here. BUD will use this name.
+      </AuthHeader>
+      <Input
+        icon="SquarePen"
+        value={name}
+        onChangeText={(text) => {
+          setName(text);
+          setError(null);
+        }}
+        placeholder="Your name"
+        autoComplete="name"
+        textContentType="name"
+        autoCapitalize="words"
+        maxLength={MAX_NAME_LENGTH + 10}
+        autoFocus
+        accessibilityLabel="Your name"
+        onSubmitEditing={finish}
+      />
+      <ErrorText>{error}</ErrorText>
+      <Button title="Create my account" onPress={finish} loading={saving} disabled={!name.trim()} />
+    </AuthLayout>
   );
 }
-
-const useStyles = makeStyles((colors) => ({
-  content: { flex: 1, justifyContent: "center" },
-}));
