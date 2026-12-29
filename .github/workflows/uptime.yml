@@ -1,0 +1,43 @@
+name: Production uptime
+
+# Checks the live site every 10 minutes. A failed run is GitHub's signal: it
+# emails the person who last changed this schedule (GitHub notification
+# settings → Actions, failed workflows, email). A short blip is retried before
+# it counts as down.
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uptime
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: API and web are up
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check production
+        shell: bash
+        run: |
+          set -uo pipefail
+          code() { curl -sL -o /dev/null -m 15 -w '%{http_code}' "$1" || echo 000; }
+          for try in 1 2 3; do
+            HEALTH=$(code https://api.brokebuddy.app/health)
+            LOCKED=$(code https://api.brokebuddy.app/api/transactions)
+            WEB=$(code https://brokebuddy.app/)
+            echo "Try $try: API /health=$HEALTH, protected endpoint without login=$LOCKED (want 401), web=$WEB"
+            if [ "$HEALTH" = "200" ] && [ "$LOCKED" = "401" ] && [ "$WEB" = "200" ]; then
+              echo "Production is up."
+              exit 0
+            fi
+            sleep 20
+          done
+          echo "::error::Production check failed: API /health=$HEALTH, protected endpoint=$LOCKED, web=$WEB"
+          exit 1

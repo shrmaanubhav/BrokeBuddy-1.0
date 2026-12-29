@@ -16,11 +16,20 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # The full test suite on the exact commit being deployed. Nothing is built
+  # or deployed unless every job passes. A failed run (here or below) emails
+  # whoever merged, per GitHub's notification settings.
+  tests:
+    name: Tests
+    uses: ./.github/workflows/ci.yml
+
   build-and-deploy:
     name: Build, Push and Deploy Backend
+    needs: tests
     runs-on: ubuntu-latest
-    # Waits for approval when the "production" environment has required
-    # reviewers (GitHub → Settings → Environments → production).
+    # Deploy history and secrets for production. No manual approval: merging
+    # the release PR is the decision; the tests above and the checks below
+    # (migrations, health, rollback, smoke test) guard it.
     environment:
       name: production
       url: https://api.brokebuddy.app

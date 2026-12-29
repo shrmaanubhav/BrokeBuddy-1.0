@@ -174,12 +174,15 @@ Python unit tests live in `python/tests/unit/`. Other scripts directly in `pytho
 
 - `dev` is development (run it locally); `main` is production. Changes go into `dev` through pull requests; a release is a pull request `dev → main` ("Release vX.Y.Z"), merged with a merge commit and tagged.
 - CI (`.github/workflows/ci.yml`) runs the server, database, Python, web and mobile tests, plus both Docker builds, on every pull request into `dev` and `main`.
-- Merging into `main` runs `.github/workflows/deploy.yml`. It waits for approval in the GitHub `production` environment, then builds the images and runs `scripts/deploy/remote-deploy.sh` on the EC2 box over SSM. That script:
+- Merging into `main` deploys automatically with `.github/workflows/deploy.yml`, with no manual approval. It first runs the full CI suite on that exact commit; only if every job passes does it build the images and run `scripts/deploy/remote-deploy.sh` on the EC2 box over SSM. That script:
   1. installs the repo's `docker-compose.yml` and `docker-compose.prod.yml` (the previous ones are kept in `/root/bb-deploys/`)
   2. applies migrations with the new image **before** swapping, and stops with nothing changed if they fail
   3. swaps the containers and health-checks them, rolling back to the previous images if that fails
 
-  The workflow then smoke-tests `https://api.brokebuddy.app`.
+  The workflow then smoke-tests `https://api.brokebuddy.app`. Any failure stops the deploy, and production stays on (or goes back to) the previous version.
+- `.github/workflows/uptime.yml` checks the live API and web app every 10 minutes.
+- **Alerts by email:** every failure above is a failed workflow run, and GitHub emails it. This covers tests, build, migrations, health check or rollback, the smoke test, CI on a PR, and production going down. Keep GitHub → Settings → Notifications → Actions set to email for failed workflows.
+- `main` and `dev` are protected: changes only through pull requests with all CI checks passing, and no force pushes or deletion.
 - **Migrations must keep the running code working** (add tables or columns; rename or drop only in a later release), because a rollback restores code, not the database.
 - **After a failed migration,** Prisma blocks further migrations until it is resolved. Fix the database by hand if part of it applied, then mark it rolled back with `npx prisma migrate resolve --rolled-back <migration_name>` (same connection as the deploy: `DATABASE_URL`, Supabase's session pooler), and deploy again.
 - Production secrets stay on the box (`server/.env.docker`, `python/.env`), never in the repo.
