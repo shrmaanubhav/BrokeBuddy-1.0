@@ -23,3 +23,4 @@ test
 test.js
 scripts
 skills-lock.json
+prisma/seed.js

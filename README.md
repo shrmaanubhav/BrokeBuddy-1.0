@@ -130,6 +130,23 @@ Use separate terminals (or a process manager) for each service:
 
 Visit `http://127.0.0.1:3000/BrokeBuddy` once all services are up. The frontend talks to the Express API at `http://localhost:4000`, and the Express API calls FastAPI at `http://localhost:5000`.
 
+## Run locally (dev mode)
+
+One command, from the BrokeBuddy folder, runs the whole app on your machine with made-up data:
+
+```bash
+./rundevmode
+```
+
+It starts a local PostgreSQL in Docker (`127.0.0.1:55432`), applies the migrations, adds made-up data (`server/prisma/seed.js`), and starts the Python service (:5000), the API (:4000), the web app (http://localhost:5173), and the Android emulator with Metro and the debug app. Ctrl+C stops everything; the database keeps its data.
+
+- **Mobile:** log in with +91 99999 00001 and code 123456 (a Firebase test number; no SMS is sent). That account already has data.
+- **Web:** log in with Google, then run `./rundevmode seed` (in another terminal) to give your new account data too.
+- Other commands: `./rundevmode stop`, `seed`, `reset` (wipe the local database and start fresh), `status`, `logs`. Options: `--no-web`, `--no-mobile`, `--rebuild-app`.
+- Needs Docker, Node 22+, Python 3, and the Android SDK with one emulator (only for mobile).
+
+Dev mode never uses your `.env` database settings: every setting is set by the script, and the database is local. It reads only the Google login keys from `server/.env` and the Groq key from `python/.env`. The seed refuses to run against any database that isn't on this machine.
+
 ## Running tests
 Unit tests need no database, Gmail account or Groq key: environment values are fixed by the test setup and every LLM call is stubbed.
 
