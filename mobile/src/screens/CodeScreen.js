@@ -1,8 +1,9 @@
 import React, { useState } from "react";
-import { KeyboardAvoidingView, View } from "react-native";
+import { View } from "react-native";
 
 import AuthHeader from "../components/AuthHeader";
-import { Button, ErrorText, Input, Screen } from "../components/ui";
+import AuthLayout from "../components/AuthLayout";
+import { Button, ErrorText, Input } from "../components/ui";
 import { useAuth } from "../auth/AuthContext";
 import { formatPhone, isSixDigitCode } from "../auth/phone";
 import { loginErrorMessage } from "../auth/phoneLogin";
@@ -49,42 +50,40 @@ export default function CodeScreen({ navigation, route }) {
   };
 
   return (
-    <Screen>
-      <KeyboardAvoidingView behavior="padding" style={styles.content}>
-        <AuthHeader icon="MessageSquareText" title="Enter the code">
-          We sent a 6-digit code to {formatPhone(phone)}.
-        </AuthHeader>
+    <AuthLayout style={styles.content}>
+      <AuthHeader icon="MessageSquareText" title="Enter the code">
+        We sent a 6-digit code to {formatPhone(phone)}.
+      </AuthHeader>
 
-        <Input
-          value={code}
-          onChangeText={(text) => {
-            setCode(text.replace(/\D/g, "").slice(0, 6));
-            setError(null);
-          }}
-          placeholder="123456"
-          keyboardType="number-pad"
-          autoComplete="sms-otp"
-          textContentType="oneTimeCode"
-          maxLength={6}
-          autoFocus
-          accessibilityLabel="Code from SMS"
-          inputStyle={styles.code}
-          onSubmitEditing={confirm}
-        />
-        <ErrorText>{error}</ErrorText>
+      <Input
+        value={code}
+        onChangeText={(text) => {
+          setCode(text.replace(/\D/g, "").slice(0, 6));
+          setError(null);
+        }}
+        placeholder="123456"
+        keyboardType="number-pad"
+        autoComplete="sms-otp"
+        textContentType="oneTimeCode"
+        maxLength={6}
+        autoFocus
+        accessibilityLabel="Code from SMS"
+        inputStyle={styles.code}
+        onSubmitEditing={confirm}
+      />
+      <ErrorText>{error}</ErrorText>
 
-        <Button title="Log in" onPress={confirm} loading={checking} disabled={code.length !== 6} />
-        <View style={styles.links}>
-          <Button title="Send a new code" kind="ghost" onPress={resend} loading={resending} disabled={checking} style={styles.link} />
-          <Button title="Change number" kind="ghost" onPress={() => navigation.goBack()} disabled={checking} style={styles.link} />
-        </View>
-      </KeyboardAvoidingView>
-    </Screen>
+      <Button title="Log in" onPress={confirm} loading={checking} disabled={code.length !== 6} />
+      <View style={styles.links}>
+        <Button title="Send a new code" kind="ghost" onPress={resend} loading={resending} disabled={checking} style={styles.link} />
+        <Button title="Change number" kind="ghost" onPress={() => navigation.goBack()} disabled={checking} style={styles.link} />
+      </View>
+    </AuthLayout>
   );
 }
 
 const useStyles = makeStyles(() => ({
-  content: { flex: 1, justifyContent: "center", gap: spacing.xs },
+  content: { gap: spacing.xs },
   // Wide spacing so the six digits read as boxes.
   code: { fontFamily: font.bold, fontSize: 26, letterSpacing: 12, textAlign: "center" },
   links: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.xs },
