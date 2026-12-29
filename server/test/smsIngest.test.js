@@ -101,10 +101,22 @@ describe("ingest", () => {
     const calls = [];
     const service = createSmsIngestService({
       now: () => NOW,
-      db: { transaction: { createMany: async (args) => (calls.push(args), { count }) } },
+      db: { transaction: { createMany: async (args) => (calls.push(args), { count }), findMany: async () => [] } },
     });
     return { service, calls };
   };
+
+  test("stored rows carry the suggested category", async () => {
+    const calls = [];
+    const service = createSmsIngestService({
+      now: () => NOW,
+      db: { transaction: { createMany: async (args) => (calls.push(args), { count: 1 }) } },
+      categories: { suggest: async (_userId, rows) => rows.map((row) => ({ ...row, category: "BILLS", categoryAuto: true })) },
+    });
+    await service.ingest("u-1", [item()]);
+    assert.equal(calls[0].data[0].category, "BILLS");
+    assert.equal(calls[0].data[0].categoryAuto, true);
+  });
 
   test("good rows are stored, bad ones reported by index, duplicates counted", async () => {
     const { service, calls } = serviceWith(1);
