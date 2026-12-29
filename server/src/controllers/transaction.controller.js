@@ -115,6 +115,36 @@ export const createTransactionHandlers = (service = transactionService) => {
     }
   };
 
+  /** GET: how many of the payee's other spends could take this category. */
+  const samePayee = async (req, res) => {
+    try {
+      return res.status(200).json(await service.countSamePayee(req.user.id, req.params.id));
+    } catch (error) {
+      if (error.message === "TRANSACTION_NOT_FOUND") {
+        return res.status(404).json({ message: "Transaction not found" });
+      }
+      console.error("Error counting same-payee transactions:", error);
+      return res.status(500).json({ message: "Failed to look up the payee's transactions" });
+    }
+  };
+
+  /** POST: give them this transaction's category. */
+  const applyToSamePayee = async (req, res) => {
+    try {
+      return res.status(200).json(await service.applyCategoryToSamePayee(req.user.id, req.params.id));
+    } catch (error) {
+      switch (error.message) {
+        case "TRANSACTION_NOT_FOUND":
+          return res.status(404).json({ message: "Transaction not found" });
+        case "TRANSACTION_CHANGED":
+          return res.status(409).json({ message: "Some of these transactions changed. Try again." });
+        default:
+          console.error("Error applying category to same payee:", error);
+          return res.status(500).json({ message: "Failed to update the payee's transactions" });
+      }
+    }
+  };
+
   const deleteTransaction = async (req, res) => {
     try {
       await service.deleteTransaction(
@@ -152,6 +182,8 @@ export const createTransactionHandlers = (service = transactionService) => {
     searchTransactions,
     createTransaction,
     updateTransaction,
+    samePayee,
+    applyToSamePayee,
     deleteTransaction,
   };
 };
@@ -161,5 +193,7 @@ export const {
   searchTransactions,
   createTransaction,
   updateTransaction,
+  samePayee,
+  applyToSamePayee,
   deleteTransaction,
 } = createTransactionHandlers();

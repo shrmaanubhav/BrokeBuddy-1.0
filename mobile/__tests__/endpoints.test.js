@@ -28,6 +28,15 @@ describe("createApi", () => {
     expect(http.calls[1].url).toBe("/api/budgets/..%2Fusers");
   });
 
+  it("asks about and updates the same payee's spends by transaction id only", async () => {
+    const http = fakeHttp({ category: "DINING", count: 3 });
+    const api = createApi(http);
+    await expect(api.samePayee("t/1")).resolves.toEqual({ category: "DINING", count: 3 });
+    await api.applyToSamePayee("t/1");
+    expect(http.calls[0]).toMatchObject({ method: "get", url: "/api/transactions/t%2F1/same-payee" });
+    expect(http.calls[1]).toMatchObject({ method: "post", url: "/api/transactions/t%2F1/same-payee", a: undefined });
+  });
+
   it("unwraps budgets and insights", async () => {
     const http = fakeHttp({ budgets: [{ id: "b" }] });
     const api = createApi(http);

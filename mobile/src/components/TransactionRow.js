@@ -13,7 +13,9 @@ export default function TransactionRow({ transaction, nicknames, today, onPress,
   const received = transaction.debited === false;
   const amount = formatINR(received ? transaction.amount : -transaction.amount, { sign: received });
   const day = relativeDay(dateOf(transaction), today);
-  const details = [received ? "Received" : categoryLabel(transaction.category), showDate ? day : null, sourceLabel(transaction.source)]
+  // A category the app guessed for an import is marked until the user confirms or changes it.
+  const category = received ? "Received" : `${categoryLabel(transaction.category)}${transaction.categoryAuto ? " (suggested)" : ""}`;
+  const details = [category, showDate ? day : null, sourceLabel(transaction.source)]
     .filter(Boolean)
     .join(" · ");
 

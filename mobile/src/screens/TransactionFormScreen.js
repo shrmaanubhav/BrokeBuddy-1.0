@@ -10,6 +10,7 @@ import CategoryIcon from "../components/CategoryIcon";
 import Icon from "../components/Icon";
 import { Button, Card, Chip, ErrorText, Input, Label, Segmented } from "../components/ui";
 import {
+  categoryLabel,
   dateOf,
   dayHeading,
   formatINR,
@@ -48,6 +49,49 @@ export default function TransactionFormScreen({ navigation, route }) {
   }, [navigation, original]);
 
   const set = (field) => (value) => setForm((f) => ({ ...f, [field]: value }));
+  const chooseCategory = (category) => setForm((f) => ({ ...f, category, categoryChosen: true }));
+  const suggested = original?.categoryAuto === true && !form.categoryChosen;
+
+  /**
+   * After the user sets a spend's category: offer it for the payee's other
+   * spends that are still Other or only suggested. Nothing changes unless
+   * they tap "Set it" / "Set all".
+   */
+  const offerSamePayee = async (saved) => {
+    let count = 0;
+    try {
+      ({ count } = await api.samePayee(saved.id));
+    } catch {
+      count = 0; // the change itself is saved; skip the offer
+    }
+    if (!count) {
+      navigation.goBack();
+      return;
+    }
+    const payee = saved.merchant || saved.upiId || "this payee";
+    const label = categoryLabel(saved.category);
+    const others = count === 1 ? "1 other payment" : `${count} other payments`;
+    Alert.alert(
+      `Set ${count === 1 ? "it" : `all ${count}`} to ${label}?`,
+      `${payee} has ${others} that ${count === 1 ? "is" : "are"} still Other or only suggested. Categories you chose stay as they are.`,
+      [
+        { text: "Not now", style: "cancel", onPress: () => navigation.goBack() },
+        {
+          text: count === 1 ? "Set it" : "Set all",
+          onPress: async () => {
+            try {
+              await api.applyToSamePayee(saved.id);
+              navigation.goBack();
+            } catch (error) {
+              setMessage(errorMessage(error, "This one is saved, but the others couldn't be changed. Try again."));
+              setSaving(false);
+            }
+          },
+        },
+      ],
+      { cancelable: true, onDismiss: () => navigation.goBack() }
+    );
+  };
 
   const save = async () => {
     setMessage(null);
@@ -60,8 +104,15 @@ export default function TransactionFormScreen({ navigation, route }) {
     }
     setSaving(true);
     try {
-      if (original) await api.updateTransaction(original.id, payload);
-      else await api.createTransaction(payload);
+      if (original) {
+        const saved = await api.updateTransaction(original.id, payload);
+        if (payload.category && saved?.debited !== false) {
+          await offerSamePayee(saved);
+          return;
+        }
+      } else {
+        await api.createTransaction(payload);
+      }
       navigation.goBack();
     } catch (error) {
       setErrors(fieldErrors(error));
@@ -171,7 +222,13 @@ export default function TransactionFormScreen({ navigation, route }) {
       )}
 
       <Label>Category</Label>
-      <CategoryGrid value={form.category} onChange={set("category")} disabled={busy} />
+      {suggested ? (
+        <View style={styles.suggested}>
+          <Icon name="Sparkles" size={15} color={colors.accent} />
+          <Text style={styles.suggestedText}>Suggested by BrokeBuddy. Tap a category to confirm it or pick another.</Text>
+        </View>
+      ) : null}
+      <CategoryGrid value={form.category} onChange={chooseCategory} disabled={busy} />
       <ErrorText>{errors.category}</ErrorText>
 
       <Label>Notes</Label>
@@ -209,6 +266,8 @@ const useStyles = makeStyles((colors) => ({
   meta: { color: colors.muted, fontFamily: font.regular, fontSize: 13.5 },
   lockNote: { flexDirection: "row", gap: 8, marginTop: spacing.md, backgroundColor: colors.background, borderRadius: radius.md, padding: 12 },
   lockText: { flex: 1, color: colors.muted, fontFamily: font.regular, fontSize: 12.5, lineHeight: 18 },
+  suggested: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: spacing.sm },
+  suggestedText: { flex: 1, color: colors.muted, fontFamily: font.regular, fontSize: 13, lineHeight: 18 },
   pressed: { opacity: 0.8 },
   danger: { marginTop: spacing.md },
 }));
