@@ -87,6 +87,17 @@ export default function LockScreen() {
 
   const firstName = user?.name?.split(" ")[0];
 
+  // Someone else on this phone: log this account out, so they can log in with their own number (by SMS code).
+  const notYou = () =>
+    Alert.alert(
+      firstName ? `Not ${firstName}?` : "Use another number?",
+      `This logs ${firstName ? `${firstName}'s account` : "this account"} out on this phone, so you can log in with your own number. Nothing in the account is deleted.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        { text: "Use another number", style: "destructive", onPress: () => logout() },
+      ]
+    );
+
   return (
     <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
       <View style={styles.top}>
@@ -104,9 +115,14 @@ export default function LockScreen() {
         extraKey={lock.biometric ? { icon: "Fingerprint", label: `Unlock with ${words}`, onPress: tryBiometric } : null}
       />
 
-      <Pressable onPress={forgot} accessibilityRole="button" style={styles.forgot} hitSlop={12}>
-        <Text style={styles.forgotText}>Forgot passcode?</Text>
-      </Pressable>
+      <View style={styles.links}>
+        <Pressable onPress={forgot} accessibilityRole="button" style={styles.link} hitSlop={12}>
+          <Text style={styles.linkText}>Forgot passcode?</Text>
+        </Pressable>
+        <Pressable onPress={notYou} accessibilityRole="button" style={styles.link} hitSlop={12}>
+          <Text style={styles.linkText}>Not you? Use another number</Text>
+        </Pressable>
+      </View>
     </SafeAreaView>
   );
 }
@@ -117,6 +133,7 @@ const useStyles = makeStyles((colors) => ({
   logo: { width: 64, height: 65, borderRadius: 18, marginBottom: spacing.md },
   title: { color: colors.text, fontFamily: font.extrabold, fontSize: 24, letterSpacing: -0.4, textAlign: "center" },
   subtitle: { color: colors.muted, fontFamily: font.regular, fontSize: 15, marginTop: 6, textAlign: "center" },
-  forgot: { marginTop: spacing.lg, padding: spacing.sm },
-  forgotText: { color: colors.accent, fontFamily: font.semibold, fontSize: 15 },
+  links: { marginTop: spacing.md, alignItems: "center", gap: 2 },
+  link: { padding: spacing.sm },
+  linkText: { color: colors.accent, fontFamily: font.semibold, fontSize: 15 },
 }));
