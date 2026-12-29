@@ -18,5 +18,8 @@ Dockerfile
 npm-debug.log
 
 coverage
-# Tests
+# Tests and dev-only files (never in a production image)
 test
+test.js
+scripts
+skills-lock.json
