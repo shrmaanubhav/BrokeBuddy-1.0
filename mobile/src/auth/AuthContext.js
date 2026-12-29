@@ -74,9 +74,9 @@ export const AuthProvider = ({ children }) => {
     setStatus("loggedOut");
   }, [session]);
 
-  /**
+  /*
    * Deletes the account and all its data on the server, then logs this phone
-   * out. Throws (and keeps the login) if the server doesn't confirm.
+   * out.
    */
   const deleteAccount = useCallback(async () => {
     await session.http.delete("/api/profile/account");

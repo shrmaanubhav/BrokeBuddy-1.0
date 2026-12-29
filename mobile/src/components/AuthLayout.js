@@ -6,15 +6,7 @@ import { useKeyboard } from "../lib/useKeyboard";
 import { spacing } from "../theme";
 import { makeStyles } from "../ThemeContext";
 
-/**
- * A login step: centred while there is room, scrollable when the keyboard
- * leaves too little (small phones), and scrolled down to the button when the
- * keyboard is up, so it is never hidden behind it.
- *
- * It keeps clear of the keyboard itself rather than with KeyboardAvoidingView,
- * which only reacts to the keyboard opening and so misses it when a step opens
- * with the keyboard already up.
- */
+
 export default function AuthLayout({ children, style }) {
   const styles = useStyles();
   const scroll = useRef(null);

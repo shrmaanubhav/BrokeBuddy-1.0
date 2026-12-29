@@ -253,7 +253,7 @@ export default function SmsImportScreen() {
       <Text style={styles.sectionTitle}>Your privacy</Text>
       <Card>
         <Point icon="MessageSquareText" title="What is read">
-          Only SMS from {bankList()}. Every other message is skipped on your phone by its sender ID; it is never stored or sent.
+          Only SMS from Your Bank is read. Every other message is skipped on your phone by its sender ID; it is never stored or sent.
         </Point>
         <Point icon="ShieldCheck" title="What is saved to your account">
           For each completed payment: the amount, whether it was spent or received, the date, the payee or UPI ID, and the bank's
