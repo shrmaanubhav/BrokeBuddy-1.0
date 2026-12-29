@@ -102,3 +102,13 @@ The web app's palette, font and icons, so the two feel like one product (`src/th
 - **Icons:** lucide (`lucide-react-native`, the same set as the web's `lucide-react`), drawn with `react-native-svg`. Only the icons listed in `src/components/Icon.js` are bundled.
 - **Gradients:** `src/components/Gradient.js`, drawn with SVG, so no separate gradient library is needed.
 - **Building blocks:** `src/components/ui.js`. The tab bar (`src/navigation/TabBar.js`) is a floating bar after SplitSync's.
+
+## App icon
+
+Made from the web logo (`web-app/src/assets/logo.png`) on its own background colour (#060A14):
+
+- **Android 8 and later:** an adaptive icon (`res/mipmap-anydpi-v26/`). The logo sits inside the 66dp safe zone of the 108dp layer, so any launcher mask (circle, squircle and so on) keeps it whole.
+- **Older versions:** square and round PNGs at every density.
+- **Play listing:** `store/play-icon-512.png`, the full square with no mask; Play applies its own.
+
+If the logo changes, regenerate them all from the new one.
