@@ -5,7 +5,8 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "./src/auth/AuthContext";
 import RootNavigator from "./src/navigation/RootNavigator";
 import LockScreen from "./src/screens/LockScreen";
-import { AppLockProvider, useAppLock } from "./src/security/AppLockContext";
+import SetupLockScreen from "./src/screens/SetupLockScreen";
+import { AppLockProvider, lockCover, useAppLock } from "./src/security/AppLockContext";
 import { ThemeProvider, useTheme } from "./src/ThemeContext";
 
 const ThemedStatusBar = () => {
@@ -14,25 +15,23 @@ const ThemedStatusBar = () => {
 };
 
 /**
- * The app, covered by the lock screen while the app lock is on and locked.
- * The screens stay mounted underneath (so nothing is lost), hidden from
- * screen readers until unlocked.
+ * The app, covered while it is locked, or until the account has set its
+ * (required) passcode. The screens stay mounted underneath (so nothing is
+ * lost), hidden from screen readers.
  */
 const LockGate = ({ children }) => {
   const { colors } = useTheme();
   const { status } = useAuth();
   const lock = useAppLock();
-  const signedIn = status === "loggedIn";
-  // Until the lock setting is read, show nothing rather than the app.
-  const pending = signedIn && !lock.ready;
-  const locked = signedIn && lock.locked;
+  const cover = lockCover({ signedIn: status === "loggedIn", ...lock });
   return (
     <View style={styles.fill}>
-      <View style={styles.fill} importantForAccessibility={locked || pending ? "no-hide-descendants" : "auto"}>
+      <View style={styles.fill} importantForAccessibility={cover ? "no-hide-descendants" : "auto"}>
         {children}
       </View>
-      {pending ? <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]} /> : null}
-      {locked ? <LockScreen /> : null}
+      {cover === "wait" ? <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]} /> : null}
+      {cover === "setup" ? <SetupLockScreen /> : null}
+      {cover === "lock" ? <LockScreen /> : null}
     </View>
   );
 };

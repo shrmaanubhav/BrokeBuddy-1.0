@@ -10,7 +10,24 @@ export const LOCK_AFTER_MS = 30_000;
 /** Whether coming back after `awayMs` should lock. */
 export const shouldLockAfter = (awayMs) => awayMs >= LOCK_AFTER_MS;
 
+/**
+ * What covers the app for a logged-in user: null (nothing), "wait" (the lock
+ * setting is still being read; show a blank screen, not the app), "setup"
+ * (no passcode yet: one is required) or "lock".
+ */
+export const lockCover = ({ signedIn, ready, enabled, locked }) => {
+  if (!signedIn) return null;
+  if (!ready) return "wait";
+  if (!enabled) return "setup";
+  return locked ? "lock" : null;
+};
 
+/**
+ * The app lock, required for every logged-in account: { ready, enabled,
+ * biometric, locked, ... }. The app opens locked and locks again after
+ * LOCK_AFTER_MS in the background. It belongs to this phone's login: logging
+ * out (or "Forgot passcode?") removes it, and the next login sets a new one.
+ */
 const AppLockContext = createContext(null);
 
 export const AppLockProvider = ({ children, store = appLockStore }) => {
@@ -83,12 +100,6 @@ export const AppLockProvider = ({ children, store = appLockStore }) => {
     [store]
   );
 
-  const turnOff = useCallback(async () => {
-    await store.clear();
-    setLock({ ready: true, enabled: false, biometric: false });
-    setLocked(false);
-  }, [store]);
-
   const setBiometric = useCallback(
     async (on, prompt) => {
       await store.setBiometric(on, prompt);
@@ -106,11 +117,10 @@ export const AppLockProvider = ({ children, store = appLockStore }) => {
       unlockWithBiometric,
       setPasscode,
       setBiometric,
-      turnOff,
       waitSeconds: () => store.waitSeconds(),
       biometryType: () => store.biometryType(),
     }),
-    [lock, locked, verify, check, unlockWithBiometric, setPasscode, setBiometric, turnOff, store]
+    [lock, locked, verify, check, unlockWithBiometric, setPasscode, setBiometric, store]
   );
 
   return <AppLockContext.Provider value={value}>{children}</AppLockContext.Provider>;

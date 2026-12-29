@@ -66,12 +66,12 @@ Union Bank formats are checked against real messages (sender UNIONB; UNION, UNIO
 
 ## App lock
 
-Optional (Account → App lock): a 4-digit passcode, and fingerprint / face unlock on top of it. All JavaScript, using `react-native-keychain` (Android keystore) and `@noble/hashes`; no code of our own in Kotlin.
+Required: after logging in, the user sets a 4-digit passcode before seeing the app, and can add fingerprint / face unlock (Account → App lock also changes them; the lock can't be turned off). All JavaScript, using `react-native-keychain` (Android keystore) and `@noble/hashes`; no code of our own in Kotlin.
 
 - `src/security/passcode.js`: only a salted PBKDF2-SHA256 hash of the passcode is kept, never the digits. After 5 wrong tries in a row, tries pause for 30 s, then 1 min, 2 min… up to 15 min. The count is stored, so closing the app doesn't reset it.
 - `src/security/appLockStore.js`: the hash and that count are saved with the keychain, encrypted by a keystore key. Fingerprint / face unlock saves a value behind biometric access control; reading it shows Android's prompt and only succeeds for an enrolled fingerprint or face.
 - `src/security/AppLockContext.js`: the app opens locked, and locks again after 30 s in the background. `LockScreen` covers the app (screens stay as they were underneath, hidden from screen readers).
-- Forgot the passcode: "Forgot passcode?" logs out; logging in again by SMS code works as usual. Logging out (or deleting the account) turns the lock off, so it never carries over to another account.
+- Forgot the passcode: "Forgot passcode?" logs out; logging in again by SMS code then asks for a new passcode. Logging out (or deleting the account) removes the lock, so it never carries over to another account.
 
 To try fingerprint unlock on the emulator: set a screen lock and enrol a fingerprint in Settings (touch the sensor with `adb emu finger touch 1`), then use the same command at the prompt.
 

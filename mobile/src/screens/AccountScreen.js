@@ -90,7 +90,7 @@ export default function AccountScreen({ navigation }) {
         <Row
           icon="LockKeyhole"
           title="App lock"
-          detail={lock.enabled ? (lock.biometric ? "On · passcode and fingerprint / face" : "On · passcode") : "Off · ask for a passcode when the app opens"}
+          detail={lock.biometric ? "Passcode and fingerprint / face" : "Passcode"}
           onPress={() => navigation.navigate("AppLock")}
           disabled={deleting}
         />

@@ -1,6 +1,6 @@
 import { isValidPasscode, matchesRecord, newSalt, passcodeRecord, waitAfter, FREE_TRIES } from "../src/security/passcode";
 import { createAppLockStore } from "../src/security/appLockStore";
-import { shouldLockAfter, LOCK_AFTER_MS, biometryWords } from "../src/security/AppLockContext";
+import { shouldLockAfter, LOCK_AFTER_MS, biometryWords, lockCover } from "../src/security/AppLockContext";
 
 jest.mock("../src/auth/AuthContext", () => ({ useAuth: () => ({ status: "loggedIn" }) }));
 
@@ -138,6 +138,15 @@ describe("when to lock", () => {
     expect(LOCK_AFTER_MS).toBe(30_000);
     expect(shouldLockAfter(29_999)).toBe(false);
     expect(shouldLockAfter(30_000)).toBe(true);
+  });
+
+  it("a passcode is required once logged in", () => {
+    const signedIn = true;
+    expect(lockCover({ signedIn: false, ready: false, enabled: false, locked: true })).toBe(null);
+    expect(lockCover({ signedIn, ready: false, enabled: false, locked: true })).toBe("wait");
+    expect(lockCover({ signedIn, ready: true, enabled: false, locked: false })).toBe("setup");
+    expect(lockCover({ signedIn, ready: true, enabled: true, locked: true })).toBe("lock");
+    expect(lockCover({ signedIn, ready: true, enabled: true, locked: false })).toBe(null);
   });
 
   it("names the unlock kind", () => {
