@@ -42,7 +42,7 @@ export default function ChoosePasscode({ onChosen, title = "Choose a 4-digit pas
       <Text style={styles.title} accessibilityRole="header">
         {confirming ? "Enter it again" : title}
       </Text>
-      <Text style={styles.hint}>{confirming ? "To make sure it's the one you meant." : hint || " "}</Text>
+      <Text style={styles.hint}>{confirming ? " " : hint || " "}</Text>
       <PasscodePad onComplete={onCode} disabled={busy} error={error} resetKey={confirming ? "confirm" : "new"} />
     </View>
   );

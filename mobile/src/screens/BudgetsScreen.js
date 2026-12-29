@@ -75,7 +75,7 @@ export default function BudgetsScreen({ navigation }) {
         {data && budgets.length === 0 ? (
           <Card>
             <EmptyState icon="PiggyBank" title="No budgets yet">
-              Set a monthly or weekly limit for all your spending or one category, and see how you're doing at a glance.
+              Set a spending limit to track.
             </EmptyState>
             <Button title="Add a budget" icon="Plus" onPress={add} />
           </Card>

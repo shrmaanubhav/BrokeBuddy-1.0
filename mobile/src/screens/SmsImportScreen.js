@@ -16,19 +16,19 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /** The "Suggest categories" result, from { checked, updated }. */
 export const suggestResultText = ({ checked, updated }) => {
-  if (updated > 0) return `Suggested categories for ${plural(updated, "payment")}. They show as "(suggested)" until you confirm or change them.`;
-  if (checked === 0) return "Every imported payment already has a category.";
-  return `No suggestions for the ${plural(checked, "payment")} still marked Other: none matched a payee you've given a category or a well-known merchant.`;
+  if (updated > 0) return `Suggested categories for ${plural(updated, "payment")}.`;
+  if (checked === 0) return "Every payment has a category.";
+  return "No suggestions found.";
 };
 
-/** "Found 12 transactions in 30 bank SMS: 10 new, 2 already imported." */
+/** "10 new, 2 already imported." */
 export const resultText = ({ read, found, inserted, duplicates, rejected }) => {
   if (read === 0) return "No new bank SMS.";
-  if (found === 0) return `Checked ${read} bank SMS; none were completed payments.`;
+  if (found === 0) return "No new payments.";
   const parts = [`${inserted} new`];
   if (duplicates) parts.push(`${duplicates} already imported`);
   if (rejected) parts.push(`${rejected} skipped`);
-  return `Found ${plural(found, "transaction")} in ${read} bank SMS: ${parts.join(", ")}.`;
+  return `${parts.join(", ")}.`;
 };
 
 const when = (millis) => {
@@ -135,13 +135,13 @@ export default function SmsImportScreen() {
   };
 
   const turnOff = () => {
-    Alert.alert("Turn off SMS import?", "No more bank SMS will be read. You can also delete what was already imported.", [
+    Alert.alert("Turn off SMS import?", "You can also delete what was imported.", [
       { text: "Cancel", style: "cancel" },
       {
         text: "Turn off",
         onPress: async () => {
           await inbox.setState({ enabled: false, lastSyncedAt: 0, lastCheckedAt: 0 });
-          setMessage("SMS import is off. To also remove the permission, use Settings.");
+          setMessage("SMS import is off.");
           refresh();
         },
       },
@@ -189,23 +189,23 @@ export default function SmsImportScreen() {
           </View>
           {on ? (
             <>
-              <Text style={styles.statusText}>Last checked {when(state.lastCheckedAt)}. New messages are checked when you open the app.</Text>
+              <Text style={styles.statusText}>Last checked {when(state.lastCheckedAt)}</Text>
               {summary ? (
                 <Text style={styles.statusText}>
                   {summary.count
-                    ? `${plural(summary.count, "transaction")} imported, ${dayLabel(summary.firstDate)} to ${dayLabel(summary.lastDate)}.`
-                    : "Nothing imported yet."}
+                    ? `${summary.count} imported · ${dayLabel(summary.firstDate)} – ${dayLabel(summary.lastDate)}`
+                    : "Nothing imported yet"}
                 </Text>
               ) : null}
             </>
           ) : (
-            <Text style={styles.statusText}>Add transactions from your bank's texts automatically.</Text>
+            <Text style={styles.statusText}>Imports the last {FIRST_IMPORT_DAYS} days from your bank's texts.</Text>
           )}
         </View>
       </Card>
 
       {lostPermission ? (
-        <ErrorText>SMS permission was turned off, so nothing new is imported. Allow it again in Settings.</ErrorText>
+        <ErrorText>SMS permission is off. Allow it in Settings.</ErrorText>
       ) : null}
       <ErrorText>{error}</ErrorText>
       {message ? (
@@ -221,7 +221,7 @@ export default function SmsImportScreen() {
           <Button title="Turn off SMS import" kind="secondary" onPress={turnOff} disabled={syncing || busy} />
         </>
       ) : (
-        <Button title={`Turn on and import the last ${FIRST_IMPORT_DAYS} days`} onPress={turnOn} loading={syncing} disabled={busy} />
+        <Button title="Turn on" onPress={turnOn} loading={syncing} disabled={busy} />
       )}
       {blocked || lostPermission ? <Button title="Open Settings" kind="secondary" onPress={inbox.openSettings} /> : null}
 
@@ -232,11 +232,8 @@ export default function SmsImportScreen() {
               <Icon name="Sparkles" size={17} color={colors.accent} />
             </View>
             <View style={styles.flex}>
-              <Text style={styles.pointTitle}>Sort imported payments</Text>
-              <Text style={styles.pointText}>
-                Suggests a category for payments still marked Other: from categories you gave the same payee, or well-known merchants
-                (Swiggy → Dining, IRCTC → Travel). You can confirm or change each one.
-              </Text>
+              <Text style={styles.pointTitle}>Sort payments</Text>
+              <Text style={styles.pointText}>For payments still marked Other.</Text>
             </View>
           </View>
           <Button
@@ -253,15 +250,13 @@ export default function SmsImportScreen() {
       <Text style={styles.sectionTitle}>Your privacy</Text>
       <Card>
         <Point icon="MessageSquareText" title="What is read">
-          Only SMS from Your Bank is read. Every other message is skipped on your phone by its sender ID; it is never stored or sent.
+          Only SMS from your bank. Other messages are ignored.
         </Point>
-        <Point icon="ShieldCheck" title="What is saved to your account">
-          For each completed payment: the amount, whether it was spent or received, the date, the payee or UPI ID, and the bank's
-          reference number (so nothing is imported twice). The SMS text itself never leaves your phone.
+        <Point icon="ShieldCheck" title="What is saved">
+          Amount, date, payee and reference number. The SMS text never leaves your phone.
         </Point>
         <Point icon="Check" title="Your control">
-          Turn it off at any time, delete everything imported from SMS, or remove the permission in Android settings. Imported
-          transactions can't be edited apart from category and notes, like Gmail imports.
+          Turn it off or delete imported payments anytime.
         </Point>
       </Card>
 

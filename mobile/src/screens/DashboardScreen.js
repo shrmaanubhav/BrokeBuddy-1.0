@@ -139,7 +139,7 @@ export default function DashboardScreen({ navigation }) {
             {budgets.length === 0 && !data.budgets.error ? (
               <Card>
                 <EmptyState icon="PiggyBank" title="No budgets yet">
-                  Set a monthly or weekly limit and see how you're doing at a glance.
+                  Set a spending limit to track.
                 </EmptyState>
               </Card>
             ) : null}
@@ -153,7 +153,7 @@ export default function DashboardScreen({ navigation }) {
             <Card style={styles.listCard}>
               {recent.length === 0 && !data.transactions.error ? (
                 <EmptyState icon="ReceiptText" title="No transactions yet">
-                  Add one, or turn on bank SMS import to bring them in automatically.
+                  Add one or import from bank SMS.
                 </EmptyState>
               ) : null}
               {recent.map((transaction) => (

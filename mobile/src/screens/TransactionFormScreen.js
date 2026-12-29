@@ -216,7 +216,7 @@ export default function TransactionFormScreen({ navigation, route }) {
           </Text>
           <View style={styles.lockNote}>
             <Icon name="ShieldCheck" size={15} color={colors.muted} />
-            <Text style={styles.lockText}>Amount, date and payee come from your bank, so only the category and notes can be changed.</Text>
+            <Text style={styles.lockText}>Only category and notes can be changed.</Text>
           </View>
         </Card>
       )}
@@ -225,7 +225,7 @@ export default function TransactionFormScreen({ navigation, route }) {
       {suggested ? (
         <View style={styles.suggested}>
           <Icon name="Sparkles" size={15} color={colors.accent} />
-          <Text style={styles.suggestedText}>Suggested by BrokeBuddy. Tap a category to confirm it or pick another.</Text>
+          <Text style={styles.suggestedText}>Suggested. Tap a category to confirm.</Text>
         </View>
       ) : null}
       <CategoryGrid value={form.category} onChange={chooseCategory} disabled={busy} />
