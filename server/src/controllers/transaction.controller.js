@@ -1,4 +1,5 @@
 import * as transactionService from "../services/transaction.service.js";
+import { categorySuggester } from "../services/categorySuggest.service.js";
 import { ValidationError } from "../services/transaction.validation.js";
 
 /** 400 with one message per invalid field, e.g. { amount: "Amount is required." }. */
@@ -10,7 +11,7 @@ const sendValidationError = (res, error) =>
   });
 
 /** Handlers built around a service, so tests can pass a stub. */
-export const createTransactionHandlers = (service = transactionService) => {
+export const createTransactionHandlers = (service = transactionService, categories = categorySuggester) => {
   const getTransactions = async (req, res) => {
     try {
       const transactions = await service.getTransactions(
@@ -104,7 +105,7 @@ export const createTransactionHandlers = (service = transactionService) => {
 
         case "EMAIL_TRANSACTION_READ_ONLY":
           return res.status(403).json({
-            message: "Only the category and notes of an email-imported transaction can be changed",
+            message: "Only the category and notes of an imported (bank email or SMS) transaction can be changed",
           });
 
         default:
@@ -112,6 +113,46 @@ export const createTransactionHandlers = (service = transactionService) => {
             message: "Failed to update transaction",
           });
       }
+    }
+  };
+
+  /** GET: how many of the payee's other spends could take this category. */
+  const samePayee = async (req, res) => {
+    try {
+      return res.status(200).json(await service.countSamePayee(req.user.id, req.params.id));
+    } catch (error) {
+      if (error.message === "TRANSACTION_NOT_FOUND") {
+        return res.status(404).json({ message: "Transaction not found" });
+      }
+      console.error("Error counting same-payee transactions:", error);
+      return res.status(500).json({ message: "Failed to look up the payee's transactions" });
+    }
+  };
+
+  /** POST: give them this transaction's category. */
+  const applyToSamePayee = async (req, res) => {
+    try {
+      return res.status(200).json(await service.applyCategoryToSamePayee(req.user.id, req.params.id));
+    } catch (error) {
+      switch (error.message) {
+        case "TRANSACTION_NOT_FOUND":
+          return res.status(404).json({ message: "Transaction not found" });
+        case "TRANSACTION_CHANGED":
+          return res.status(409).json({ message: "Some of these transactions changed. Try again." });
+        default:
+          console.error("Error applying category to same payee:", error);
+          return res.status(500).json({ message: "Failed to update the payee's transactions" });
+      }
+    }
+  };
+
+  /** POST: suggest categories for the user's imported spends still marked Other. */
+  const suggestCategories = async (req, res) => {
+    try {
+      return res.status(200).json(await categories.suggestForExisting(req.user.id));
+    } catch (error) {
+      console.error("Error suggesting categories:", error);
+      return res.status(500).json({ message: "Failed to suggest categories" });
     }
   };
 
@@ -152,6 +193,9 @@ export const createTransactionHandlers = (service = transactionService) => {
     searchTransactions,
     createTransaction,
     updateTransaction,
+    samePayee,
+    applyToSamePayee,
+    suggestCategories,
     deleteTransaction,
   };
 };
@@ -161,5 +205,8 @@ export const {
   searchTransactions,
   createTransaction,
   updateTransaction,
+  samePayee,
+  applyToSamePayee,
+  suggestCategories,
   deleteTransaction,
 } = createTransactionHandlers();

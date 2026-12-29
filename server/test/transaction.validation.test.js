@@ -231,8 +231,9 @@ describe("search filters", () => {
 
   test("category and source must be known values", () => {
     assert.deepEqual(validateSearchFilters({ category: "BILLS", source: "EMAIL" }), { category: "BILLS", source: "EMAIL" });
+    assert.deepEqual(validateSearchFilters({ source: "SMS" }), { source: "SMS" });
 
-    const fields = fieldsOf(() => validateSearchFilters({ category: "FOOD", source: "SMS" }));
+    const fields = fieldsOf(() => validateSearchFilters({ category: "FOOD", source: "FAX" }));
     assert.deepEqual(Object.keys(fields).sort(), ["category", "source"]);
   });
 

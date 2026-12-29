@@ -61,4 +61,7 @@ export const fakeResponse = () => ({
     this.body = body;
     return this;
   },
+  end() {
+    return this;
+  },
 });

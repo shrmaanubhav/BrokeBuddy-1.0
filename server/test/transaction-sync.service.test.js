@@ -104,8 +104,26 @@ describe("syncUserData", () => {
 
   afterEach(() => Object.assign(prisma, originals));
 
-  const sync = (rows) =>
-    createSyncService({ parser: { parseExpenses: async () => rows } }).syncUserData("user-1");
+  // Category suggestions are tested in categorySuggest.test.js; here they're off
+  // unless a test passes a suggester.
+  const keepCategories = { suggest: async (_userId, rows) => rows };
+  const sync = (rows, categories = keepCategories) =>
+    createSyncService({ parser: { parseExpenses: async () => rows }, categories }).syncUserData("user-1");
+
+  test("new transactions get suggested categories before they're stored", async () => {
+    const seen = [];
+    const categories = {
+      suggest: async (userId, rows) => {
+        seen.push(userId);
+        return rows.map((row) => ({ ...row, category: "DINING", categoryAuto: true }));
+      },
+    };
+    await sync([parsed()], categories);
+
+    assert.deepEqual(seen, ["user-1"]);
+    const created = calls.find((call) => call.name === "transaction.createMany").args;
+    assert.deepEqual(created.data.map((row) => [row.category, row.categoryAuto]), [["DINING", true]]);
+  });
 
   test("new transactions are stored with their payee name", async () => {
     const result = await sync([parsed(), parsed({ UPI_REFERENCE: "222", MERCHANT: null })]);

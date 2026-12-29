@@ -2,6 +2,7 @@ import prisma from "../lib/prisma.js";
 import { TransactionSource } from "@prisma/client";
 
 import * as parserService from "./parser.service.js";
+import { categorySuggester } from "./categorySuggest.service.js";
 
 const MONTHS = {
   Jan: 0,
@@ -157,7 +158,7 @@ const repairTruncatedUpiIds = async (userId, rows) => {
 };
 
 /** `parser` defaults to the real Python client; tests pass a stub. */
-export const createSyncService = ({ parser = parserService } = {}) => ({
+export const createSyncService = ({ parser = parserService, categories = categorySuggester } = {}) => ({
   syncUserData: async (userId) => {
     const user = await prisma.user.findUnique({
       where: { id: userId },
@@ -169,6 +170,11 @@ export const createSyncService = ({ parser = parserService } = {}) => ({
 
     if (!user) {
       throw new Error("USER_NOT_FOUND");
+    }
+
+    // Phone (mobile) accounts have no Google account, so no Gmail to read.
+    if (!user.email) {
+      throw new Error("GMAIL_NOT_CONNECTED");
     }
 
     const date = new Date();
@@ -197,7 +203,7 @@ export const createSyncService = ({ parser = parserService } = {}) => ({
 
     if (formattedTransactions.length > 0) {
       const result = await prisma.transaction.createMany({
-        data: formattedTransactions,
+        data: await categories.suggest(userId, formattedTransactions),
         skipDuplicates: true,
       });
 

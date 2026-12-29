@@ -127,7 +127,15 @@ describe("updateTransaction", () => {
     await transactionService.updateTransaction("user-1", "t2", { category: "DINING", notes: "team lunch" });
 
     const update = calls.find((call) => call.name === "transaction.update");
-    assert.deepEqual(update.args.data, { category: "DINING", notes: "team lunch" });
+    // The user's choice: no longer the app's suggestion.
+    assert.deepEqual(update.args.data, { category: "DINING", notes: "team lunch", categoryAuto: false });
+  });
+
+  test("changing only the notes keeps a suggested category marked as suggested", async () => {
+    await transactionService.updateTransaction("user-1", "t2", { notes: "team lunch" });
+
+    const update = calls.find((call) => call.name === "transaction.update");
+    assert.deepEqual(update.args.data, { notes: "team lunch" });
   });
 });
 

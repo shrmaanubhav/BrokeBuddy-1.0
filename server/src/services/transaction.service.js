@@ -1,5 +1,5 @@
 import prisma from "../lib/prisma.js";
-import { TransactionSource } from "@prisma/client";
+import { ExpenseCategory, TransactionSource } from "@prisma/client";
 import {
   validateSearchFilters,
   validateTransactionInput,
@@ -161,6 +161,9 @@ export const getTransactionById = async (
 // (category and notes) may change. Amount, date, direction and payee stay.
 export const EMAIL_EDITABLE_FIELDS = Object.freeze(["category", "notes"]);
 
+/** A category the user sets is theirs: no longer the app's guess. */
+const withUserCategory = (fields) => (fields.category !== undefined ? { ...fields, categoryAuto: false } : fields);
+
 /** Throws if `fields` can't be applied to this transaction. */
 const assertEditable = (transaction, fields) => {
   if (!transaction) {
@@ -199,7 +202,7 @@ export const updateTransaction = async (
     where: {
       id: transactionId,
     },
-    data: fields,
+    data: withUserCategory(fields),
   });
 };
 
@@ -226,13 +229,69 @@ export const updateTransactions = async (userId, targets, data) => {
         userId,
         OR: targets.map((target) => ({ id: target.id, updatedAt: new Date(target.updatedAt) })),
       },
-      data: fields,
+      data: withUserCategory(fields),
     });
     if (updated.count !== targets.length) {
       throw new Error("TRANSACTION_CHANGED");
     }
     return tx.transaction.findMany({ where: { userId, id: { in: ids } }, orderBy: { transactionDate: "desc" } });
   });
+};
+
+/**
+ * The user's other spends to the same payee as `transaction` that haven't
+ * been given a category by the user: still OTHER, or only suggested
+ * (categoryAuto). Same payee: the UPI ID when there is one, else the payee
+ * name in any case. Rows the user already chose a category for are left out.
+ */
+const samePayeeWhere = (userId, transaction) => {
+  const upiId = transaction.upiId?.trim();
+  const merchant = transaction.merchant?.trim();
+  if (!upiId && !merchant) return null;
+  return {
+    userId,
+    id: { not: transaction.id },
+    debited: true,
+    category: { not: transaction.category },
+    OR: [{ categoryAuto: true }, { category: ExpenseCategory.OTHER }],
+    ...(upiId ? { upiId: { equals: upiId, mode: "insensitive" } } : { merchant: { equals: merchant, mode: "insensitive" } }),
+  };
+};
+
+/** Only a category the user chose for a spend is offered to its payee's other spends. */
+const offersCategory = (transaction) =>
+  transaction.debited === true && transaction.categoryAuto === false && transaction.category !== ExpenseCategory.OTHER;
+
+/**
+ * After the user sets a category: how many of the payee's other spends could
+ * take it too. { category, count }; count 0 when there is nothing to offer.
+ */
+export const countSamePayee = async (userId, transactionId) => {
+  const transaction = await getTransactionById(userId, transactionId);
+  if (!transaction) throw new Error("TRANSACTION_NOT_FOUND");
+
+  const where = offersCategory(transaction) ? samePayeeWhere(userId, transaction) : null;
+  const count = where ? await prisma.transaction.count({ where }) : 0;
+  return { category: transaction.category, count };
+};
+
+/**
+ * Give those spends this transaction's category, all or nothing (the user
+ * asked for it, so it becomes their choice: categoryAuto false).
+ * Returns { category, updated }.
+ */
+export const applyCategoryToSamePayee = async (userId, transactionId) => {
+  const transaction = await getTransactionById(userId, transactionId);
+  if (!transaction) throw new Error("TRANSACTION_NOT_FOUND");
+
+  const where = offersCategory(transaction) ? samePayeeWhere(userId, transaction) : null;
+  if (!where) return { category: transaction.category, updated: 0 };
+
+  const targets = await prisma.transaction.findMany({ where, select: { id: true, updatedAt: true } });
+  if (targets.length === 0) return { category: transaction.category, updated: 0 };
+
+  await updateTransactions(userId, targets, { category: transaction.category });
+  return { category: transaction.category, updated: targets.length };
 };
 
 /**

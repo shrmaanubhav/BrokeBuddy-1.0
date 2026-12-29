@@ -12,11 +12,14 @@ model User {
   id                 String   @id @default(cuid())
 
   name               String
-  email              String   @unique
+  // A web (Google) account has email + googleId; a mobile (phone OTP)
+  // account has phone. The two kinds are separate accounts.
+  email              String?  @unique
+  phone              String?  @unique
   bankSenderEmail    String?
   bankSenderVerified Boolean  @default(false)
 
-  googleId           String   @unique
+  googleId           String?  @unique
   picture            String?
 
   googleRefreshToken String?
@@ -29,6 +32,7 @@ model User {
   conversations      Conversation[]
   pendingActions     PendingAction[]
   budgets            Budget[]
+  refreshTokens      RefreshToken[]
 }
 
 model Transaction {
@@ -39,6 +43,9 @@ model Transaction {
   debited         Boolean
   transactionDate DateTime
   category        ExpenseCategory   @default(OTHER)
+  // true while the category is the app's guess for an import (see
+  // categorySuggest.service.js); false once the user picks one.
+  categoryAuto    Boolean           @default(false)
   merchant        String?
   notes           String?
   
@@ -143,6 +150,26 @@ enum PendingActionKind {
 // Indian dates. category null = all spending. scopeKey is the category or
 // "ALL": it makes "one budget per user, period and scope" a real unique
 // index (PostgreSQL treats NULL categories as distinct).
+// A mobile login. Only a hash of the token is stored. Each refresh replaces
+// the token with a new one in the same family; presenting a replaced token
+// again means it was copied, so the whole family is revoked.
+model RefreshToken {
+  id         String    @id @default(cuid())
+  userId     String
+  familyId   String
+  tokenHash  String    @unique
+  deviceName String?
+  expiresAt  DateTime
+  usedAt     DateTime?
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+}
+
 model Budget {
   id        String           @id @default(cuid())
   userId    String
@@ -179,6 +206,9 @@ enum MessageRole {
 enum TransactionSource {
   MANUAL
   EMAIL
+  // Read from bank SMS on the user's Android phone (parsed there; only the
+  // fields are sent).
+  SMS
 }
 
 enum ExpenseCategory {
