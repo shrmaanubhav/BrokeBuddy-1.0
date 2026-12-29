@@ -14,6 +14,13 @@ import { makeStyles, useTheme } from "../ThemeContext";
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
+/** The "Suggest categories" result, from { checked, updated }. */
+export const suggestResultText = ({ checked, updated }) => {
+  if (updated > 0) return `Suggested categories for ${plural(updated, "payment")}. They show as "(suggested)" until you confirm or change them.`;
+  if (checked === 0) return "Every imported payment already has a category.";
+  return `No suggestions for the ${plural(checked, "payment")} still marked Other: none matched a payee you've given a category or a well-known merchant.`;
+};
+
 /** "Found 12 transactions in 30 bank SMS: 10 new, 2 already imported." */
 export const resultText = ({ read, found, inserted, duplicates, rejected }) => {
   if (read === 0) return "No new bank SMS.";
@@ -62,6 +69,7 @@ export default function SmsImportScreen() {
   const [error, setError] = useState(null);
   const [blocked, setBlocked] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [suggesting, setSuggesting] = useState(false);
 
   const refresh = useCallback(async () => {
     const [saved, permission] = await Promise.all([inbox.getState(), inbox.hasPermission()]);
@@ -99,6 +107,18 @@ export default function SmsImportScreen() {
     await inbox.setState({ enabled: true });
     await refresh();
     importNow();
+  };
+
+  const suggestCategories = async () => {
+    setError(null);
+    setMessage(null);
+    setSuggesting(true);
+    try {
+      setMessage(suggestResultText(await api.suggestCategories()));
+    } catch (err) {
+      setError(errorMessage(err, "Couldn't suggest categories. Try again."));
+    }
+    setSuggesting(false);
   };
 
   const deleteData = async () => {
@@ -205,6 +225,31 @@ export default function SmsImportScreen() {
       )}
       {blocked || lostPermission ? <Button title="Open Settings" kind="secondary" onPress={inbox.openSettings} /> : null}
 
+      {summary?.count ? (
+        <Card style={styles.suggestCard}>
+          <View style={styles.suggestTop}>
+            <View style={styles.pointIcon}>
+              <Icon name="Sparkles" size={17} color={colors.accent} />
+            </View>
+            <View style={styles.flex}>
+              <Text style={styles.pointTitle}>Sort imported payments</Text>
+              <Text style={styles.pointText}>
+                Suggests a category for payments still marked Other: from categories you gave the same payee, or well-known merchants
+                (Swiggy → Dining, IRCTC → Travel). You can confirm or change each one.
+              </Text>
+            </View>
+          </View>
+          <Button
+            title="Suggest categories"
+            kind="secondary"
+            icon="Sparkles"
+            onPress={suggestCategories}
+            loading={suggesting}
+            disabled={syncing || busy}
+          />
+        </Card>
+      ) : null}
+
       <Text style={styles.sectionTitle}>Your privacy</Text>
       <Card>
         <Point icon="MessageSquareText" title="What is read">
@@ -249,4 +294,6 @@ const useStyles = makeStyles((colors) => ({
   pointTitle: { color: colors.text, fontFamily: font.semibold, fontSize: 14.5, marginBottom: 2 },
   pointText: { color: colors.muted, fontFamily: font.regular, fontSize: 13, lineHeight: 19 },
   danger: { marginTop: spacing.lg },
+  suggestCard: { marginTop: spacing.sm, gap: spacing.sm },
+  suggestTop: { flexDirection: "row", gap: 12 },
 }));

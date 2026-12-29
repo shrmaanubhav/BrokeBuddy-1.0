@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 
 import prisma from "../../src/lib/prisma.js";
 import { createSmsIngestService } from "../../src/services/smsIngest.service.js";
+import { createCategorySuggester } from "../../src/services/categorySuggest.service.js";
 import {
   applyCategoryToSamePayee,
   countSamePayee,
@@ -172,5 +173,50 @@ describe("the same payee's other spends", () => {
     // Someone else's transaction id is simply not found.
     await assert.rejects(countSamePayee(arjun.id, first.id), /TRANSACTION_NOT_FOUND/);
     await assert.rejects(applyCategoryToSamePayee(arjun.id, first.id), /TRANSACTION_NOT_FOUND/);
+  });
+});
+
+describe("the Suggest categories button (already imported rows)", () => {
+  // Imported before suggestions existed: everything OTHER, nothing guessed.
+  const imported = (user, reference, merchant, overrides = {}) =>
+    prisma.transaction.create({
+      data: { userId: user.id, source: "SMS", upiReference: reference, amount: 70, debited: true, transactionDate: dayDate(3), merchant, ...overrides },
+    });
+
+  test("fills in Other imports from the user's choices and known merchants, and nothing else", async () => {
+    await manual(meera, { merchant: "Ramesh Tea Stall", category: "DINING" }); // the user's choice
+    await imported(meera, "r1", "RAMESH TEA STALL");
+    await imported(meera, "r2", "IRCTC");
+    await imported(meera, "r3", "Asha Verma"); // nothing to go on
+    await imported(meera, "r4", "Zomato", { debited: false }); // money received
+    await imported(meera, "r5", "Zomato", { category: "BILLS" }); // the user chose this
+    await imported(meera, "r6", "Zomato", { source: "EMAIL" });
+    const typed = await manual(meera, { merchant: "Swiggy" }); // typed in by the user as Other
+    await imported(arjun, "a1", "Zomato");
+
+    const result = await createCategorySuggester().suggestForExisting(meera.id);
+    assert.deepEqual(result, { checked: 4, updated: 3 });
+
+    assert.deepEqual(await stored(meera, "r1"), { category: "DINING", categoryAuto: true });
+    assert.deepEqual(await stored(meera, "r2"), { category: "TRAVEL", categoryAuto: true });
+    assert.deepEqual(await stored(meera, "r3"), { category: "OTHER", categoryAuto: false });
+    assert.deepEqual(await stored(meera, "r4"), { category: "OTHER", categoryAuto: false });
+    assert.deepEqual(await stored(meera, "r5"), { category: "BILLS", categoryAuto: false });
+    // Gmail imports too; the user's Bills for Zomato (r5) beats the brand list.
+    assert.deepEqual(await stored(meera, "r6"), { category: "BILLS", categoryAuto: true });
+    assert.equal((await prisma.transaction.findUnique({ where: { id: typed.id } })).category, "OTHER");
+    assert.deepEqual(await stored(arjun, "a1"), { category: "OTHER", categoryAuto: false });
+
+    // Pressing it again finds nothing new.
+    assert.deepEqual(await createCategorySuggester().suggestForExisting(meera.id), { checked: 1, updated: 0 });
+  });
+
+  test("works through more rows than one lookup takes", async () => {
+    await prisma.transaction.createMany({
+      data: Array.from({ length: 450 }, (_, i) => ({
+        userId: meera.id, source: "SMS", upiReference: `b${i}`, amount: 10, debited: true, transactionDate: dayDate(2), merchant: i % 2 ? "Zomato" : `Shop ${i}`,
+      })),
+    });
+    assert.deepEqual(await createCategorySuggester().suggestForExisting(meera.id), { checked: 450, updated: 225 });
   });
 });

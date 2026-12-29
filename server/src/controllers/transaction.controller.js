@@ -1,4 +1,5 @@
 import * as transactionService from "../services/transaction.service.js";
+import { categorySuggester } from "../services/categorySuggest.service.js";
 import { ValidationError } from "../services/transaction.validation.js";
 
 /** 400 with one message per invalid field, e.g. { amount: "Amount is required." }. */
@@ -10,7 +11,7 @@ const sendValidationError = (res, error) =>
   });
 
 /** Handlers built around a service, so tests can pass a stub. */
-export const createTransactionHandlers = (service = transactionService) => {
+export const createTransactionHandlers = (service = transactionService, categories = categorySuggester) => {
   const getTransactions = async (req, res) => {
     try {
       const transactions = await service.getTransactions(
@@ -145,6 +146,16 @@ export const createTransactionHandlers = (service = transactionService) => {
     }
   };
 
+  /** POST: suggest categories for the user's imported spends still marked Other. */
+  const suggestCategories = async (req, res) => {
+    try {
+      return res.status(200).json(await categories.suggestForExisting(req.user.id));
+    } catch (error) {
+      console.error("Error suggesting categories:", error);
+      return res.status(500).json({ message: "Failed to suggest categories" });
+    }
+  };
+
   const deleteTransaction = async (req, res) => {
     try {
       await service.deleteTransaction(
@@ -184,6 +195,7 @@ export const createTransactionHandlers = (service = transactionService) => {
     updateTransaction,
     samePayee,
     applyToSamePayee,
+    suggestCategories,
     deleteTransaction,
   };
 };
@@ -195,5 +207,6 @@ export const {
   updateTransaction,
   samePayee,
   applyToSamePayee,
+  suggestCategories,
   deleteTransaction,
 } = createTransactionHandlers();
