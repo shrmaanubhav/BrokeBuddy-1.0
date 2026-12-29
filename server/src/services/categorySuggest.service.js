@@ -1,4 +1,4 @@
-import { ExpenseCategory } from "@prisma/client";
+import { ExpenseCategory, TransactionSource } from "@prisma/client";
 
 import prisma from "../lib/prisma.js";
 
@@ -106,6 +106,9 @@ const findChoices = async (db, userId, rows) => {
  * suggested category: { category, categoryAuto: true }. Rows with no
  * suggestion, and money received, are returned unchanged.
  */
+// Rows looked at per lookup of the user's choices.
+const BATCH = 200;
+
 export const createCategorySuggester = ({ db = prisma } = {}) => ({
   async suggest(userId, rows) {
     const spends = rows.filter((row) => row.debited === true);
@@ -120,6 +123,42 @@ export const createCategorySuggester = ({ db = prisma } = {}) => ({
         (upiId && byUpiId.get(upiId)) || byName.get(normaliseName(row.merchant)) || brandCategory(row);
       return category && category !== ExpenseCategory.OTHER ? { ...row, category, categoryAuto: true } : row;
     });
+  },
+
+  /**
+   * The "Suggest categories" button: the same suggestions for this user's
+   * imported spends (SMS and Gmail) that are still OTHER and were never
+   * given a category. Manual transactions and categories the user chose are
+   * not touched. Returns { checked, updated }.
+   */
+  async suggestForExisting(userId) {
+    const where = {
+      userId,
+      source: { in: [TransactionSource.SMS, TransactionSource.EMAIL] },
+      debited: true,
+      category: ExpenseCategory.OTHER,
+      categoryAuto: false,
+    };
+    const rows = await db.transaction.findMany({ where, select: { id: true, debited: true, merchant: true, upiId: true } });
+
+    const idsByCategory = new Map();
+    for (let start = 0; start < rows.length; start += BATCH) {
+      const suggested = await this.suggest(userId, rows.slice(start, start + BATCH));
+      for (const row of suggested) {
+        if (!row.categoryAuto) continue;
+        if (!idsByCategory.has(row.category)) idsByCategory.set(row.category, []);
+        idsByCategory.get(row.category).push(row.id);
+      }
+    }
+    if (idsByCategory.size === 0) return { checked: rows.length, updated: 0 };
+
+    // Still OTHER and unchosen when written: a row the user edits meanwhile is skipped.
+    const results = await db.$transaction(
+      [...idsByCategory].map(([category, ids]) =>
+        db.transaction.updateMany({ where: { ...where, id: { in: ids } }, data: { category, categoryAuto: true } })
+      )
+    );
+    return { checked: rows.length, updated: results.reduce((sum, result) => sum + (result.count ?? 0), 0) };
   },
 });
 

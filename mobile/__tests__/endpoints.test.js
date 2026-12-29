@@ -35,6 +35,8 @@ describe("createApi", () => {
     await api.applyToSamePayee("t/1");
     expect(http.calls[0]).toMatchObject({ method: "get", url: "/api/transactions/t%2F1/same-payee" });
     expect(http.calls[1]).toMatchObject({ method: "post", url: "/api/transactions/t%2F1/same-payee", a: undefined });
+    await api.suggestCategories();
+    expect(http.calls[2]).toMatchObject({ method: "post", url: "/api/transactions/suggest-categories", a: undefined });
   });
 
   it("unwraps budgets and insights", async () => {

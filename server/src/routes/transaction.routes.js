@@ -7,6 +7,7 @@ import {
   updateTransaction,
   samePayee,
   applyToSamePayee,
+  suggestCategories,
   deleteTransaction,
 } from "../controllers/transaction.controller.js";
 
@@ -16,6 +17,7 @@ router.use(protectRoute);
 router.get("/", getTransactions);
 router.get("/search", searchTransactions);
 router.post("/", createTransaction);
+router.post("/suggest-categories", suggestCategories);
 router.patch("/:id", updateTransaction);
 router.get("/:id/same-payee", samePayee);
 router.post("/:id/same-payee", applyToSamePayee);

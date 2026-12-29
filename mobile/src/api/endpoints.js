@@ -21,6 +21,8 @@ export const createApi = (http) => ({
   samePayee: (id) => http.get(`/api/transactions/${encodeURIComponent(id)}/same-payee`).then((res) => res.data),
   /** Give them that category: { category, updated }. */
   applyToSamePayee: (id) => http.post(`/api/transactions/${encodeURIComponent(id)}/same-payee`).then((res) => res.data),
+  /** Suggest categories for imported spends still marked Other: { checked, updated }. */
+  suggestCategories: () => http.post("/api/transactions/suggest-categories").then((res) => res.data),
 
   /** { upiId: nickname } */
   nicknames: () => http.get("/api/nicknames").then((res) => res.data ?? {}),

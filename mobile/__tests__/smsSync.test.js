@@ -1,5 +1,5 @@
 import { BATCH_SIZE, FIRST_IMPORT_DAYS, OVERLAP_MS, createSmsSync } from "../src/sms/sync";
-import { resultText } from "../src/screens/SmsImportScreen";
+import { resultText, suggestResultText } from "../src/screens/SmsImportScreen";
 
 jest.mock("../src/sms/inbox", () => ({ inbox: {}, smsSupported: () => false }));
 jest.mock("../src/sms/useSmsSync", () => ({ useSmsSync: () => ({}) }));
@@ -78,5 +78,14 @@ describe("resultText", () => {
     expect(resultText({ read: 30, found: 12, inserted: 10, duplicates: 2, rejected: 0 })).toBe(
       "Found 12 transactions in 30 bank SMS: 10 new, 2 already imported."
     );
+  });
+});
+
+describe("suggestResultText", () => {
+  it("says how many got a suggestion, or why none did", () => {
+    expect(suggestResultText({ checked: 40, updated: 12 })).toBe('Suggested categories for 12 payments. They show as "(suggested)" until you confirm or change them.');
+    expect(suggestResultText({ checked: 1, updated: 1 })).toMatch(/^Suggested categories for 1 payment\./);
+    expect(suggestResultText({ checked: 0, updated: 0 })).toBe("Every imported payment already has a category.");
+    expect(suggestResultText({ checked: 5, updated: 0 })).toMatch(/^No suggestions for the 5 payments still marked Other/);
   });
 });
