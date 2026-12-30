@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { compactINR, formatINR, niceScale, shortMonth } from "./insights";
 
 // Validated on the dark panel (#0f172a): both clear 3:1 and are apart for colour-blind readers.
-export const SERIES = [
+const SERIES = [
   { key: "spent", label: "Spent", color: "#e76624" },
   { key: "received", label: "Received", color: "#338ced" },
 ];

@@ -6,7 +6,6 @@ import Icon from "../components/Icon";
 import { Body, Button, Card, ErrorText, Pill } from "../components/ui";
 import { dayLabel } from "../lib/format";
 import { inbox, smsSupported } from "../sms/inbox";
-import { bankList } from "../sms/senders";
 import { FIRST_IMPORT_DAYS } from "../sms/sync";
 import { useSmsSync } from "../sms/useSmsSync";
 import { font, radius, spacing } from "../theme";

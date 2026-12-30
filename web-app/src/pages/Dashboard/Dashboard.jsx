@@ -34,7 +34,7 @@ const Dashboard = ({ setIsAuthenticated }) => {
   const [budgets, setBudgets] = useState([]);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [bankSenderEmail, setBankSenderEmail] = useState("");
-  const [bankSenderVerified, setBankSenderVerified] = useState(false);
+  const [, setBankSenderVerified] = useState(false);
   const [isBankEmailModalOpen, setIsBankEmailModalOpen] = useState(false);
   const [isSavingBankEmail, setIsSavingBankEmail] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
