@@ -1,4 +1,4 @@
-// Made-up data for local development (./rundevmode). Never for production.
+// Made-up data for local development (./brokebuddy-dev). Never for production.
 //
 // - Makes sure the phone test user exists (+91 99999 00001: a Firebase test
 //   number, so the emulator can log in with code 123456 and no SMS).

@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # BrokeBuddy dev mode: the whole app on this machine, with made-up data only.
 #
-#   ./rundevmode            start everything, follow the logs; Ctrl+C stops it all
-#   ./rundevmode stop       stop everything (from another terminal)
-#   ./rundevmode seed       add made-up data to accounts that have none
+#   ./brokebuddy-dev            start everything, follow the logs; Ctrl+C stops it all
+#   ./brokebuddy-dev stop       stop everything (from another terminal)
+#   ./brokebuddy-dev seed       add made-up data to accounts that have none
 #                           (e.g. after your first Google login on the web)
-#   ./rundevmode reset      wipe the local database and start fresh
-#   ./rundevmode status     what is running
-#   ./rundevmode logs       follow the logs
+#   ./brokebuddy-dev reset      wipe the local database and start fresh
+#   ./brokebuddy-dev status     what is running
+#   ./brokebuddy-dev logs       follow the logs
 #
 # Options for start/reset: --no-web, --no-mobile, --rebuild-app (reinstall the
 # Android debug app), --yes (reset without asking).
@@ -269,7 +269,7 @@ start_all() {
   mkdir -p "$LOGS"
   use_node
   for port in $SERVER_PORT $INTERNAL_PORT $PYTHON_PORT; do
-    port_busy "$port" && die "Port $port is already in use. Stop whatever uses it (or ./rundevmode stop) and try again."
+    port_busy "$port" && die "Port $port is already in use. Stop whatever uses it (or ./brokebuddy-dev stop) and try again."
   done
   [ $WITH_WEB = 1 ] && port_busy $WEB_PORT && die "Port $WEB_PORT is already in use."
 
@@ -300,7 +300,7 @@ start_all() {
   cat <<EOF
 
   BrokeBuddy dev mode is running (made-up data, local database)
-    Web       http://localhost:$WEB_PORT  (log in with Google; then ./rundevmode seed for data)
+    Web       http://localhost:$WEB_PORT  (log in with Google; then ./brokebuddy-dev seed for data)
     Mobile    emulator: phone +91 99999 00001, code 123456 (Firebase test number)
     API       http://localhost:$SERVER_PORT
     Database  postgresql://postgres:devmode@127.0.0.1:$DB_PORT/brokebuddy_dev
@@ -327,7 +327,7 @@ case "$CMD" in
     [ $WITH_MOBILE = 1 ] && [ -f "$LOGS/metro.log" ] && logs+=(metro.log)
     (cd "$LOGS" && exec tail -n 0 -F "${logs[@]}" 2>/dev/null) &
     tail_pid=$!
-    # Runs until Ctrl+C, "./rundevmode stop" from another terminal, or the API stops.
+    # Runs until Ctrl+C, "./brokebuddy-dev stop" from another terminal, or the API stops.
     while [ -f "$STATE/server.pid" ] && kill -0 "$(cat "$STATE/server.pid")" 2>/dev/null; do sleep 2; done
     kill "$tail_pid" 2>/dev/null || true
     if [ -f "$STATE/server.pid" ]; then
@@ -364,5 +364,5 @@ case "$CMD" in
     ;;
   logs) follow_logs ;;
   -h|--help|help) sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//' ;;
-  *) die "Unknown command: $CMD (try ./rundevmode help)" ;;
+  *) die "Unknown command: $CMD (try ./brokebuddy-dev help)" ;;
 esac

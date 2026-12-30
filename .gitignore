@@ -14,5 +14,5 @@ llm/intent_classifier_model
 # Node.js dependencies (if you have them)
 node_modules/
 
-# ./rundevmode state and logs
+# ./brokebuddy-dev state and logs
 .devmode/
