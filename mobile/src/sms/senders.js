@@ -10,26 +10,29 @@
  * reference ("SBI:600000000123"), so it never changes once a bank is added.
  *
  * Headers that aren't `checked` come from public bank SMS parsers and corpora,
- * not yet from a real message: they are only ever this bank's own.
+ * not yet from a real message. Every variant seen there is listed, as long as it
+ * is a 6-character DLT header that is clearly this bank's own (never a generic
+ * word like "INDIAN", a lender, a wallet or an app): an extra header can only
+ * add this bank's messages, never anyone else's.
  */
 export const BANKS = {
   SBI: { name: "State Bank of India", headers: ["SBIINB", "SBIUPI", "SBIPSG", "SBIBNK", "SBIBK", "ATMSBI", "CBSSBI"] },
   // JK-UNIONB-S, JD-UNIONB-S, JM-UNIONB-S… on real messages; the others in case some alerts come from them.
   UBI: { name: "Union Bank of India", headers: ["UNIONB", "UNION", "UNIONBK", "UBINET", "UBIBNK", "UBOIMB"], checked: true },
   SLICE: { name: "slice", headers: ["SLCBNK"], card: true, checked: true },
-  CANARA: { name: "Canara Bank", headers: ["CANBNK", "CANARA", "CNRBNK"] },
+  CANARA: { name: "Canara Bank", headers: ["CANBNK", "CANARA", "CNRBNK", "CAANBK"] },
   // JD-HDFCBK-S, reported with its message formats by a user (XPENC issue #165).
   HDFC: { name: "HDFC Bank", headers: ["HDFCBK", "HDFCBN"], checked: true },
-  ICICI: { name: "ICICI Bank", headers: ["ICICIB", "ICICIT"] },
+  ICICI: { name: "ICICI Bank", headers: ["ICICIB", "ICICIT", "ICICIO", "ICBANK"] },
   AXIS: { name: "Axis Bank", headers: ["AXISBK", "AXISMR"] },
   KOTAK: { name: "Kotak Mahindra Bank", headers: ["KOTAKB", "KOTAKM"] },
-  PNB: { name: "Punjab National Bank", headers: ["PNBSMS", "PNBBNK"] },
-  BOB: { name: "Bank of Baroda", headers: ["BOBTXN", "BOBSMS"] },
-  BOI: { name: "Bank of India", headers: ["BOIIND", "BOIBNK"] },
+  PNB: { name: "Punjab National Bank", headers: ["PNBSMS", "PNBBNK", "PNBINB"] },
+  BOB: { name: "Bank of Baroda", headers: ["BOBTXN", "BOBSMS", "BOBIBK"] },
+  BOI: { name: "Bank of India", headers: ["BOIIND", "BOIBNK", "BOISMS"] },
   INDIAN: { name: "Indian Bank", headers: ["INDBNK"] },
   IDFC: { name: "IDFC FIRST Bank", headers: ["IDFCFB", "IDFCBK"] },
   INDUSIND: { name: "IndusInd Bank", headers: ["INDUSB"] },
-  YES: { name: "Yes Bank", headers: ["YESBNK"] },
+  YES: { name: "Yes Bank", headers: ["YESBNK", "YESBOS"] },
   // AX-FEDBNK-S / VM-FEDBNK-S, reported with its message formats by a user (XPENC issue #211).
   FEDERAL: { name: "Federal Bank", headers: ["FEDBNK"], checked: true },
   IPPB: { name: "India Post Payments Bank", headers: ["IPPBNK", "IPPB"] },

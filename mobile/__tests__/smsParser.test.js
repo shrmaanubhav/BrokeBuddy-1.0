@@ -1,5 +1,5 @@
 import { indiaDate, parseBankSms } from "../src/sms/parser";
-import { bankList, bankOf } from "../src/sms/senders";
+import { ALL_SENDERS, bankList, bankOf } from "../src/sms/senders";
 
 // All messages below are made up, in the general shape of Indian bank alerts.
 // The real SBI / Union Bank formats are checked in M6.
@@ -14,9 +14,17 @@ describe("senders", () => {
     expect(bankOf("UBINET")).toBe("UBI");
     expect(bankOf("HDFCBK")).toBe("HDFC");
     expect(bankOf("SBICRD")).toBe("SBICARD");
+    expect(bankOf("ICICIO")).toBe("ICICI");
+    expect(bankOf("PNBINB")).toBe("PNB");
+    expect(bankOf("CAANBK")).toBe("CANARA");
     expect(bankOf("AMAZON")).toBeNull();
     expect(bankOf("PAYTMB")).toBeNull();
     expect(bankOf(undefined)).toBeNull();
+  });
+
+  it("lists each header once, as a short code (DLT headers are 6 characters)", () => {
+    expect(new Set(ALL_SENDERS).size).toBe(ALL_SENDERS.length);
+    for (const header of ALL_SENDERS) expect(header).toMatch(/^[A-Z0-9]{4,7}$/);
   });
 
   it("names every source for the consent screen", () => {
