@@ -12,16 +12,19 @@ describe("senders", () => {
     expect(bankOf("unionb")).toBe("UBI");
     expect(bankOf("UNION")).toBe("UBI");
     expect(bankOf("UBINET")).toBe("UBI");
-    expect(bankOf("HDFCBK")).toBeNull();
+    expect(bankOf("HDFCBK")).toBe("HDFC");
+    expect(bankOf("SBICRD")).toBe("SBICARD");
+    expect(bankOf("AMAZON")).toBeNull();
+    expect(bankOf("PAYTMB")).toBeNull();
     expect(bankOf(undefined)).toBeNull();
   });
 
   it("names every source for the consent screen", () => {
-    expect(bankList()).toBe("State Bank of India, Union Bank of India, slice and Canara Bank");
+    expect(bankList()).toMatch(/^State Bank of India, Union Bank of India, slice, Canara Bank, HDFC Bank, .* and BOBCARD$/);
   });
 
   it("ignores messages from anyone else, whatever they say", () => {
-    expect(sms("HDFCBK", "Rs 500 debited from a/c XX1234 Ref no 123456789012")).toBeNull();
+    expect(sms("AMAZON", "Rs 500 debited from a/c XX1234 Ref no 123456789012")).toBeNull();
     expect(sms("+919999900001", "Rs 500 debited from a/c XX1234 Ref no 123456789012")).toBeNull();
   });
 });
@@ -54,6 +57,31 @@ describe("Canara Bank formats", () => {
   it("reads small and large amounts", () => {
     expect(sms("CANBNK", "Dear Customer, Acct XXXX1234 Dr. INR 9.00 on 02/11/26 to TEA STALL; UPI: 600000000124; Bal INR 100.00.-CanaraBank").amount).toBe(9);
     expect(sms("CANBNK", "An Amount of INR 1,25,000.00 credited to A/c XXXX1234 on 03/11/2026. Total available balance INR 2,00,000.00.-Canara Bank").amount).toBe(125000);
+  });
+});
+
+describe("popular banks", () => {
+  it("reads a debit card spend as money out, but a refund to a debit card as money in", () => {
+    expect(sms("HDFCBK", "Thank you for using your HDFC Bank Debit Card ending 0000 for INR 320.00 towards TEST MART in Pune on 24-12-26")).toMatchObject({ amount: 320, debited: true, merchant: "TEST MART" });
+    expect(sms("HDFCBK", "Refund of INR 320.00 to your HDFC Bank Debit Card ending 0000 has been credited on 24-12-26")).toMatchObject({ amount: 320, debited: false });
+  });
+
+  it("reads the payee and reference from a UPI path (Info- UPI/P2M/<ref>/<payee>)", () => {
+    expect(sms("AXISBK", "Debit INR 120.00 A/c no. XX0000 on 24-12-26. Info- UPI/P2M/600000000301/TEST CAFE. Avl Bal- INR 1,000.00")).toMatchObject({ reference: "AXIS:600000000301", amount: 120, debited: true, merchant: "TEST CAFE" });
+  });
+
+  it("skips a bank debit that pays any credit card bill, and the card's own repayment credit", () => {
+    expect(sms("HDFCBK", "Rs.4,000.00 debited from A/c XX0000 towards HDFC Bank Credit Card XX1111 payment. Ref 600000000302")).toBeNull();
+    expect(sms("ICICIB", "INR 4,000.00 debited from A/c XX0000 to CRED Club. UPI Ref 600000000303")).toBeNull();
+    expect(sms("HDFCBK", "Payment of Rs.4,000.00 received on your HDFC Bank Credit Card XX1111. Thank you")).toBeNull();
+  });
+
+  it("keeps a credit card spend from a bank's own header", () => {
+    expect(sms("ICICIB", "INR 450.00 spent on ICICI Bank Credit Card XX1111 on 24-Dec-26 at TEST STORE. Avl Limit: INR 50,000.00")).toMatchObject({ amount: 450, debited: true, merchant: "TEST STORE" });
+  });
+
+  it("skips monthly card summaries", () => {
+    expect(sms("HDFCBK", "You have spent Rs.12,000 on your HDFC Bank card this month. View your spend analysis.")).toBeNull();
   });
 });
 
@@ -142,13 +170,14 @@ describe("slice credit card", () => {
     expect(sms("SBIINB", "Rs.5000 debited from A/c XX1234 and credited to slicepay@okslice (UPI Ref No 600000000206).")).toBeNull();
   });
 
-  it("skips a real-format bill repayment pair, and only because of the bill rules", () => {
+  it("skips a real-format bill repayment pair, and only because of the card rules", () => {
     const repayment = "Repayment of Rs.1,500.25 received for the slice credit card. The amount has been credited to your card account - slice";
     const bankDebit = "Union Bank of India A/c*1111 Dr Rs1500.25 on 24-12-26 16:30 by MB 600000000208 Fv.slice, Bal Rs20000.00 Not U?Call 18000000000/SMS BLOCK 1111 to 9000000000";
     expect(sms("SLCBNK", repayment)).toBeNull();
     expect(sms("UNIONB", bankDebit)).toBeNull();
-    // The same messages from an ordinary bank / to an ordinary payee do parse.
-    expect(sms("UNIONB", repayment)).toMatchObject({ amount: 1500.25, debited: false });
+    // A credit card repayment is skipped whichever bank sends it; without the card, it parses.
+    expect(sms("UNIONB", repayment)).toBeNull();
+    expect(sms("UNIONB", repayment.replace("slice credit card", "loan"))).toMatchObject({ amount: 1500.25, debited: false });
     expect(sms("UNIONB", bankDebit.replace("Fv.slice", "Fv.Testmart"))).toMatchObject({ amount: 1500.25, debited: true, merchant: "Testmart" });
   });
 

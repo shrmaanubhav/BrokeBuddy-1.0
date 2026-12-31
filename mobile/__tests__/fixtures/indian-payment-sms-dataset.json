@@ -1,0 +1,2243 @@
+{
+ "source": "https://github.com/skyaara/indian-payment-sms-dataset",
+ "version": "0.2.0",
+ "license": "CC-BY-4.0",
+ "rows": [
+  {
+   "id": "upi-hdfc-multiline-001",
+   "sender": "HDFCBK",
+   "kind": "debit",
+   "sms": "Sent Rs.500.00\nFrom HDFC Bank A/C XX1234\nTo SWIGGY\nOn 12/08/26\nRef 123456789001\nNot You? Report it to your bank.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 50000,
+    "merchant": "SWIGGY",
+    "reference": "123456789001"
+   }
+  },
+  {
+   "id": "upi-hdfc-vpa-002",
+   "sender": "HDFCBK",
+   "kind": "debit",
+   "sms": "Rs.500.00 debited from A/c XX4321 on 20-Aug-26 to merchant@upi (UPI Ref No 123456789002)",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 50000,
+    "merchant": "merchant",
+    "reference": "123456789002"
+   }
+  },
+  {
+   "id": "upi-sbi-currencyless-003",
+   "sender": "SBIUPI",
+   "kind": "debit",
+   "sms": "Dear UPI user A/C X5678 debited by 420.50 on date 12Aug26 trf to COFFEE SHOP Refno 123456789003. If not you, report it to your bank. -SBI",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 42050,
+    "merchant": "COFFEE SHOP",
+    "reference": "123456789003"
+   }
+  },
+  {
+   "id": "upi-sbi-avl-bal-004",
+   "sender": "SBIUPI",
+   "kind": "debit",
+   "sms": "Dear Customer, Your A/C XXXXX910826 has a debit by transfer of Rs 147.50 on 20/08/26. Avl Bal Rs 800.50.-SBI",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 14750,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "upi-axis-p2m-005",
+   "sender": "AXISBK",
+   "kind": "debit",
+   "sms": "Debit INR 500.00 A/c no. XX8926 on 12-08-26. Info- UPI/P2M/123456789004/ZOMATO. Avl Bal- INR 5,000.00",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 50000,
+    "merchant": "ZOMATO",
+    "reference": "123456789004"
+   }
+  },
+  {
+   "id": "upi-kotak-vpa-006",
+   "sender": "KOTAKB",
+   "kind": "debit",
+   "sms": "Sent Rs.250.00 from Kotak Bank AC X2468 to swiggy@ybl on 12-08-26. UPI Ref 123456789005.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 25000,
+    "merchant": "swiggy",
+    "reference": "123456789005"
+   }
+  },
+  {
+   "id": "upi-federal-vpa-007",
+   "sender": "FEDBNK",
+   "kind": "debit",
+   "sms": "Rs 50.00 debited from your A/c using UPI on 03-08-26 16:44:28 to VPA cafe4321@oksbi - UPI Ref No 123456789006 - Federal Bank",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 5000,
+    "merchant": "cafe4321",
+    "reference": "123456789006"
+   }
+  },
+  {
+   "id": "upi-uco-short-008",
+   "sender": "UCOBNK",
+   "kind": "debit",
+   "sms": "A/c XX8360 Debited with Rs. 19.00 on 07-08-2026 by UCO-UPI. Avl Bal Rs.32.98. Report disputes through the bank app.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 1900,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "upi-union-mobile-bank-009",
+   "sender": "UNIONB",
+   "kind": "debit",
+   "sms": "A/c *9172 Debited for Rs:50.00 on 11-08-2026 19:44:40 by Mob Bk ref no 123456789007 Avl Bal Rs:1870.55. -Union Bank",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 5000,
+    "merchant": null,
+    "reference": "123456789007"
+   }
+  },
+  {
+   "id": "bank-account-deducted-010",
+   "sender": "EXBANK",
+   "kind": "debit",
+   "sms": "An amount of Rs 500 has been deducted from your account ending with 3187 on 12-08-26.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 50000,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "netbanking-hdfc-011",
+   "sender": "HDFCBK",
+   "kind": "debit",
+   "sms": "Thanks for paying Rs.21,660.00 from A/c XXXX1111 to CBDT TAX via HDFC Bank NetBanking. Please contact the bank if this was not you.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 2166000,
+    "merchant": "CBDT TAX",
+    "reference": null
+   }
+  },
+  {
+   "id": "card-hdfc-debit-012",
+   "sender": "HDFCDC",
+   "kind": "debit",
+   "sms": "Thank you for using your HDFC Bank Debit Card ending 4321 for INR 749.00 towards SAMPLE MART in Bengaluru at 2026-08-12 18:20:00.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 74900,
+    "merchant": "SAMPLE MART",
+    "reference": null
+   }
+  },
+  {
+   "id": "card-hdfc-credit-013",
+   "sender": "HDFCCC",
+   "kind": "debit",
+   "sms": "INR 1,999.00 spent on HDFC Bank CREDIT Card ending 7788 at AMAZON on 2026-08-12 18:20:00. Avl bal INR 48,001.00, curr o/s INR 12,999.00.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 199900,
+    "merchant": "AMAZON",
+    "reference": null
+   }
+  },
+  {
+   "id": "card-sbi-credit-014",
+   "sender": "SBICRD",
+   "kind": "debit",
+   "sms": "Rs.3,499.00 spent on your SBI Credit Card ending 1122 at FLIPKART on 12-08-26. Your available limit is Rs.1,23,500.00.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 349900,
+    "merchant": "FLIPKART",
+    "reference": null
+   }
+  },
+  {
+   "id": "card-axis-verb-first-015",
+   "sender": "AXISBK",
+   "kind": "debit",
+   "sms": "Spent Card no. XX3344 INR 449.00 05-08-26 20:15:32 SWIGGY Avl Lmt INR 55,000. Not you? Report it through the bank app.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 44900,
+    "merchant": "SWIGGY",
+    "reference": null
+   }
+  },
+  {
+   "id": "card-icici-016",
+   "sender": "ICICIB",
+   "kind": "debit",
+   "sms": "INR 500.00 spent using ICICI Bank Card XX5678 on 06-Aug-26 at Swiggy. Avl Limit: INR 1,50,000.00.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 50000,
+    "merchant": "SWIGGY",
+    "reference": null
+   }
+  },
+  {
+   "id": "card-generic-spent-017",
+   "sender": "EXBANK",
+   "kind": "debit",
+   "sms": "Rs.500.00 has been spent on your Card XX1234 at BIGBAZAAR.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 50000,
+    "merchant": "BIGBAZAAR",
+    "reference": null
+   }
+  },
+  {
+   "id": "card-rupay-upi-018",
+   "sender": "HDFCCC",
+   "kind": "debit",
+   "sms": "Rs.699.00 has been debited from your HDFC Bank RuPay Credit Card XX5566 to grocery@upi on 12-08-26. UPI Ref 123456789008.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 69900,
+    "merchant": "grocery",
+    "reference": "123456789008"
+   }
+  },
+  {
+   "id": "atm-withdrawal-019",
+   "sender": "ATMSBI",
+   "kind": "debit",
+   "sms": "Rs.2,000 withdrawn from A/c XX1234 at ATM SECTOR 18 on 12-08-26. Avl Bal Rs.8,000.00.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 200000,
+    "merchant": "ATM SECTOR 18",
+    "reference": null
+   }
+  },
+  {
+   "id": "imps-debit-020",
+   "sender": "EXBANK",
+   "kind": "debit",
+   "sms": "Rs.12,000.00 debited from A/c XX1234 via IMPS on 05-08-26 Ref N186212345678 to NAME SURNAME. Avl Bal Rs.8,000.00",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 1200000,
+    "merchant": "NAME SURNAME",
+    "reference": "N186212345678"
+   }
+  },
+  {
+   "id": "wallet-debit-021",
+   "sender": "PAYTM",
+   "kind": "debit",
+   "sms": "Rs.250 debited from Paytm wallet. Available bal Rs.750.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 25000,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "upi-paid-vpa-022",
+   "sender": "GPay",
+   "kind": "debit",
+   "sms": "Rs.420.50 paid to zomato@paytm from A/c XX1234 on 12-08-26. UPI Ref No 123456789009.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 42050,
+    "merchant": "zomato",
+    "reference": "123456789009"
+   }
+  },
+  {
+   "id": "upi-app-order-023",
+   "sender": "SWIGGY",
+   "kind": "debit",
+   "sms": "Payment Confirmed! Your Swiggy Order #EXAMPLE001 of Rs.356.0 was successfully paid on 26/08/2026 at 10:38 PM. Txn ID: 123456789010.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 35600,
+    "merchant": "SWIGGY",
+    "reference": "123456789010"
+   }
+  },
+  {
+   "id": "upi-decimal-024",
+   "sender": "EXBANK",
+   "kind": "debit",
+   "sms": "₹99.5 debited from A/c XX1234 at CHAI POINT on 12-08-26.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 9950,
+    "merchant": "CHAI POINT",
+    "reference": null
+   }
+  },
+  {
+   "id": "card-annual-fee-025",
+   "sender": "EXBANK",
+   "kind": "debit",
+   "sms": "Your Debit card annual fee of Rs.399.00 has been debited from your account.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 39900,
+    "merchant": "DEBIT CARD ANNUAL FEE",
+    "reference": null
+   }
+  },
+  {
+   "id": "upi-credit-026",
+   "sender": "SBIUPI",
+   "kind": "credit",
+   "sms": "Dear SBI UPI User, ur A/c X0429 credited by Rs500 on 04Aug26 by Ref no 123456789011.",
+   "expected": {
+    "bookable": false,
+    "direction": "credit",
+    "amount_paise": 50000,
+    "merchant": null,
+    "reference": "123456789011"
+   }
+  },
+  {
+   "id": "upi-credit-vpa-027",
+   "sender": "HDFCBK",
+   "kind": "credit",
+   "sms": "HDFC Bank: Rs.1.00 credited to a/c XXXXXX2002 on 23-08-26 by a/c linked to VPA example@fam (UPI Ref No 123456789012).",
+   "expected": {
+    "bookable": false,
+    "direction": "credit",
+    "amount_paise": 100,
+    "merchant": "example",
+    "reference": "123456789012"
+   }
+  },
+  {
+   "id": "salary-neft-credit-028",
+   "sender": "EXBANK",
+   "kind": "credit",
+   "sms": "Rs.1,50,000.00 credited to A/c XX1234 on 01-08-26 by NEFT Ref N186212345679 (EXAMPLE CORP SALARY). Avl Bal Rs.1,82,000.00",
+   "expected": {
+    "bookable": false,
+    "direction": "credit",
+    "amount_paise": 15000000,
+    "merchant": "EXAMPLE CORP SALARY",
+    "reference": "N186212345679"
+   }
+  },
+  {
+   "id": "card-payment-credit-029",
+   "sender": "SBICRD",
+   "kind": "credit",
+   "sms": "Your payment of Rs.1,644.55 has been credited to your SBI Credit Card ending with 5667. Your available limit is Rs.48,355.45.",
+   "expected": {
+    "bookable": false,
+    "direction": "credit",
+    "amount_paise": 164455,
+    "merchant": "CREDIT CARD PAYMENT",
+    "reference": null
+   }
+  },
+  {
+   "id": "card-refund-030",
+   "sender": "HDFCCC",
+   "kind": "refund",
+   "sms": "Rs.1,299.00 has been refunded to your HDFC Bank Card x1234 by AMAZON.",
+   "expected": {
+    "bookable": false,
+    "direction": "credit",
+    "amount_paise": 129900,
+    "merchant": "AMAZON",
+    "reference": null
+   }
+  },
+  {
+   "id": "bank-refund-031",
+   "sender": "EXBANK",
+   "kind": "refund",
+   "sms": "Rs.499.00 credited to your A/c XX1234 on 06-08-26 towards refund from AMAZON Ref 123456789013.",
+   "expected": {
+    "bookable": false,
+    "direction": "credit",
+    "amount_paise": 49900,
+    "merchant": "AMAZON",
+    "reference": "123456789013"
+   }
+  },
+  {
+   "id": "wallet-cashback-032",
+   "sender": "PAYTM",
+   "kind": "non_financial",
+   "sms": "Yay! Rs.15 cashback credited to your Paytm wallet for your movie booking. Updated balance Rs.265.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "wallet-topup-033",
+   "sender": "PAYTM",
+   "kind": "credit",
+   "sms": "Rs.750.00 received in your Paytm wallet from A/c XX1234. Wallet balance Rs.2,000.00.",
+   "expected": {
+    "bookable": false,
+    "direction": "credit",
+    "amount_paise": 75000,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "upi-reversal-034",
+   "sender": "HDFCBK",
+   "kind": "reversal",
+   "sms": "Your UPI transaction of 88.00 has been reversed in your account due to a technical problem. UPI Ref no. 123456789014",
+   "expected": {
+    "bookable": false,
+    "direction": "reversal",
+    "amount_paise": 8800,
+    "merchant": null,
+    "reference": "123456789014"
+   }
+  },
+  {
+   "id": "card-reversal-035",
+   "sender": "HDFCCC",
+   "kind": "reversal",
+   "sms": "Transaction Reversed! On HDFC Bank CREDIT Card xx5555 Amt: Rs.862.16 By AMAZON on 2026-08-21 05:20:26",
+   "expected": {
+    "bookable": false,
+    "direction": "reversal",
+    "amount_paise": 86216,
+    "merchant": "AMAZON",
+    "reference": null
+   }
+  },
+  {
+   "id": "balance-only-036",
+   "sender": "SBI",
+   "kind": "non_financial",
+   "sms": "Your A/c XX1234 balance is Rs.15,230.50 as on 12-Aug-26.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "available-balance-037",
+   "sender": "SBI",
+   "kind": "non_financial",
+   "sms": "Avl Bal in A/c XX1234 is Rs.15,230.50 as on 12-Aug-26. Use the app for details.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "credit-limit-038",
+   "sender": "ICICIB",
+   "kind": "non_financial",
+   "sms": "Good news! Your credit limit is now Rs.2,00,000 on your ICICI Bank Card XX1234.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "monthly-spend-summary-039",
+   "sender": "HDFCCC",
+   "kind": "non_financial",
+   "sms": "You have spent Rs.45,000 on your HDFC card this month. View your spend analysis.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "declined-card-040",
+   "sender": "HDFCCC",
+   "kind": "declined",
+   "sms": "Txn of Rs.2,500.00 at AMAZON on your HDFC Bank Card x1234 was declined due to insufficient limit.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": "AMAZON",
+    "reference": null
+   }
+  },
+  {
+   "id": "failed-payment-041",
+   "sender": "EXBANK",
+   "kind": "failed",
+   "sms": "Your payment of Rs.899.00 to SWIGGY has failed. No amount has been debited from A/c XX1234.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": "SWIGGY",
+    "reference": null
+   }
+  },
+  {
+   "id": "otp-amount-042",
+   "sender": "HDFCCC",
+   "kind": "non_financial",
+   "sms": "123456 is the OTP for your transaction of Rs.2,500.00 at AMAZON. Do not share.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": "AMAZON",
+    "reference": null
+   }
+  },
+  {
+   "id": "otp-code-last-043",
+   "sender": "SBICRD",
+   "kind": "non_financial",
+   "sms": "OTP for txn of Rs.2,500.00 at AMAZON on your SBI Debit Card is 456789. Never share it.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": "AMAZON",
+    "reference": null
+   }
+  },
+  {
+   "id": "cashback-promo-044",
+   "sender": "SWIGGY",
+   "kind": "non_financial",
+   "sms": "Flat Rs.500 off! Spend Rs.2,000 and get cashback. Shop now at BIGBAZAAR.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": "BIGBAZAAR",
+    "reference": null
+   }
+  },
+  {
+   "id": "loan-marketing-045",
+   "sender": "HDFCBK",
+   "kind": "non_financial",
+   "sms": "Congratulations! A pre-approved personal loan of Rs.5,00,000 awaits you. Click to apply.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "card-bill-total-046",
+   "sender": "HDFCCC",
+   "kind": "card_bill",
+   "sms": "Your HDFC Credit Card statement has been generated. Total Amount Due Rs.5,000.00. Pay by 28-08-26.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "card-bill-minimum-047",
+   "sender": "ICICIB",
+   "kind": "card_bill",
+   "sms": "Dear Customer, Total Payment of INR 2,011.86 on Credit Card A/c 4xxx5006 is due. Pay minimum amount of INR 100.59 by 12-AUG-26.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "emi-upcoming-048",
+   "sender": "EXBANK",
+   "kind": "upcoming",
+   "sms": "Reminder: Rs.5,000.00 will be debited from your A/c XX1234 on 15-Aug-26 towards HOME LOAN EMI.",
+   "expected": {
+    "bookable": false,
+    "direction": "future",
+    "amount_paise": null,
+    "merchant": "HOME LOAN EMI",
+    "reference": null
+   }
+  },
+  {
+   "id": "autopay-due-049",
+   "sender": "HDFCCC",
+   "kind": "upcoming",
+   "sms": "Rs.199.00 is due on 15-Aug-26 for your NETFLIX subscription. Please maintain balance.",
+   "expected": {
+    "bookable": false,
+    "direction": "future",
+    "amount_paise": null,
+    "merchant": "NETFLIX",
+    "reference": null
+   }
+  },
+  {
+   "id": "sip-upcoming-050",
+   "sender": "ICICIB",
+   "kind": "upcoming",
+   "sms": "Your SIP of Rs.5,000.00 will be deducted from A/c XX1234 on 05-Sep-26.",
+   "expected": {
+    "bookable": false,
+    "direction": "future",
+    "amount_paise": null,
+    "merchant": "SIP",
+    "reference": null
+   }
+  },
+  {
+   "id": "mandate-blocked-051",
+   "sender": "AXISBK",
+   "kind": "mandate",
+   "sms": "UPI mandate has been successfully created towards SAMPLE SUBSCRIPTION for INR 15,000.00. Funds blocked from A/c no. XX8926.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": "SAMPLE SUBSCRIPTION",
+    "reference": null
+   }
+  },
+  {
+   "id": "mobile-recharge-052",
+   "sender": "PHONEPE",
+   "kind": "non_financial",
+   "sms": "Mobile recharge of Rs.299.00 for number ending 1234 was successful. Recharge ID EXAMPLE001.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": "MOBILE RECHARGE",
+    "reference": "EXAMPLE001"
+   }
+  },
+  {
+   "id": "cheque-returned-053",
+   "sender": "EXBANK",
+   "kind": "non_financial",
+   "sms": "Cheque no. 000123 for Rs.25,000.00 deposited in A/c XX1234 has been returned unpaid. Charges may apply.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "personal-contact-054",
+   "sender": "UNKNOWN",
+   "kind": "non_financial",
+   "sms": "Hey, I paid you ₹500 for dinner, sent via phonepe!",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "no-amount-055",
+   "sender": "EXBANK",
+   "kind": "non_financial",
+   "sms": "Your card was used for a transaction. Check the bank app for details.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "phishing-debit-056",
+   "sender": "UNKNOWN_PHONE",
+   "kind": "non_financial",
+   "sms": "Rs.10,000.00 debited from A/c XX1234 on 12-08-26. If not you, click example.invalid to block.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "amount-over-cap-057",
+   "sender": "EXBANK",
+   "kind": "non_financial",
+   "sms": "Rs.5,00,00,000 debited from A/c XX1234 towards SETTLEMENT on 12-08-26.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": "SETTLEMENT",
+    "reference": null
+   }
+  },
+  {
+   "id": "bank-account-avl-bal-058",
+   "sender": "SAMPLEBK",
+   "kind": "debit",
+   "sms": "INR 2,400 debited from A/c no. XX3423 on 18-Aug-26 at SAMPLE STORE. Avl Bal- INR 2,343.23.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 240000,
+    "merchant": "SAMPLE STORE",
+    "reference": null
+   }
+  },
+  {
+   "id": "upi-hdfc-multiline-001-v1",
+   "sender": "HDFCBK",
+   "kind": "debit",
+   "sms": "Sent Rs.637.00\nFrom HDFC Bank A/C XX1371\nTo SWIGGY\nOn 12/08/26\nRef 123456789138\nNot You? Report it to your bank.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 63700,
+    "merchant": "SWIGGY",
+    "reference": "123456789138"
+   }
+  },
+  {
+   "id": "upi-hdfc-multiline-001-v2",
+   "sender": "HDFCBK",
+   "kind": "debit",
+   "sms": "Sent Rs.774.00\nFrom HDFC Bank A/C XX1508\nTo SWIGGY\nOn 12/08/26\nRef 123456789275\nNot You? Report it to your bank.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 77400,
+    "merchant": "SWIGGY",
+    "reference": "123456789275"
+   }
+  },
+  {
+   "id": "upi-hdfc-vpa-002-v1",
+   "sender": "HDFCBK",
+   "kind": "debit",
+   "sms": "Rs.637.00 debited from A/c XX4458 on 20-Aug-26 to merchant@upi (UPI Ref No 123456789139)",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 63700,
+    "merchant": "merchant",
+    "reference": "123456789139"
+   }
+  },
+  {
+   "id": "upi-hdfc-vpa-002-v2",
+   "sender": "HDFCBK",
+   "kind": "debit",
+   "sms": "Rs.774.00 debited from A/c XX4595 on 20-Aug-26 to merchant@upi (UPI Ref No 123456789276)",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 77400,
+    "merchant": "merchant",
+    "reference": "123456789276"
+   }
+  },
+  {
+   "id": "upi-sbi-currencyless-003-v1",
+   "sender": "SBIUPI",
+   "kind": "debit",
+   "sms": "Dear UPI user A/C X5815 debited by 557.50 on date 12Aug26 trf to COFFEE SHOP Refno 123456789140. If not you, report it to your bank. -SBI",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 55750,
+    "merchant": "COFFEE SHOP",
+    "reference": "123456789140"
+   }
+  },
+  {
+   "id": "upi-sbi-currencyless-003-v2",
+   "sender": "SBIUPI",
+   "kind": "debit",
+   "sms": "Dear UPI user A/C X5952 debited by 694.50 on date 12Aug26 trf to COFFEE SHOP Refno 123456789277. If not you, report it to your bank. -SBI",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 69450,
+    "merchant": "COFFEE SHOP",
+    "reference": "123456789277"
+   }
+  },
+  {
+   "id": "upi-sbi-avl-bal-004-v1",
+   "sender": "SBIUPI",
+   "kind": "debit",
+   "sms": "Dear Customer, Your A/C XXXXX910963 has a debit by transfer of Rs 284.50 on 20/08/26. Avl Bal Rs 937.50.-SBI",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 28450,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "upi-sbi-avl-bal-004-v2",
+   "sender": "SBIUPI",
+   "kind": "debit",
+   "sms": "Dear Customer, Your A/C XXXXX911100 has a debit by transfer of Rs 421.50 on 20/08/26. Avl Bal Rs 1074.50.-SBI",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 42150,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "upi-axis-p2m-005-v1",
+   "sender": "AXISBK",
+   "kind": "debit",
+   "sms": "Debit INR 637.00 A/c no. XX9063 on 12-08-26. Info- UPI/P2M/123456789141/ZOMATO. Avl Bal- INR 5,137.00",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 63700,
+    "merchant": "ZOMATO",
+    "reference": "123456789141"
+   }
+  },
+  {
+   "id": "upi-axis-p2m-005-v2",
+   "sender": "AXISBK",
+   "kind": "debit",
+   "sms": "Debit INR 774.00 A/c no. XX9200 on 12-08-26. Info- UPI/P2M/123456789278/ZOMATO. Avl Bal- INR 5,274.00",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 77400,
+    "merchant": "ZOMATO",
+    "reference": "123456789278"
+   }
+  },
+  {
+   "id": "upi-kotak-vpa-006-v1",
+   "sender": "KOTAKB",
+   "kind": "debit",
+   "sms": "Sent Rs.387.00 from Kotak Bank AC X2605 to swiggy@ybl on 12-08-26. UPI Ref 123456789142.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 38700,
+    "merchant": "swiggy",
+    "reference": "123456789142"
+   }
+  },
+  {
+   "id": "upi-kotak-vpa-006-v2",
+   "sender": "KOTAKB",
+   "kind": "debit",
+   "sms": "Sent Rs.524.00 from Kotak Bank AC X2742 to swiggy@ybl on 12-08-26. UPI Ref 123456789279.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 52400,
+    "merchant": "swiggy",
+    "reference": "123456789279"
+   }
+  },
+  {
+   "id": "upi-federal-vpa-007-v1",
+   "sender": "FEDBNK",
+   "kind": "debit",
+   "sms": "Rs 187.00 debited from your A/c using UPI on 03-08-26 16:44:28 to VPA cafe4321@oksbi - UPI Ref No 123456789143 - Federal Bank",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 18700,
+    "merchant": "cafe4321",
+    "reference": "123456789143"
+   }
+  },
+  {
+   "id": "upi-federal-vpa-007-v2",
+   "sender": "FEDBNK",
+   "kind": "debit",
+   "sms": "Rs 324.00 debited from your A/c using UPI on 03-08-26 16:44:28 to VPA cafe4321@oksbi - UPI Ref No 123456789280 - Federal Bank",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 32400,
+    "merchant": "cafe4321",
+    "reference": "123456789280"
+   }
+  },
+  {
+   "id": "upi-uco-short-008-v1",
+   "sender": "UCOBNK",
+   "kind": "debit",
+   "sms": "A/c XX8497 Debited with Rs. 156.00 on 07-08-2026 by UCO-UPI. Avl Bal Rs.169.98. Report disputes through the bank app.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 15600,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "upi-uco-short-008-v2",
+   "sender": "UCOBNK",
+   "kind": "debit",
+   "sms": "A/c XX8634 Debited with Rs. 293.00 on 07-08-2026 by UCO-UPI. Avl Bal Rs.306.98. Report disputes through the bank app.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 29300,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "upi-union-mobile-bank-009-v1",
+   "sender": "UNIONB",
+   "kind": "debit",
+   "sms": "A/c *9309 Debited for Rs:187.00 on 11-08-2026 19:44:40 by Mob Bk ref no 123456789144 Avl Bal Rs:2007.55. -Union Bank",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 18700,
+    "merchant": null,
+    "reference": "123456789144"
+   }
+  },
+  {
+   "id": "upi-union-mobile-bank-009-v2",
+   "sender": "UNIONB",
+   "kind": "debit",
+   "sms": "A/c *9446 Debited for Rs:324.00 on 11-08-2026 19:44:40 by Mob Bk ref no 123456789281 Avl Bal Rs:2144.55. -Union Bank",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 32400,
+    "merchant": null,
+    "reference": "123456789281"
+   }
+  },
+  {
+   "id": "bank-account-deducted-010-v1",
+   "sender": "EXBANK",
+   "kind": "debit",
+   "sms": "An amount of Rs 637 has been deducted from your account ending with 3324 on 12-08-26.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 63700,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "bank-account-deducted-010-v2",
+   "sender": "EXBANK",
+   "kind": "debit",
+   "sms": "An amount of Rs 774 has been deducted from your account ending with 3461 on 12-08-26.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 77400,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "netbanking-hdfc-011-v1",
+   "sender": "HDFCBK",
+   "kind": "debit",
+   "sms": "Thanks for paying Rs.21,797.00 from A/c XXXX1248 to CBDT TAX via HDFC Bank NetBanking. Please contact the bank if this was not you.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 2179700,
+    "merchant": "CBDT TAX",
+    "reference": null
+   }
+  },
+  {
+   "id": "netbanking-hdfc-011-v2",
+   "sender": "HDFCBK",
+   "kind": "debit",
+   "sms": "Thanks for paying Rs.21,934.00 from A/c XXXX1385 to CBDT TAX via HDFC Bank NetBanking. Please contact the bank if this was not you.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 2193400,
+    "merchant": "CBDT TAX",
+    "reference": null
+   }
+  },
+  {
+   "id": "card-hdfc-debit-012-v1",
+   "sender": "HDFCDC",
+   "kind": "debit",
+   "sms": "Thank you for using your HDFC Bank Debit Card ending 4458 for INR 886.00 towards SAMPLE MART in Bengaluru at 2026-08-12 18:20:00.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 88600,
+    "merchant": "SAMPLE MART",
+    "reference": null
+   }
+  },
+  {
+   "id": "card-hdfc-debit-012-v2",
+   "sender": "HDFCDC",
+   "kind": "debit",
+   "sms": "Thank you for using your HDFC Bank Debit Card ending 4595 for INR 1023.00 towards SAMPLE MART in Bengaluru at 2026-08-12 18:20:00.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 102300,
+    "merchant": "SAMPLE MART",
+    "reference": null
+   }
+  },
+  {
+   "id": "card-hdfc-credit-013-v1",
+   "sender": "HDFCCC",
+   "kind": "debit",
+   "sms": "INR 2,136.00 spent on HDFC Bank CREDIT Card ending 7925 at AMAZON on 2026-08-12 18:20:00. Avl bal INR 48,138.00, curr o/s INR 13,136.00.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 213600,
+    "merchant": "AMAZON",
+    "reference": null
+   }
+  },
+  {
+   "id": "card-hdfc-credit-013-v2",
+   "sender": "HDFCCC",
+   "kind": "debit",
+   "sms": "INR 2,273.00 spent on HDFC Bank CREDIT Card ending 8062 at AMAZON on 2026-08-12 18:20:00. Avl bal INR 48,275.00, curr o/s INR 13,273.00.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 227300,
+    "merchant": "AMAZON",
+    "reference": null
+   }
+  },
+  {
+   "id": "card-sbi-credit-014-v1",
+   "sender": "SBICRD",
+   "kind": "debit",
+   "sms": "Rs.3,636.00 spent on your SBI Credit Card ending 1259 at FLIPKART on 12-08-26. Your available limit is Rs.1,23,637.00.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 363600,
+    "merchant": "FLIPKART",
+    "reference": null
+   }
+  },
+  {
+   "id": "card-sbi-credit-014-v2",
+   "sender": "SBICRD",
+   "kind": "debit",
+   "sms": "Rs.3,773.00 spent on your SBI Credit Card ending 1396 at FLIPKART on 12-08-26. Your available limit is Rs.1,23,774.00.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 377300,
+    "merchant": "FLIPKART",
+    "reference": null
+   }
+  },
+  {
+   "id": "card-axis-verb-first-015-v1",
+   "sender": "AXISBK",
+   "kind": "debit",
+   "sms": "Spent Card no. XX3481 INR 586.00 05-08-26 20:15:32 SWIGGY Avl Lmt INR 55,137. Not you? Report it through the bank app.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 58600,
+    "merchant": "SWIGGY",
+    "reference": null
+   }
+  },
+  {
+   "id": "card-axis-verb-first-015-v2",
+   "sender": "AXISBK",
+   "kind": "debit",
+   "sms": "Spent Card no. XX3618 INR 723.00 05-08-26 20:15:32 SWIGGY Avl Lmt INR 55,274. Not you? Report it through the bank app.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 72300,
+    "merchant": "SWIGGY",
+    "reference": null
+   }
+  },
+  {
+   "id": "card-icici-016-v1",
+   "sender": "ICICIB",
+   "kind": "debit",
+   "sms": "INR 637.00 spent using ICICI Bank Card XX5815 on 06-Aug-26 at Swiggy. Avl Limit: INR 1,50,137.00.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 63700,
+    "merchant": "SWIGGY",
+    "reference": null
+   }
+  },
+  {
+   "id": "card-icici-016-v2",
+   "sender": "ICICIB",
+   "kind": "debit",
+   "sms": "INR 774.00 spent using ICICI Bank Card XX5952 on 06-Aug-26 at Swiggy. Avl Limit: INR 1,50,274.00.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 77400,
+    "merchant": "SWIGGY",
+    "reference": null
+   }
+  },
+  {
+   "id": "card-generic-spent-017-v1",
+   "sender": "EXBANK",
+   "kind": "debit",
+   "sms": "Rs.637.00 has been spent on your Card XX1371 at BIGBAZAAR.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 63700,
+    "merchant": "BIGBAZAAR",
+    "reference": null
+   }
+  },
+  {
+   "id": "card-generic-spent-017-v2",
+   "sender": "EXBANK",
+   "kind": "debit",
+   "sms": "Rs.774.00 has been spent on your Card XX1508 at BIGBAZAAR.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 77400,
+    "merchant": "BIGBAZAAR",
+    "reference": null
+   }
+  },
+  {
+   "id": "card-rupay-upi-018-v1",
+   "sender": "HDFCCC",
+   "kind": "debit",
+   "sms": "Rs.836.00 has been debited from your HDFC Bank RuPay Credit Card XX5703 to grocery@upi on 12-08-26. UPI Ref 123456789145.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 83600,
+    "merchant": "grocery",
+    "reference": "123456789145"
+   }
+  },
+  {
+   "id": "card-rupay-upi-018-v2",
+   "sender": "HDFCCC",
+   "kind": "debit",
+   "sms": "Rs.973.00 has been debited from your HDFC Bank RuPay Credit Card XX5840 to grocery@upi on 12-08-26. UPI Ref 123456789282.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 97300,
+    "merchant": "grocery",
+    "reference": "123456789282"
+   }
+  },
+  {
+   "id": "atm-withdrawal-019-v1",
+   "sender": "ATMSBI",
+   "kind": "debit",
+   "sms": "Rs.2,137 withdrawn from A/c XX1371 at ATM SECTOR 18 on 12-08-26. Avl Bal Rs.8,137.00.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 213700,
+    "merchant": "ATM SECTOR 18",
+    "reference": null
+   }
+  },
+  {
+   "id": "atm-withdrawal-019-v2",
+   "sender": "ATMSBI",
+   "kind": "debit",
+   "sms": "Rs.2,274 withdrawn from A/c XX1508 at ATM SECTOR 18 on 12-08-26. Avl Bal Rs.8,274.00.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 227400,
+    "merchant": "ATM SECTOR 18",
+    "reference": null
+   }
+  },
+  {
+   "id": "imps-debit-020-v1",
+   "sender": "EXBANK",
+   "kind": "debit",
+   "sms": "Rs.12,137.00 debited from A/c XX1371 via IMPS on 05-08-26 Ref N186212345815 to NAME SURNAME. Avl Bal Rs.8,137.00",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 1213700,
+    "merchant": "NAME SURNAME",
+    "reference": "N186212345815"
+   }
+  },
+  {
+   "id": "imps-debit-020-v2",
+   "sender": "EXBANK",
+   "kind": "debit",
+   "sms": "Rs.12,274.00 debited from A/c XX1508 via IMPS on 05-08-26 Ref N186212345952 to NAME SURNAME. Avl Bal Rs.8,274.00",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 1227400,
+    "merchant": "NAME SURNAME",
+    "reference": "N186212345952"
+   }
+  },
+  {
+   "id": "wallet-debit-021-v1",
+   "sender": "PAYTM",
+   "kind": "debit",
+   "sms": "Rs.387 debited from Paytm wallet. Available bal Rs.887.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 38700,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "wallet-debit-021-v2",
+   "sender": "PAYTM",
+   "kind": "debit",
+   "sms": "Rs.524 debited from Paytm wallet. Available bal Rs.1024.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 52400,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "upi-paid-vpa-022-v1",
+   "sender": "GPay",
+   "kind": "debit",
+   "sms": "Rs.557.50 paid to zomato@paytm from A/c XX1371 on 12-08-26. UPI Ref No 123456789146.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 55750,
+    "merchant": "zomato",
+    "reference": "123456789146"
+   }
+  },
+  {
+   "id": "upi-paid-vpa-022-v2",
+   "sender": "GPay",
+   "kind": "debit",
+   "sms": "Rs.694.50 paid to zomato@paytm from A/c XX1508 on 12-08-26. UPI Ref No 123456789283.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 69450,
+    "merchant": "zomato",
+    "reference": "123456789283"
+   }
+  },
+  {
+   "id": "upi-app-order-023-v1",
+   "sender": "SWIGGY",
+   "kind": "debit",
+   "sms": "Payment Confirmed! Your Swiggy Order #EXAMPLE001 of Rs.493.00 was successfully paid on 26/08/2026 at 10:38 PM. Txn ID: 123456789147.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 49300,
+    "merchant": "SWIGGY",
+    "reference": "123456789147"
+   }
+  },
+  {
+   "id": "upi-app-order-023-v2",
+   "sender": "SWIGGY",
+   "kind": "debit",
+   "sms": "Payment Confirmed! Your Swiggy Order #EXAMPLE001 of Rs.630.00 was successfully paid on 26/08/2026 at 10:38 PM. Txn ID: 123456789284.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 63000,
+    "merchant": "SWIGGY",
+    "reference": "123456789284"
+   }
+  },
+  {
+   "id": "upi-decimal-024-v1",
+   "sender": "EXBANK",
+   "kind": "debit",
+   "sms": "₹236.50 debited from A/c XX1371 at CHAI POINT on 12-08-26.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 23650,
+    "merchant": "CHAI POINT",
+    "reference": null
+   }
+  },
+  {
+   "id": "upi-decimal-024-v2",
+   "sender": "EXBANK",
+   "kind": "debit",
+   "sms": "₹373.50 debited from A/c XX1508 at CHAI POINT on 12-08-26.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 37350,
+    "merchant": "CHAI POINT",
+    "reference": null
+   }
+  },
+  {
+   "id": "card-annual-fee-025-v1",
+   "sender": "EXBANK",
+   "kind": "debit",
+   "sms": "Your Debit card annual fee of Rs.536.00 has been debited from your account.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 53600,
+    "merchant": "DEBIT CARD ANNUAL FEE",
+    "reference": null
+   }
+  },
+  {
+   "id": "card-annual-fee-025-v2",
+   "sender": "EXBANK",
+   "kind": "debit",
+   "sms": "Your Debit card annual fee of Rs.673.00 has been debited from your account.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 67300,
+    "merchant": "DEBIT CARD ANNUAL FEE",
+    "reference": null
+   }
+  },
+  {
+   "id": "upi-credit-026-v1",
+   "sender": "SBIUPI",
+   "kind": "credit",
+   "sms": "Dear SBI UPI User, ur A/c X0566 credited by Rs637 on 04Aug26 by Ref no 123456789148.",
+   "expected": {
+    "bookable": false,
+    "direction": "credit",
+    "amount_paise": 63700,
+    "merchant": null,
+    "reference": "123456789148"
+   }
+  },
+  {
+   "id": "upi-credit-026-v2",
+   "sender": "SBIUPI",
+   "kind": "credit",
+   "sms": "Dear SBI UPI User, ur A/c X0703 credited by Rs774 on 04Aug26 by Ref no 123456789285.",
+   "expected": {
+    "bookable": false,
+    "direction": "credit",
+    "amount_paise": 77400,
+    "merchant": null,
+    "reference": "123456789285"
+   }
+  },
+  {
+   "id": "upi-credit-vpa-027-v1",
+   "sender": "HDFCBK",
+   "kind": "credit",
+   "sms": "HDFC Bank: Rs.138.00 credited to a/c XXXXXX2139 on 23-08-26 by a/c linked to VPA example@fam (UPI Ref No 123456789149).",
+   "expected": {
+    "bookable": false,
+    "direction": "credit",
+    "amount_paise": 13800,
+    "merchant": "example",
+    "reference": "123456789149"
+   }
+  },
+  {
+   "id": "upi-credit-vpa-027-v2",
+   "sender": "HDFCBK",
+   "kind": "credit",
+   "sms": "HDFC Bank: Rs.275.00 credited to a/c XXXXXX2276 on 23-08-26 by a/c linked to VPA example@fam (UPI Ref No 123456789286).",
+   "expected": {
+    "bookable": false,
+    "direction": "credit",
+    "amount_paise": 27500,
+    "merchant": "example",
+    "reference": "123456789286"
+   }
+  },
+  {
+   "id": "salary-neft-credit-028-v1",
+   "sender": "EXBANK",
+   "kind": "credit",
+   "sms": "Rs.1,50,137.00 credited to A/c XX1371 on 01-08-26 by NEFT Ref N186212345816 (EXAMPLE CORP SALARY). Avl Bal Rs.1,82,137.00",
+   "expected": {
+    "bookable": false,
+    "direction": "credit",
+    "amount_paise": 15013700,
+    "merchant": "EXAMPLE CORP SALARY",
+    "reference": "N186212345816"
+   }
+  },
+  {
+   "id": "salary-neft-credit-028-v2",
+   "sender": "EXBANK",
+   "kind": "credit",
+   "sms": "Rs.1,50,274.00 credited to A/c XX1508 on 01-08-26 by NEFT Ref N186212345953 (EXAMPLE CORP SALARY). Avl Bal Rs.1,82,274.00",
+   "expected": {
+    "bookable": false,
+    "direction": "credit",
+    "amount_paise": 15027400,
+    "merchant": "EXAMPLE CORP SALARY",
+    "reference": "N186212345953"
+   }
+  },
+  {
+   "id": "card-payment-credit-029-v1",
+   "sender": "SBICRD",
+   "kind": "credit",
+   "sms": "Your payment of Rs.1,781.55 has been credited to your SBI Credit Card ending with 5804. Your available limit is Rs.48,492.45.",
+   "expected": {
+    "bookable": false,
+    "direction": "credit",
+    "amount_paise": 178155,
+    "merchant": "CREDIT CARD PAYMENT",
+    "reference": null
+   }
+  },
+  {
+   "id": "card-payment-credit-029-v2",
+   "sender": "SBICRD",
+   "kind": "credit",
+   "sms": "Your payment of Rs.1,918.55 has been credited to your SBI Credit Card ending with 5941. Your available limit is Rs.48,629.45.",
+   "expected": {
+    "bookable": false,
+    "direction": "credit",
+    "amount_paise": 191855,
+    "merchant": "CREDIT CARD PAYMENT",
+    "reference": null
+   }
+  },
+  {
+   "id": "card-refund-030-v1",
+   "sender": "HDFCCC",
+   "kind": "refund",
+   "sms": "Rs.1,436.00 has been refunded to your HDFC Bank Card x1371 by AMAZON.",
+   "expected": {
+    "bookable": false,
+    "direction": "credit",
+    "amount_paise": 143600,
+    "merchant": "AMAZON",
+    "reference": null
+   }
+  },
+  {
+   "id": "card-refund-030-v2",
+   "sender": "HDFCCC",
+   "kind": "refund",
+   "sms": "Rs.1,573.00 has been refunded to your HDFC Bank Card x1508 by AMAZON.",
+   "expected": {
+    "bookable": false,
+    "direction": "credit",
+    "amount_paise": 157300,
+    "merchant": "AMAZON",
+    "reference": null
+   }
+  },
+  {
+   "id": "bank-refund-031-v1",
+   "sender": "EXBANK",
+   "kind": "refund",
+   "sms": "Rs.636.00 credited to your A/c XX1371 on 06-08-26 towards refund from AMAZON Ref 123456789150.",
+   "expected": {
+    "bookable": false,
+    "direction": "credit",
+    "amount_paise": 63600,
+    "merchant": "AMAZON",
+    "reference": "123456789150"
+   }
+  },
+  {
+   "id": "bank-refund-031-v2",
+   "sender": "EXBANK",
+   "kind": "refund",
+   "sms": "Rs.773.00 credited to your A/c XX1508 on 06-08-26 towards refund from AMAZON Ref 123456789287.",
+   "expected": {
+    "bookable": false,
+    "direction": "credit",
+    "amount_paise": 77300,
+    "merchant": "AMAZON",
+    "reference": "123456789287"
+   }
+  },
+  {
+   "id": "wallet-cashback-032-v1",
+   "sender": "PAYTM",
+   "kind": "non_financial",
+   "sms": "Yay! Rs.152 cashback credited to your Paytm wallet for your movie booking. Updated balance Rs.402.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "wallet-cashback-032-v2",
+   "sender": "PAYTM",
+   "kind": "non_financial",
+   "sms": "Yay! Rs.289 cashback credited to your Paytm wallet for your movie booking. Updated balance Rs.539.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "wallet-topup-033-v1",
+   "sender": "PAYTM",
+   "kind": "credit",
+   "sms": "Rs.887.00 received in your Paytm wallet from A/c XX1371. Wallet balance Rs.2,137.00.",
+   "expected": {
+    "bookable": false,
+    "direction": "credit",
+    "amount_paise": 88700,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "wallet-topup-033-v2",
+   "sender": "PAYTM",
+   "kind": "credit",
+   "sms": "Rs.1024.00 received in your Paytm wallet from A/c XX1508. Wallet balance Rs.2,274.00.",
+   "expected": {
+    "bookable": false,
+    "direction": "credit",
+    "amount_paise": 102400,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "upi-reversal-034-v1",
+   "sender": "HDFCBK",
+   "kind": "reversal",
+   "sms": "Your UPI transaction of 225.00 has been reversed in your account due to a technical problem. UPI Ref no. 123456789151",
+   "expected": {
+    "bookable": false,
+    "direction": "reversal",
+    "amount_paise": 22500,
+    "merchant": null,
+    "reference": "123456789151"
+   }
+  },
+  {
+   "id": "upi-reversal-034-v2",
+   "sender": "HDFCBK",
+   "kind": "reversal",
+   "sms": "Your UPI transaction of 362.00 has been reversed in your account due to a technical problem. UPI Ref no. 123456789288",
+   "expected": {
+    "bookable": false,
+    "direction": "reversal",
+    "amount_paise": 36200,
+    "merchant": null,
+    "reference": "123456789288"
+   }
+  },
+  {
+   "id": "card-reversal-035-v1",
+   "sender": "HDFCCC",
+   "kind": "reversal",
+   "sms": "Transaction Reversed! On HDFC Bank CREDIT Card xx5692 Amt: Rs.999.16 By AMAZON on 2026-08-21 05:20:26",
+   "expected": {
+    "bookable": false,
+    "direction": "reversal",
+    "amount_paise": 99916,
+    "merchant": "AMAZON",
+    "reference": null
+   }
+  },
+  {
+   "id": "card-reversal-035-v2",
+   "sender": "HDFCCC",
+   "kind": "reversal",
+   "sms": "Transaction Reversed! On HDFC Bank CREDIT Card xx5829 Amt: Rs.1136.16 By AMAZON on 2026-08-21 05:20:26",
+   "expected": {
+    "bookable": false,
+    "direction": "reversal",
+    "amount_paise": 113616,
+    "merchant": "AMAZON",
+    "reference": null
+   }
+  },
+  {
+   "id": "balance-only-036-v1",
+   "sender": "SBI",
+   "kind": "non_financial",
+   "sms": "Your A/c XX1371 balance is Rs.15,367.50 as on 12-Aug-26.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "balance-only-036-v2",
+   "sender": "SBI",
+   "kind": "non_financial",
+   "sms": "Your A/c XX1508 balance is Rs.15,504.50 as on 12-Aug-26.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "available-balance-037-v1",
+   "sender": "SBI",
+   "kind": "non_financial",
+   "sms": "Avl Bal in A/c XX1371 is Rs.15,367.50 as on 12-Aug-26. Use the app for details.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "available-balance-037-v2",
+   "sender": "SBI",
+   "kind": "non_financial",
+   "sms": "Avl Bal in A/c XX1508 is Rs.15,504.50 as on 12-Aug-26. Use the app for details.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "credit-limit-038-v1",
+   "sender": "ICICIB",
+   "kind": "non_financial",
+   "sms": "Good news! Your credit limit is now Rs.2,00,137 on your ICICI Bank Card XX1371.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "credit-limit-038-v2",
+   "sender": "ICICIB",
+   "kind": "non_financial",
+   "sms": "Good news! Your credit limit is now Rs.2,00,274 on your ICICI Bank Card XX1508.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "monthly-spend-summary-039-v1",
+   "sender": "HDFCCC",
+   "kind": "non_financial",
+   "sms": "You have spent Rs.45,137 on your HDFC card this month. View your spend analysis.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "monthly-spend-summary-039-v2",
+   "sender": "HDFCCC",
+   "kind": "non_financial",
+   "sms": "You have spent Rs.45,274 on your HDFC card this month. View your spend analysis.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "declined-card-040-v1",
+   "sender": "HDFCCC",
+   "kind": "declined",
+   "sms": "Txn of Rs.2,637.00 at AMAZON on your HDFC Bank Card x1371 was declined due to insufficient limit.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": "AMAZON",
+    "reference": null
+   }
+  },
+  {
+   "id": "declined-card-040-v2",
+   "sender": "HDFCCC",
+   "kind": "declined",
+   "sms": "Txn of Rs.2,774.00 at AMAZON on your HDFC Bank Card x1508 was declined due to insufficient limit.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": "AMAZON",
+    "reference": null
+   }
+  },
+  {
+   "id": "failed-payment-041-v1",
+   "sender": "EXBANK",
+   "kind": "failed",
+   "sms": "Your payment of Rs.1036.00 to SWIGGY has failed. No amount has been debited from A/c XX1371.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": "SWIGGY",
+    "reference": null
+   }
+  },
+  {
+   "id": "failed-payment-041-v2",
+   "sender": "EXBANK",
+   "kind": "failed",
+   "sms": "Your payment of Rs.1173.00 to SWIGGY has failed. No amount has been debited from A/c XX1508.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": "SWIGGY",
+    "reference": null
+   }
+  },
+  {
+   "id": "otp-amount-042-v1",
+   "sender": "HDFCCC",
+   "kind": "non_financial",
+   "sms": "123456 is the OTP for your transaction of Rs.2,637.00 at AMAZON. Do not share.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": "AMAZON",
+    "reference": null
+   }
+  },
+  {
+   "id": "otp-amount-042-v2",
+   "sender": "HDFCCC",
+   "kind": "non_financial",
+   "sms": "123456 is the OTP for your transaction of Rs.2,774.00 at AMAZON. Do not share.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": "AMAZON",
+    "reference": null
+   }
+  },
+  {
+   "id": "otp-code-last-043-v1",
+   "sender": "SBICRD",
+   "kind": "non_financial",
+   "sms": "OTP for txn of Rs.2,637.00 at AMAZON on your SBI Debit Card is 456789. Never share it.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": "AMAZON",
+    "reference": null
+   }
+  },
+  {
+   "id": "otp-code-last-043-v2",
+   "sender": "SBICRD",
+   "kind": "non_financial",
+   "sms": "OTP for txn of Rs.2,774.00 at AMAZON on your SBI Debit Card is 456789. Never share it.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": "AMAZON",
+    "reference": null
+   }
+  },
+  {
+   "id": "cashback-promo-044-v1",
+   "sender": "SWIGGY",
+   "kind": "non_financial",
+   "sms": "Flat Rs.637 off! Spend Rs.2,137 and get cashback. Shop now at BIGBAZAAR.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": "BIGBAZAAR",
+    "reference": null
+   }
+  },
+  {
+   "id": "cashback-promo-044-v2",
+   "sender": "SWIGGY",
+   "kind": "non_financial",
+   "sms": "Flat Rs.774 off! Spend Rs.2,274 and get cashback. Shop now at BIGBAZAAR.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": "BIGBAZAAR",
+    "reference": null
+   }
+  },
+  {
+   "id": "loan-marketing-045-v1",
+   "sender": "HDFCBK",
+   "kind": "non_financial",
+   "sms": "Congratulations! A pre-approved personal loan of Rs.5,00,137 awaits you. Click to apply.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "loan-marketing-045-v2",
+   "sender": "HDFCBK",
+   "kind": "non_financial",
+   "sms": "Congratulations! A pre-approved personal loan of Rs.5,00,274 awaits you. Click to apply.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "card-bill-total-046-v1",
+   "sender": "HDFCCC",
+   "kind": "card_bill",
+   "sms": "Your HDFC Credit Card statement has been generated. Total Amount Due Rs.5,137.00. Pay by 28-08-26.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "card-bill-total-046-v2",
+   "sender": "HDFCCC",
+   "kind": "card_bill",
+   "sms": "Your HDFC Credit Card statement has been generated. Total Amount Due Rs.5,274.00. Pay by 28-08-26.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "card-bill-minimum-047-v1",
+   "sender": "ICICIB",
+   "kind": "card_bill",
+   "sms": "Dear Customer, Total Payment of INR 2,148.86 on Credit Card A/c 4xxx5143 is due. Pay minimum amount of INR 237.59 by 12-AUG-26.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "card-bill-minimum-047-v2",
+   "sender": "ICICIB",
+   "kind": "card_bill",
+   "sms": "Dear Customer, Total Payment of INR 2,285.86 on Credit Card A/c 4xxx5280 is due. Pay minimum amount of INR 374.59 by 12-AUG-26.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "emi-upcoming-048-v1",
+   "sender": "EXBANK",
+   "kind": "upcoming",
+   "sms": "Reminder: Rs.5,137.00 will be debited from your A/c XX1371 on 15-Aug-26 towards HOME LOAN EMI.",
+   "expected": {
+    "bookable": false,
+    "direction": "future",
+    "amount_paise": null,
+    "merchant": "HOME LOAN EMI",
+    "reference": null
+   }
+  },
+  {
+   "id": "emi-upcoming-048-v2",
+   "sender": "EXBANK",
+   "kind": "upcoming",
+   "sms": "Reminder: Rs.5,274.00 will be debited from your A/c XX1508 on 15-Aug-26 towards HOME LOAN EMI.",
+   "expected": {
+    "bookable": false,
+    "direction": "future",
+    "amount_paise": null,
+    "merchant": "HOME LOAN EMI",
+    "reference": null
+   }
+  },
+  {
+   "id": "autopay-due-049-v1",
+   "sender": "HDFCCC",
+   "kind": "upcoming",
+   "sms": "Rs.336.00 is due on 15-Aug-26 for your NETFLIX subscription. Please maintain balance.",
+   "expected": {
+    "bookable": false,
+    "direction": "future",
+    "amount_paise": null,
+    "merchant": "NETFLIX",
+    "reference": null
+   }
+  },
+  {
+   "id": "autopay-due-049-v2",
+   "sender": "HDFCCC",
+   "kind": "upcoming",
+   "sms": "Rs.473.00 is due on 15-Aug-26 for your NETFLIX subscription. Please maintain balance.",
+   "expected": {
+    "bookable": false,
+    "direction": "future",
+    "amount_paise": null,
+    "merchant": "NETFLIX",
+    "reference": null
+   }
+  },
+  {
+   "id": "sip-upcoming-050-v1",
+   "sender": "ICICIB",
+   "kind": "upcoming",
+   "sms": "Your SIP of Rs.5,137.00 will be deducted from A/c XX1371 on 05-Sep-26.",
+   "expected": {
+    "bookable": false,
+    "direction": "future",
+    "amount_paise": null,
+    "merchant": "SIP",
+    "reference": null
+   }
+  },
+  {
+   "id": "sip-upcoming-050-v2",
+   "sender": "ICICIB",
+   "kind": "upcoming",
+   "sms": "Your SIP of Rs.5,274.00 will be deducted from A/c XX1508 on 05-Sep-26.",
+   "expected": {
+    "bookable": false,
+    "direction": "future",
+    "amount_paise": null,
+    "merchant": "SIP",
+    "reference": null
+   }
+  },
+  {
+   "id": "mandate-blocked-051-v1",
+   "sender": "AXISBK",
+   "kind": "mandate",
+   "sms": "UPI mandate has been successfully created towards SAMPLE SUBSCRIPTION for INR 15,137.00. Funds blocked from A/c no. XX9063.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": "SAMPLE SUBSCRIPTION",
+    "reference": null
+   }
+  },
+  {
+   "id": "mandate-blocked-051-v2",
+   "sender": "AXISBK",
+   "kind": "mandate",
+   "sms": "UPI mandate has been successfully created towards SAMPLE SUBSCRIPTION for INR 15,274.00. Funds blocked from A/c no. XX9200.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": "SAMPLE SUBSCRIPTION",
+    "reference": null
+   }
+  },
+  {
+   "id": "mobile-recharge-052-v1",
+   "sender": "PHONEPE",
+   "kind": "non_financial",
+   "sms": "Mobile recharge of Rs.436.00 for number ending 1234 was successful. Recharge ID EXAMPLE138.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": "MOBILE RECHARGE",
+    "reference": "EXAMPLE138"
+   }
+  },
+  {
+   "id": "mobile-recharge-052-v2",
+   "sender": "PHONEPE",
+   "kind": "non_financial",
+   "sms": "Mobile recharge of Rs.573.00 for number ending 1234 was successful. Recharge ID EXAMPLE275.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": "MOBILE RECHARGE",
+    "reference": "EXAMPLE275"
+   }
+  },
+  {
+   "id": "cheque-returned-053-v1",
+   "sender": "EXBANK",
+   "kind": "non_financial",
+   "sms": "Cheque no. 000123 for Rs.25,137.00 deposited in A/c XX1371 has been returned unpaid. Charges may apply.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "cheque-returned-053-v2",
+   "sender": "EXBANK",
+   "kind": "non_financial",
+   "sms": "Cheque no. 000123 for Rs.25,274.00 deposited in A/c XX1508 has been returned unpaid. Charges may apply.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "personal-contact-054-v1",
+   "sender": "UNKNOWN",
+   "kind": "non_financial",
+   "sms": "Hey, I paid you ₹637 for dinner, sent via phonepe!",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "personal-contact-054-v2",
+   "sender": "UNKNOWN",
+   "kind": "non_financial",
+   "sms": "Hey, I paid you ₹774 for dinner, sent via phonepe!",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "phishing-debit-056-v1",
+   "sender": "UNKNOWN_PHONE",
+   "kind": "non_financial",
+   "sms": "Rs.10,137.00 debited from A/c XX1371 on 12-08-26. If not you, click example.invalid to block.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "phishing-debit-056-v2",
+   "sender": "UNKNOWN_PHONE",
+   "kind": "non_financial",
+   "sms": "Rs.10,274.00 debited from A/c XX1508 on 12-08-26. If not you, click example.invalid to block.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": null,
+    "reference": null
+   }
+  },
+  {
+   "id": "amount-over-cap-057-v1",
+   "sender": "EXBANK",
+   "kind": "non_financial",
+   "sms": "Rs.5,00,00,137 debited from A/c XX1371 towards SETTLEMENT on 12-08-26.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": "SETTLEMENT",
+    "reference": null
+   }
+  },
+  {
+   "id": "amount-over-cap-057-v2",
+   "sender": "EXBANK",
+   "kind": "non_financial",
+   "sms": "Rs.5,00,00,274 debited from A/c XX1508 towards SETTLEMENT on 12-08-26.",
+   "expected": {
+    "bookable": false,
+    "direction": "none",
+    "amount_paise": null,
+    "merchant": "SETTLEMENT",
+    "reference": null
+   }
+  },
+  {
+   "id": "bank-account-avl-bal-058-v1",
+   "sender": "SAMPLEBK",
+   "kind": "debit",
+   "sms": "INR 2,537 debited from A/c no. XX3560 on 18-Aug-26 at SAMPLE STORE. Avl Bal- INR 2,480.23.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 253700,
+    "merchant": "SAMPLE STORE",
+    "reference": null
+   }
+  },
+  {
+   "id": "bank-account-avl-bal-058-v2",
+   "sender": "SAMPLEBK",
+   "kind": "debit",
+   "sms": "INR 2,674 debited from A/c no. XX3697 on 18-Aug-26 at SAMPLE STORE. Avl Bal- INR 2,617.23.",
+   "expected": {
+    "bookable": true,
+    "direction": "debit",
+    "amount_paise": 267400,
+    "merchant": "SAMPLE STORE",
+    "reference": null
+   }
+  }
+ ]
+}

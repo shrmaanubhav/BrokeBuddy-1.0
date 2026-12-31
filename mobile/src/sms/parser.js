@@ -30,10 +30,14 @@ const MAX_REFERENCE = 64;
 const SAFETY_FOOTER = /\b(?:never|do not|don't|dont|pls do not|please do not)\s+share\b[^.]*/gi;
 
 const SKIP =
-  /\b(otp|one[- ]time password|verification code|will be debited|to be debited|is due|due on|collect request|has requested|requested money|declined|failed|unsuccessful|reversed|reversal|not processed|insufficient|mandate)\b/i;
+  /\b(otp|one[- ]time password|verification code|will be debited|to be debited|is due|due on|collect request|has requested|requested money|declined|failed|unsuccessful|reversed|reversal|not processed|insufficient|mandate|this month|spend analysis|statement)\b/i;
 
-// "Dr" / "Cr": Union Bank's short form ("A/c*1111 Dr Rs840.50").
-const DEBIT = /\b(debited|withdrawn|spent|paid|sent|purchase|trf to|transferred to|dr)\b/i;
+// "Dr" / "Cr": Union Bank's short form ("A/c*1111 Dr Rs840.50"). "Debit": SBI's "has a
+// debit by transfer of Rs…", Axis's "Debit INR 500.00 A/c…". "Debit Card" alone ("Thank you
+// for using your Debit Card … for INR 749") counts only when nothing else says which way:
+// "Refund to your Debit Card … credited" is money in.
+const DEBIT = /\b(debited|debit(?! card)|withdrawn|spent|paid|paying|sent|purchase|trf to|transferred to|dr)\b/i;
+const DEBIT_CARD = /\bdebit card\b/i;
 const CREDIT = /\b(credited|received|deposited|cr)\b/i;
 
 // "8500.00", "1,500.50", "1,00,000": digits, optional comma groups, optional paise.
@@ -56,12 +60,20 @@ const UPI_ID = /\b([a-z0-9][a-z0-9._-]{1,63}@[a-z][a-z0-9]{1,63})\b(?!\.[a-z])/i
 
 const NAME_END = "(?=\\s+(?:ref|refno|on|via|upi|a\\/c|ac|avl|bal|not|if)\\b|\\s*[(.;,]|\\s*-\\s*[A-Z]|$)";
 // "Fv.TESTRAIL": Union Bank's "in favour of".
-const PAYEE_TO = new RegExp(`(?:\\b(?:trf to|transfer(?:red)? to|paid to|sent to)\\s+|\\bfv\\.\\s*|\\bspent\\b[^.]*?\\bat\\s+)(.+?)${NAME_END}`, "i");
+const PAYEE_TO = new RegExp(`(?:\\b(?:trf to|transfer(?:red)? to|paid to|sent to)\\s+|\\bfv\\.\\s*|\\b(?:spent|withdrawn)\\b[^.]*?\\bat\\s+)(.+?)${NAME_END}`, "i");
 // Bank-specific payee wording, tried before the general patterns above.
 // Canara Bank: "Dr. INR 499.00 on 02/11/26 to TEST STORE B; UPI: ...".
+// HDFC: "Sent Rs.500.00 From HDFC Bank A/C XX1234 To SWIGGY On 12/08/26", "to CBDT TAX via
+// HDFC Bank NetBanking", "Debit Card ending 4321 for INR 749.00 towards SAMPLE MART in …".
+// Axis card: "Spent Card no. XX3344 INR 449.00 05-08-26 20:15:32 SWIGGY Avl Lmt …".
 const BANK_PAYEE_TO = {
   CANARA: /\bon\s+\d{1,2}\/\d{1,2}\/\d{2,4}\s+to\s+(.+?)(?=\s*;|\s+upi\b|\.\s|$)/i,
+  HDFC: /\b(?:to|towards)\s+(?!a\/c\b|ac\b|your\b)(.+?)(?=\s+(?:on|via|in|at)\b|\s*[.;(]|$)/i,
+  AXIS: /\binr\s*[\d,]+(?:\.\d+)?\s+\d{2}-\d{2}-\d{2,4}\s+\d{2}:\d{2}(?::\d{2})?\s+(.+?)(?=\s+avl\b|\s*[.;]|$)/i,
 };
+
+// "Info- UPI/P2M/123456789004/ZOMATO" (Axis, ICICI, Kotak…): the reference, then the payee.
+const UPI_PATH = /\bupi\/p2[am]\/(\d{9,20})\/([^/]+?)(?=\/|\.\s|\.?$|\s+avl\b)/i;
 const PAYEE_FROM = new RegExp(`\\bfrom\\s+(?!a\\/c|ac\\b|your\\b|ur\\b)(.+?)${NAME_END}`, "i");
 
 // With no payee named, say how the money moved ("by IMPS ref no ..."), not "Unknown".
@@ -72,12 +84,19 @@ const channelName = (text) => {
   return match ? CHANNEL_NAMES[match[1].toLowerCase().replace(/\s+/g, "")] : null;
 };
 
-// A bank debit to a card issuer we import spends from is that card's bill:
-// the payee "slice" as a word ("Fv.slice" in real Union Bank messages), or
-// "slice" anywhere in a UPI ID.
-const CARD_BILL_PAYEE = /\bslice\b/i;
-const CARD_BILL_UPI = /slice/i;
-const paysCardBill = (payee, upiId) => CARD_BILL_PAYEE.test(payee ?? "") || CARD_BILL_UPI.test(upiId ?? "");
+// A bank debit that pays a credit card bill: its spends are imported from the
+// card's own SMS, so counting the bill too would count them twice. The payee
+// "slice" or "CRED" as a word ("Fv.slice" in real Union Bank messages), "slice"
+// or "cred.club" in a UPI ID, or the message saying so (or naming CRED).
+const CARD_BILL_PAYEE = /\b(slice|cred)\b/i;
+const CARD_BILL_UPI = /slice|cred\.club/i;
+const CARD_BILL_TEXT = /\b(?:credit card (?:bill|payment|dues?)|(?:towards|to) (?:your )?(?:[a-z]+ )?(?:bank )?credit card|cc (?:bill|payment)|cred(?: club)?)\b/i;
+const paysCardBill = (payee, upiId, text) =>
+  CARD_BILL_PAYEE.test(payee ?? "") || CARD_BILL_UPI.test(upiId ?? "") || CARD_BILL_TEXT.test(text);
+
+// A credit card's own alert, from a card issuer or from a bank that sends card and
+// account alerts from the same header ("…on your HDFC Bank Credit Card XX1234").
+const CREDIT_CARD = /\bcredit card\b|\bavl\.? lmt\b|\bavailable (?:credit )?limit\b/i;
 
 /** The SMS time as a calendar date in India. */
 export const indiaDate = (millis) => new Date(Number(millis) + IST_OFFSET_MS).toISOString().slice(0, 10);
@@ -105,11 +124,11 @@ const findDirection = (body) => {
   if (out && inn) return out.index < inn.index;
   if (out) return true;
   if (inn) return false;
-  return null;
+  return DEBIT_CARD.test(body) ? true : null;
 };
 
 const findReference = (body) => {
-  const match = REFERENCE.exec(body) ?? CHANNEL_REFERENCE.exec(body) ?? UPI_NUMBER.exec(body);
+  const match = REFERENCE.exec(body) ?? CHANNEL_REFERENCE.exec(body) ?? UPI_NUMBER.exec(body) ?? UPI_PATH.exec(body);
   return match && /\d/.test(match[1]) ? match[1].toUpperCase() : null;
 };
 
@@ -141,13 +160,15 @@ export const parseBankSms = ({ sender, body, date } = {}) => {
   if (amount === null || debited === null) return null;
 
   const upiId = UPI_ID.exec(text)?.[1]?.toLowerCase() ?? null;
+  const upiPath = UPI_PATH.exec(text)?.[2];
   const bankPayee = debited ? BANK_PAYEE_TO[bank]?.exec(text)?.[1] : null;
-  const payee = cleanName(bankPayee ?? (debited ? PAYEE_TO : PAYEE_FROM).exec(text)?.[1]);
+  const payee = cleanName(upiPath ?? bankPayee ?? (debited ? PAYEE_TO : PAYEE_FROM).exec(text)?.[1]);
   const named = (payee && !UPI_ID.test(payee) ? payee : null) ?? (upiId ? null : channelName(text));
   const merchant = named ?? (!debited && !upiId ? "Bank transfer" : null);
 
-  if (CARD_ISSUERS.includes(bank) && !debited) return null; // card bill paid, or a refund
-  if (!CARD_ISSUERS.includes(bank) && debited && paysCardBill(payee, upiId)) return null; // paying the card bill
+  const card = CARD_ISSUERS.includes(bank) || CREDIT_CARD.test(text);
+  if (card && !debited) return null; // card bill paid, or a refund
+  if (!CARD_ISSUERS.includes(bank) && debited && paysCardBill(payee, upiId, text)) return null; // paying the card bill
 
   const ref = findReference(text);
   const reference = `${bank}:${ref ?? `H${fnv1a(`${sender}|${date}|${text}`)}`}`.slice(0, MAX_REFERENCE);
