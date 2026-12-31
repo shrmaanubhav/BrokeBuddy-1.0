@@ -16,8 +16,8 @@ import com.facebook.react.bridge.ReadableMap
 /**
  * Reads bank SMS from the inbox for the app's parser.
  *
- * Only messages whose sender ID is in the allow-list the app passes (SBI and
- * Union Bank headers) are returned; every other message is skipped here and
+ * Only messages whose sender ID is in the allow-list the app passes (the bank
+ * headers in src/sms/senders.js) are returned; every other message is skipped here and
  * never reaches JavaScript. Promotional senders ("-P") are skipped too. The
  * message text stays on the phone: the app uploads only parsed fields.
  *
