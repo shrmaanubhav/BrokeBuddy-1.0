@@ -23,7 +23,7 @@ export default function NameScreen({ navigation }) {
     setSaving(true);
     try {
       const result = await phoneLogin.current.finishSignup(clean);
-      await completeLogin(result.session);
+      await completeLogin(result.session, { newAccount: true });
     } catch (err) {
       const expired = err?.response?.data?.code === "PHONE_TOKEN_EXPIRED";
       setError(loginErrorMessage(err));

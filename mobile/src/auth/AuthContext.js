@@ -20,6 +20,8 @@ const AuthContext = createContext(null);
 export const AuthProvider = ({ children }) => {
   const [status, setStatus] = useState("loading");
   const [user, setUser] = useState(null);
+  // A new account sees Bank SMS import once, so it learns the feature exists.
+  const [smsIntroPending, setSmsIntroPending] = useState(false);
 
   const session = useMemo(
     () =>
@@ -28,6 +30,7 @@ export const AuthProvider = ({ children }) => {
         tokenStore,
         onLoggedOut: () => {
           resetSmsImport();
+          setSmsIntroPending(false);
           setUser(null);
           setStatus("loggedOut");
         },
@@ -57,19 +60,22 @@ export const AuthProvider = ({ children }) => {
     return phoneLogin.current;
   }, [session]);
 
-  /** After confirmCode/finishSignup returned { session }. */
+  /** After confirmCode/finishSignup returned { session }; newAccount after finishSignup. */
   const completeLogin = useCallback(
-    async (data) => {
+    async (data, { newAccount = false } = {}) => {
       await session.start(data);
       setUser(data.user);
+      setSmsIntroPending(newAccount);
       setStatus("loggedIn");
     },
     [session]
   );
+  const smsIntroShown = useCallback(() => setSmsIntroPending(false), []);
 
   const logout = useCallback(async () => {
     await resetSmsImport();
     await session.logout();
+    setSmsIntroPending(false);
     setUser(null);
     setStatus("loggedOut");
   }, [session]);
@@ -84,8 +90,20 @@ export const AuthProvider = ({ children }) => {
   }, [session, logout]);
 
   const value = useMemo(
-    () => ({ status, user, api: session.http, newPhoneLogin, phoneLogin, completeLogin, logout, deleteAccount, reloadProfile: loadProfile }),
-    [status, user, session, newPhoneLogin, completeLogin, logout, deleteAccount, loadProfile]
+    () => ({
+      status,
+      user,
+      api: session.http,
+      newPhoneLogin,
+      phoneLogin,
+      completeLogin,
+      logout,
+      deleteAccount,
+      reloadProfile: loadProfile,
+      smsIntroPending,
+      smsIntroShown,
+    }),
+    [status, user, session, newPhoneLogin, completeLogin, logout, deleteAccount, loadProfile, smsIntroPending, smsIntroShown]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
