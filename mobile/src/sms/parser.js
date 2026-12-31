@@ -10,8 +10,11 @@ import { CARD_ISSUERS, bankOf } from "./senders";
  * failed or declined payments, requests, reminders and balance alerts are
  * skipped. The date is the day the SMS arrived, in India.
  *
- * Union Bank and slice patterns are checked against real messages; SBI ones
- * are still provisional. The message text itself is never returned.
+ * Union Bank, slice and Canara Bank patterns are checked against real
+ * messages; SBI ones are still provisional. The message text itself is never
+ * returned.
+ *
+ * A credit that names no sender, UPI ID or channel is "Bank transfer".
  *
  * Credit cards: only spends are imported. A card's credits are bill payments,
  * and a bank debit that pays the card bill is skipped too, so a purchase isn't
@@ -43,6 +46,9 @@ const BALANCE_BEFORE = /(bal|balance|limit|avl|available)\W*$/i;
 // Union Bank debits name the channel and then the reference: "by MB 600000000101".
 const CHANNEL_REFERENCE = /\bby\s+(?:mb|ib|mob\s*bk|upi|imps|neft|rtgs|pos|atm)\s+(\d{8,20})\b/i;
 
+// "UPI: 600000000123": the 12-digit UPI reference (Canara Bank).
+const UPI_NUMBER = /\bupi\s*[:.-]\s*(\d{12})\b/i;
+
 const REFERENCE =
   /\b(?:upi\s*ref(?:erence)?(?:\s*no)?|ref(?:erence)?\s*(?:no|number|num|id)?|rrn|utr(?:\s*no)?|txn\s*(?:id|no))\s*[.:#-]?\s*(?:is\s*)?([A-Za-z0-9]{6,30})/i;
 
@@ -51,6 +57,11 @@ const UPI_ID = /\b([a-z0-9][a-z0-9._-]{1,63}@[a-z][a-z0-9]{1,63})\b(?!\.[a-z])/i
 const NAME_END = "(?=\\s+(?:ref|refno|on|via|upi|a\\/c|ac|avl|bal|not|if)\\b|\\s*[(.;,]|\\s*-\\s*[A-Z]|$)";
 // "Fv.TESTRAIL": Union Bank's "in favour of".
 const PAYEE_TO = new RegExp(`(?:\\b(?:trf to|transfer(?:red)? to|paid to|sent to)\\s+|\\bfv\\.\\s*|\\bspent\\b[^.]*?\\bat\\s+)(.+?)${NAME_END}`, "i");
+// Bank-specific payee wording, tried before the general patterns above.
+// Canara Bank: "Dr. INR 499.00 on 02/11/26 to TEST STORE B; UPI: ...".
+const BANK_PAYEE_TO = {
+  CANARA: /\bon\s+\d{1,2}\/\d{1,2}\/\d{2,4}\s+to\s+(.+?)(?=\s*;|\s+upi\b|\.\s|$)/i,
+};
 const PAYEE_FROM = new RegExp(`\\bfrom\\s+(?!a\\/c|ac\\b|your\\b|ur\\b)(.+?)${NAME_END}`, "i");
 
 // With no payee named, say how the money moved ("by IMPS ref no ..."), not "Unknown".
@@ -98,7 +109,7 @@ const findDirection = (body) => {
 };
 
 const findReference = (body) => {
-  const match = REFERENCE.exec(body) ?? CHANNEL_REFERENCE.exec(body);
+  const match = REFERENCE.exec(body) ?? CHANNEL_REFERENCE.exec(body) ?? UPI_NUMBER.exec(body);
   return match && /\d/.test(match[1]) ? match[1].toUpperCase() : null;
 };
 
@@ -130,8 +141,10 @@ export const parseBankSms = ({ sender, body, date } = {}) => {
   if (amount === null || debited === null) return null;
 
   const upiId = UPI_ID.exec(text)?.[1]?.toLowerCase() ?? null;
-  const payee = cleanName((debited ? PAYEE_TO : PAYEE_FROM).exec(text)?.[1]);
-  const merchant = (payee && !UPI_ID.test(payee) ? payee : null) ?? (upiId ? null : channelName(text));
+  const bankPayee = debited ? BANK_PAYEE_TO[bank]?.exec(text)?.[1] : null;
+  const payee = cleanName(bankPayee ?? (debited ? PAYEE_TO : PAYEE_FROM).exec(text)?.[1]);
+  const named = (payee && !UPI_ID.test(payee) ? payee : null) ?? (upiId ? null : channelName(text));
+  const merchant = named ?? (!debited && !upiId ? "Bank transfer" : null);
 
   if (CARD_ISSUERS.includes(bank) && !debited) return null; // card bill paid, or a refund
   if (!CARD_ISSUERS.includes(bank) && debited && paysCardBill(payee, upiId)) return null; // paying the card bill

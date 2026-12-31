@@ -17,12 +17,58 @@ describe("senders", () => {
   });
 
   it("names every source for the consent screen", () => {
-    expect(bankList()).toBe("State Bank of India, Union Bank of India and slice");
+    expect(bankList()).toBe("State Bank of India, Union Bank of India, slice and Canara Bank");
   });
 
   it("ignores messages from anyone else, whatever they say", () => {
     expect(sms("HDFCBK", "Rs 500 debited from a/c XX1234 Ref no 123456789012")).toBeNull();
     expect(sms("+919999900001", "Rs 500 debited from a/c XX1234 Ref no 123456789012")).toBeNull();
+  });
+});
+
+// Canara Bank formats, as checked against real messages; every value here is made up.
+describe("Canara Bank formats", () => {
+  it("knows the Canara headers", () => {
+    expect(bankOf("CANBNK")).toBe("CANARA");
+    expect(bankOf("canara")).toBe("CANARA");
+    expect(bankOf("CNRBNK")).toBe("CANARA");
+  });
+
+  it("reads a UPI debit: the payee after the date and the UPI reference", () => {
+    expect(sms("CANBNK", "Dear Customer, Acct XXXX1234 Dr. INR 1,499.00 on 02/11/26 to TEST STORE B; UPI: 600000000123; Bal INR 10,846.67.Not you?SMS BLOCKUPI to 9000000000-CanaraBank")).toEqual({
+      reference: "CANARA:600000000123",
+      amount: 1499,
+      debited: true,
+      date: "2026-12-24",
+      merchant: "TEST STORE B",
+      upiId: null,
+    });
+  });
+
+  it("reads a credit with no sender named as a bank transfer, not the balance", () => {
+    const item = sms("CANBNK", "An Amount of INR 25.00 credited to A/c XXXX1234 on 03/11/2026. Total available balance INR 12,345.67.-Canara Bank");
+    expect(item).toMatchObject({ amount: 25, debited: false, merchant: "Bank transfer", upiId: null });
+    expect(item.reference).toMatch(/^CANARA:H[0-9a-f]{8}$/);
+  });
+
+  it("reads small and large amounts", () => {
+    expect(sms("CANBNK", "Dear Customer, Acct XXXX1234 Dr. INR 9.00 on 02/11/26 to TEA STALL; UPI: 600000000124; Bal INR 100.00.-CanaraBank").amount).toBe(9);
+    expect(sms("CANBNK", "An Amount of INR 1,25,000.00 credited to A/c XXXX1234 on 03/11/2026. Total available balance INR 2,00,000.00.-Canara Bank").amount).toBe(125000);
+  });
+});
+
+describe("credits with no sender named", () => {
+  it("are a bank transfer for every bank", () => {
+    expect(sms("SBIUPI", "Your A/c XX1234 is credited with Rs 300.00 on 24Dec26. -SBI")).toMatchObject({ debited: false, merchant: "Bank transfer" });
+  });
+
+  it("keep the sender, UPI ID or channel when the SMS gives one", () => {
+    expect(sms("UNIONB", "Your SB A/c *1111 Credited for Rs:7200.00 on 12-12-2026 09:10:11 by IMPS ref no 600000000103 Avl Bal Rs:20000.00.").merchant).toBe("IMPS");
+    expect(sms("SBIUPI", "Your A/c XX1234 credited by Rs 300.00 from asha@okaxis Ref no 600000000125 -SBI")).toMatchObject({ merchant: null, upiId: "asha@okaxis" });
+  });
+
+  it("not used for debits", () => {
+    expect(sms("SBIUPI", "Your A/c XX1234 debited by Rs 300.00 on 24Dec26 Ref no 600000000126 -SBI").merchant).toBeNull();
   });
 });
 
