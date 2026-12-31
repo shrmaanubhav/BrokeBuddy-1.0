@@ -18,7 +18,8 @@ export const BANKS = {
   UBI: { name: "Union Bank of India", headers: ["UNIONB", "UNION", "UNIONBK", "UBINET", "UBIBNK", "UBOIMB"], checked: true },
   SLICE: { name: "slice", headers: ["SLCBNK"], card: true, checked: true },
   CANARA: { name: "Canara Bank", headers: ["CANBNK", "CANARA", "CNRBNK"] },
-  HDFC: { name: "HDFC Bank", headers: ["HDFCBK", "HDFCBN"] },
+  // JD-HDFCBK-S, reported with its message formats by a user (XPENC issue #165).
+  HDFC: { name: "HDFC Bank", headers: ["HDFCBK", "HDFCBN"], checked: true },
   ICICI: { name: "ICICI Bank", headers: ["ICICIB", "ICICIT"] },
   AXIS: { name: "Axis Bank", headers: ["AXISBK", "AXISMR"] },
   KOTAK: { name: "Kotak Mahindra Bank", headers: ["KOTAKB", "KOTAKM"] },
@@ -29,7 +30,9 @@ export const BANKS = {
   IDFC: { name: "IDFC FIRST Bank", headers: ["IDFCFB", "IDFCBK"] },
   INDUSIND: { name: "IndusInd Bank", headers: ["INDUSB"] },
   YES: { name: "Yes Bank", headers: ["YESBNK"] },
-  FEDERAL: { name: "Federal Bank", headers: ["FEDBNK"] },
+  // AX-FEDBNK-S / VM-FEDBNK-S, reported with its message formats by a user (XPENC issue #211).
+  FEDERAL: { name: "Federal Bank", headers: ["FEDBNK"], checked: true },
+  IPPB: { name: "India Post Payments Bank", headers: ["IPPBNK", "IPPB"] },
   AU: { name: "AU Small Finance Bank", headers: ["AUBANK"] },
   UCO: { name: "UCO Bank", headers: ["UCOBNK"] },
   SBICARD: { name: "SBI Card", headers: ["SBICRD"], card: true },

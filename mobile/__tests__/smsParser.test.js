@@ -85,6 +85,53 @@ describe("popular banks", () => {
   });
 });
 
+// Wordings collected from public bank-SMS parsers' test messages; every value here is made up.
+describe("payees, references and skips across banks", () => {
+  it.each([
+    ["SBIUPI", "INR 250.00 debited from A/c XX0000 to TEST STORE. UPI Ref 600000000601", "TEST STORE"],
+    ["INDBNK", "Sent Rs.440.00 from A/c *0000 on 30-12-26 to KUMAR. Avl Bal Rs.100.00", "KUMAR"],
+    ["AXISBK", "INR 250.00 debited from A/c XX0000 on 06-Nov-2026 for UPI to TEST MERCHANT. Ref 600000000602.", "TEST MERCHANT"],
+    ["HDFCBK", "Rs.649.00 debited on HDFC Bank Card x0000 towards TESTFLIX standing instruction on 05-07-26.", "TESTFLIX"],
+    ["SBIUPI", "Rs.5,00,000.00 debited from A/c XX0000 at TEST CAR DEALER.", "TEST CAR DEALER"],
+    ["SBIUPI", "A/c XX0000: Purchase of INR 2,199.00 at TESTMART successful on 12-07-26.", "TESTMART"],
+    ["IDFCFB", "Your A/c XX0000 debited by Rs. 349.00 on 16/11/26; TEST MESS credited. RRN 600000000603. Team IDFC FIRST Bank", "TEST MESS"],
+    ["ICICIB", "INR 44.00 spent using ICICI Bank Card XX0000 on 21-Sep-26 on IND*TESTSTORE. Avl Limit: INR 8,811.73.", "IND*TESTSTORE"],
+    ["HDFCBK", "Spent Rs.2 From TEST FRESH MART On 2026-12-16:09:40:54 Bal Rs.100.00 Not You? Call 18000000000", "TEST FRESH MART"],
+    ["SBIUPI", "Your A/c XX0000 is debited by Rs.2000.00 on 12Oct26 ATM WDL", "ATM"],
+    ["ICICIB", "Spent Rs. 450 at TEST SUPER MARKET on ICICI Card XX0000", "TEST SUPER MARKET"],
+    ["AXISBK", "INR 1,200.00 debited from A/c no. XX0000 on 12-07-26. Info- UPI/P2M/600610/TESTFOOD. Avl Bal- INR 5,000.00", "TESTFOOD"],
+  ])("%s: %s", (sender, body, payee) => {
+    expect(sms(sender, body)).toMatchObject({ debited: true, merchant: payee });
+  });
+
+  it("reads references from UPI paths, 'UPI txn' and 'Transaction ID'", () => {
+    expect(sms("SBIUPI", "Rs.500 debited. Info: UPI/DR/600000000604/TESTFOOD/ICIC")).toMatchObject({ reference: "SBI:600000000604", merchant: "TESTFOOD" });
+    expect(sms("SBIUPI", "Rs.500 debited a/c XX0000. UPI/600000000605/TESTFOOD")).toMatchObject({ reference: "SBI:600000000605", merchant: "TESTFOOD" });
+    expect(sms("SBIUPI", "Your A/c XX0000 is credited with Rs.5,000.00 by UPI txn 600000000606 on 12-07-26.")).toMatchObject({ reference: "SBI:600000000606", debited: false });
+    expect(sms("SBIUPI", "Rs.100 paid. Transaction ID T600000000607")).toMatchObject({ reference: "SBI:T600000000607" });
+    expect(sms("SBIUPI", "A/c X0000 credited INR 125.00 From Test Store/UPI:600000000608.")).toMatchObject({ merchant: "Test Store", reference: "SBI:600000000608" });
+  });
+
+  it("takes the payee's UPI ID, not the account holder's, and never 'linked to <bank>' as a payee", () => {
+    expect(sms("INDBNK", "Your VPA 9000000000@ybl linked to Indian Bank a/c no. XXXXXX0000 is debited for Rs.499.00 and credited to testshop@apl (UPI Ref no 600000000609).")).toMatchObject({ merchant: null, upiId: "testshop@apl" });
+  });
+
+  it("records a refund to a credit card as money in", () => {
+    expect(sms("HDFCBK", "Rs 500.00 credited to your HDFC Bank Credit Card XX0000 as refund from TESTKART.")).toMatchObject({ amount: 500, debited: false });
+  });
+
+  it.each([
+    ["ICICIT", "Get a Personal Loan up to Rs 10 lakh credited to your Savings account in seconds. Apply now"],
+    ["SBIUPI", "Loan Approved! Rs.20,000 credited instantly Get now- http://example.test/x"],
+    ["SBIUPI", "Dear customer, your loan EMI of Rs.941 will be auto-debited from your bank account on 5th July 2026."],
+    ["SBIUPI", "₹1,23,456 spent. Tap to review."],
+    ["HDFCBK", "More spends, smaller payments. Convert Rs.3000 spent on your HDFC Bank Credit Card into EMI."],
+    ["SBIUPI", "We have sent you a coupon worth Rs.500. Shop now!"],
+  ])("skips adverts, future debits and app prompts: %s", (sender, body) => {
+    expect(sms(sender, body)).toBeNull();
+  });
+});
+
 describe("credits with no sender named", () => {
   it("are a bank transfer for every bank", () => {
     expect(sms("SBIUPI", "Your A/c XX1234 is credited with Rs 300.00 on 24Dec26. -SBI")).toMatchObject({ debited: false, merchant: "Bank transfer" });
