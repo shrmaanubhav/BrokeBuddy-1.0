@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo } from "react";
 import { ActivityIndicator } from "react-native";
 import { NavigationContainer, DarkTheme, DefaultTheme } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
@@ -24,14 +24,26 @@ import ChatHistoryScreen from "../screens/ChatHistoryScreen";
 import SmsImportScreen from "../screens/SmsImportScreen";
 import AppLockScreen from "../screens/AppLockScreen";
 import { useSmsAutoSync } from "../sms/useSmsSync";
+import { smsSupported } from "../sms/inbox";
+import { shouldShowSmsIntro } from "../sms/smsIntro";
+import { lockCover, useAppLock } from "../security/AppLockContext";
 
 const Stack = createNativeStackNavigator();
 const Tabs = createBottomTabNavigator();
 
 const renderTabBar = (props) => <TabBar {...props} />;
 
-const MainTabs = () => {
+const MainTabs = ({ navigation }) => {
   const { colors } = useTheme();
+  const { smsIntroPending, smsIntroShown } = useAuth();
+  const lock = useAppLock();
+  const cover = lockCover({ signedIn: true, ...lock });
+  // Right after signing up and setting the passcode: Bank SMS import, once.
+  useEffect(() => {
+    if (!shouldShowSmsIntro({ pending: smsIntroPending, cover, supported: smsSupported() })) return;
+    smsIntroShown();
+    navigation.navigate("SmsImport");
+  }, [smsIntroPending, cover, smsIntroShown, navigation]);
   const tabOptions = useMemo(() => ({ headerShown: false, sceneStyle: { backgroundColor: colors.background } }), [colors]);
   // Imports new bank SMS on open and on return to the app, if the user turned it on.
   useSmsAutoSync();
